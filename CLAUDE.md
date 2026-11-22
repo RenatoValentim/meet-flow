@@ -19,7 +19,9 @@ Rule of thumb: if it applies to every task, make it a rule; if only to some task
 
 - Language: English everywhere. See `.claude/rules/language.md`.
 - Commits: Conventional Commits. See `.claude/rules/commit-conventions.md`.
-- Stack, build, and test commands: add here once defined (or in a scoped rule).
+- Process: XP, strict TDD, YAGNI. Client spec defines what, never how. See `.claude/rules/development-practices.md`.
+- Comments: none, except documentation of declarations used by other code. See `.claude/rules/code-comments.md`.
+- Stack: Go (proposed, see `docs/adr/0001-use-go-for-backend.md`).
 
 ## Agent skills
 
