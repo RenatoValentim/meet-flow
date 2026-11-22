@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+catalog="$root/.github/quality-gates.tsv"
+
+usage() {
+  echo "usage: scripts/gates validate | pending | run <commit|push>" >&2
+  exit 2
+}
+
+validate() {
+  awk -F'\t' '
+    function fail(message) {
+      printf "%s:%d: %s\n", FILENAME, FNR, message > "/dev/stderr"
+      errors++
+    }
+    FNR == 1 { next }
+    NF != 6 { fail("expected 6 columns"); next }
+    $1 !~ /^(pre-production|deploy|release|post-release)$/ { fail("unknown stage: " $1) }
+    seen[$1 SUBSEP $2]++ { fail("duplicate gate: " $2) }
+    $3 !~ /^(active|pending)$/ { fail("unknown status: " $3) }
+    $3 == "active" && ($4 !~ /^(commit|push)$/ || $5 == "-" || $6 != "-") {
+      fail("active gate needs a scope and target, and no trigger: " $2)
+    }
+    $3 == "pending" && ($4 != "-" || $5 != "-" || $6 == "-") {
+      fail("pending gate needs a trigger, and no scope or target: " $2)
+    }
+    END { exit errors > 0 }
+  ' "$catalog"
+
+  local target
+  while read -r target <&3; do
+    make --no-print-directory -C "$root" -n "$target" >/dev/null
+  done 3< <(awk -F'\t' 'NR > 1 && $3 == "active" { print $5 }' "$catalog")
+}
+
+pending() {
+  awk -F'\t' 'NR > 1 && $3 == "pending" { printf "| %s | %s | %s |\n", $1, $2, $6 }' "$catalog"
+}
+
+summary() {
+  echo "## Quality gates"
+  echo
+  echo "| Stage | Gate | Result |"
+  echo "|---|---|---|"
+  printf '%s\n' "$@"
+  echo
+  echo "### Pending gates"
+  echo
+  echo "| Stage | Gate | Activates when |"
+  echo "|---|---|---|"
+  pending
+}
+
+run() {
+  local level=$1 failed=0 stage gate scope target
+  local -a results=()
+
+  validate
+
+  while IFS=$'\t' read -r stage gate _ scope target _ <&3; do
+    if [[ $level == commit && $scope == push ]]; then
+      continue
+    fi
+    echo "==> $stage/$gate"
+    if make --no-print-directory -C "$root" "$target"; then
+      results+=("| $stage | $gate | passed |")
+    else
+      results+=("| $stage | $gate | FAILED |")
+      failed=1
+    fi
+  done 3< <(awk -F'\t' 'NR > 1 && $3 == "active"' "$catalog")
+
+  printf '%s\n' "${results[@]}"
+  echo "pending gates: $(pending | wc -l)"
+
+  if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
+    summary "${results[@]}" >>"$GITHUB_STEP_SUMMARY"
+  fi
+
+  return "$failed"
+}
+
+case "${1:-}" in
+  validate) validate ;;
+  pending) pending ;;
+  run)
+    [[ ${2:-} =~ ^(commit|push)$ ]] || usage
+    run "$2"
+    ;;
+  *) usage ;;
+esac

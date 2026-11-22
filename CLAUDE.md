@@ -22,6 +22,8 @@ Rule of thumb: if it applies to every task, make it a rule; if only to some task
 - Process: XP, strict TDD, YAGNI. Client spec defines what, never how. See `.claude/rules/development-practices.md`.
 - Comments: none, except documentation of declarations used by other code. See `.claude/rules/code-comments.md`.
 - Stack: Go (proposed, see `docs/adr/0001-use-go-for-backend.md`).
+- Go: no `any`, no magic strings, no God files, explicit types, SOLID, depend on consumer-owned interfaces. See `.claude/rules/go-practices.md`.
+- Quality gates: `make hooks` once per clone, `scripts/gates run push` to run all. See `.claude/rules/quality-gates.md`.
 
 ## Agent skills
 

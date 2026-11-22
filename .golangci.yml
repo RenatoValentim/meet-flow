@@ -1,0 +1,60 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - cyclop
+    - errorlint
+    - forbidigo
+    - forcetypeassert
+    - funlen
+    - gochecknoglobals
+    - gochecknoinits
+    - goconst
+    - gocritic
+    - interfacebloat
+    - ireturn
+    - revive
+  settings:
+    cyclop:
+      max-complexity: 10
+    forbidigo:
+      forbid:
+        - pattern: ^any$
+          msg: define a concrete type, a named constraint, or a small interface
+    funlen:
+      lines: 40
+      statements: 25
+      ignore-comments: true
+    goconst:
+      min-len: 2
+      min-occurrences: 2
+    gocritic:
+      disable-all: true
+      enabled-checks:
+        - ruleguard
+      settings:
+        ruleguard:
+          rules: ${base-path}/internal/gorules/rules.go
+          failOn: all
+    interfacebloat:
+      max: 5
+    revive:
+      rules:
+        - name: file-length-limit
+          arguments:
+            - max: 200
+              skipComments: true
+              skipBlankLines: true
+        - name: max-public-structs
+          arguments:
+            - 3
+        - name: use-any
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - cyclop
+          - funlen
+          - goconst
+          - gocritic

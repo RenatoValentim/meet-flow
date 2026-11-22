@@ -1,0 +1,43 @@
+stage	gate	status	scope	target	activates_when
+pre-production	unit-tests	active	commit	test	-
+pre-production	functional-tests	pending	-	-	First HTTP behavior exists (RF-002 login)
+pre-production	component-tests	pending	-	-	First module depends on Postgres or another collaborator
+pre-production	fuzz-tests	pending	-	-	First code parses untrusted input (tokens, request bodies, upload metadata)
+pre-production	property-based-tests	pending	-	-	First invariant spans many inputs (RF-005 role and scope matrix)
+pre-production	formal-verification	pending	-	-	A critical state machine cannot be covered by tests (resumable audio upload)
+pre-production	static-analysis	active	push	static	-
+pre-production	mutation-tests	pending	-	-	Tenant isolation or authorization code exists (CA-01, CA-02)
+pre-production	coverage-tests	active	push	coverage	-
+pre-production	benchmark-tests	pending	-	-	First code path has an agreed latency or throughput target
+pre-production	contract-tests	pending	-	-	First external client consumes the API (web portal or mobile app)
+pre-production	lint-tests	active	commit	lint	-
+pre-production	acceptance-tests	pending	-	-	First Increment 1 slice is built (CA-01)
+pre-production	regression-tests	active	push	regression	-
+pre-production	smoke-tests	pending	-	-	First deployable container image exists
+pre-production	usability-tests	pending	-	-	First user-facing flow is available to real users
+pre-production	ui-ux-tests	pending	-	-	Web portal or mobile app exists in this repository
+pre-production	penetration-tests	pending	-	-	Before the first production deploy with real tenant data
+pre-production	threat-modeling	pending	-	-	Before authentication and tenant isolation are implemented (RF-002, RF-005)
+pre-production	performance-tests	pending	-	-	First non-functional performance target is agreed with nicfilms
+deploy	integration-tests	pending	-	-	First code talks to Postgres, email, or object storage
+deploy	tap-compare	pending	-	-	An existing endpoint is reimplemented and old and new responses can be compared
+deploy	load-tests	pending	-	-	Test environment exists on the VPS
+deploy	shadowing	pending	-	-	A new version can receive mirrored production traffic
+deploy	config-tests	active	push	config	-
+deploy	soak-tests	pending	-	-	Long audio upload exists (45 to 90 minute recordings)
+release	canarying	pending	-	-	Production runs more than one application instance
+release	monitoring	pending	-	-	First production deploy is scheduled
+release	traffic-shaping	pending	-	-	Reverse proxy routes between two live versions
+release	feature-flagging	pending	-	-	First feature must ship disabled or per tenant
+release	exception-tracking	pending	-	-	First production deploy is scheduled
+post-release	teeing	pending	-	-	Audio processing needs replay of real inputs
+post-release	profiling	pending	-	-	Load test or production shows a resource bottleneck
+post-release	logs-events	pending	-	-	First production deploy is scheduled
+post-release	chaos-testing	pending	-	-	Production has redundancy or a tested backup restore to exercise
+post-release	monitoring	pending	-	-	First production deploy is scheduled
+post-release	ab-tests	pending	-	-	Two user-facing variants exist with enough traffic to compare
+post-release	tracing	pending	-	-	First background worker or second service exists
+post-release	dynamic-exploration	pending	-	-	Running API is available in the test environment
+post-release	real-user-monitoring	pending	-	-	Web portal is live for real users
+post-release	auditing	pending	-	-	First administrative action is recorded (RNF-07)
+post-release	oncall-experience	pending	-	-	First paying tenant goes live
