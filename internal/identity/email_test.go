@@ -18,6 +18,17 @@ func TestParseEmailNormalizes(t *testing.T) {
 	}
 }
 
+func TestParseEmailAcceptsUpTo254Characters(t *testing.T) {
+	const domain = "@nicfilms.example"
+	longest := strings.Repeat("a", 254-len(domain)) + domain
+	if got, err := identity.ParseEmail(longest); err != nil || string(got) != longest {
+		t.Errorf("254 characters: email %q, error %v", got, err)
+	}
+	if _, err := identity.ParseEmail("a" + longest); !errors.Is(err, identity.ErrInvalidEmail) {
+		t.Errorf("255 characters: error = %v", err)
+	}
+}
+
 func TestParseEmailRefusesAnythingButOneBareAddress(t *testing.T) {
 	invalid := []string{
 		"",
