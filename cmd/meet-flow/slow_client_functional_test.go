@@ -128,7 +128,7 @@ func TestFunctionalSlowBodyIsCutOffAtTenSeconds(t *testing.T) {
 	}
 }
 
-func TestFunctionalClientThatStopsReadingIsCutOffAtTwentySeconds(t *testing.T) {
+func TestFunctionalSlowClientThatStopsReadingIsCutOffAtTwentySeconds(t *testing.T) {
 	if testing.Short() {
 		t.Skip("waits for the real write timeout")
 	}
@@ -162,7 +162,7 @@ func TestFunctionalClientThatStopsReadingIsCutOffAtTwentySeconds(t *testing.T) {
 	}
 }
 
-func TestFunctionalIdleConnectionIsClosedAfterSixtySeconds(t *testing.T) {
+func TestFunctionalSlowIdleConnectionIsClosedAfterSixtySeconds(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	conn := dial(t, startServing(t, h))

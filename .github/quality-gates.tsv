@@ -2,11 +2,11 @@ stage	gate	status	scope	target	activates_when
 pre-production	unit-tests	active	commit	test	-
 pre-production	functional-tests	active	push	functional	-
 pre-production	component-tests	active	push	component	-
-pre-production	fuzz-tests	active	push	fuzz	-
+pre-production	fuzz-tests	active	ci	fuzz	-
 pre-production	property-based-tests	pending	-	-	First invariant spans many inputs (RF-005 role and scope matrix)
 pre-production	formal-verification	pending	-	-	A critical state machine cannot be covered by tests (resumable audio upload)
 pre-production	static-analysis	active	push	static	-
-pre-production	mutation-tests	pending	-	-	Tenant isolation or authorization code exists (CA-01, CA-02)
+pre-production	mutation-tests	active	ci	mutation	-
 pre-production	coverage-tests	active	push	coverage	-
 pre-production	benchmark-tests	pending	-	-	First code path has an agreed latency or throughput target
 pre-production	contract-tests	pending	-	-	First external client consumes the API (web portal or mobile app)

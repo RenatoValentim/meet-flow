@@ -3,9 +3,11 @@ set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
 catalog="$root/.github/quality-gates.tsv"
+ci_workflow="$root/.github/workflows/ci.yml"
+suite_targets=" test regression coverage acceptance functional component integration "
 
 usage() {
-  echo "usage: scripts/gates validate | pending | run <commit|push>" >&2
+  echo "usage: scripts/gates validate | pending | run <commit|push> | run ci [gate...]" >&2
   exit 2
 }
 
@@ -20,7 +22,7 @@ validate() {
     $1 !~ /^(pre-production|deploy|release|post-release)$/ { fail("unknown stage: " $1) }
     seen[$1 SUBSEP $2]++ { fail("duplicate gate: " $2) }
     $3 !~ /^(active|pending)$/ { fail("unknown status: " $3) }
-    $3 == "active" && ($4 !~ /^(commit|push)$/ || $5 == "-" || $6 != "-") {
+    $3 == "active" && ($4 !~ /^(commit|push|ci)$/ || $5 == "-" || $6 != "-") {
       fail("active gate needs a scope and target, and no trigger: " $2)
     }
     $3 == "pending" && ($4 != "-" || $5 != "-" || $6 == "-") {
@@ -29,10 +31,14 @@ validate() {
     END { exit errors > 0 }
   ' "$catalog"
 
-  local target
-  while read -r target <&3; do
+  local gate target
+  while IFS=$'\t' read -r gate target <&3; do
     make --no-print-directory -C "$root" -n "$target" >/dev/null
-  done 3< <(awk -F'\t' 'NR > 1 && $3 == "active" { print $5 }' "$catalog")
+    if ! grep -qw -- "$gate" "$ci_workflow"; then
+      echo "$catalog: active gate is not run by CI: $gate" >&2
+      return 1
+    fi
+  done 3< <(awk -F'\t' 'NR > 1 && $3 == "active" { print $2 "\t" $5 }' "$catalog")
 }
 
 pending() {
@@ -53,16 +59,72 @@ summary() {
   pending
 }
 
+in_level() {
+  local level=$1 scope=$2
+  case $level in
+    commit) [[ $scope == commit ]] ;;
+    push) [[ $scope == commit || $scope == push ]] ;;
+    ci) return 0 ;;
+  esac
+}
+
+selected_gates() {
+  local level=$1 stage gate scope target
+  shift
+  while IFS=$'\t' read -r stage gate _ scope target _ <&4; do
+    in_level "$level" "$scope" || continue
+    if (($# > 0)) && [[ " $* " != *" $gate "* ]]; then
+      continue
+    fi
+    printf '%s\t%s\t%s\n' "$stage" "$gate" "$target"
+  done 4< <(awk -F'\t' 'NR > 1 && $3 == "active"' "$catalog")
+}
+
+record_suite_once() {
+  local target
+  for target in "$@"; do
+    if [[ $suite_targets == *" $target "* ]]; then
+      echo "==> test suite (race detection and coverage)"
+      make --no-print-directory -C "$root" suite
+      export GATES_SUITE_RECORDED=1
+      return 0
+    fi
+  done
+}
+
 run() {
-  local level=$1 failed=0 stage gate scope target
-  local -a results=()
+  local level=$1 failed=0 stage gate target changed
+  shift
+  local -a results=() gates=() targets=()
 
   validate
 
-  while IFS=$'\t' read -r stage gate _ scope target _ <&3; do
-    if [[ $level == commit && $scope == push ]]; then
-      continue
+  if [[ $level == commit ]]; then
+    changed=$(cd "$root" && go run ./cmd/quality-gates changed-packages --staged)
+    if [[ -z $changed ]]; then
+      echo "no Go package changed: skipping tests and lint"
+      return 0
     fi
+    CHECK_PACKAGES=$(tr '\n' ' ' <<<"$changed")
+    export CHECK_PACKAGES
+  fi
+  if [[ $level == ci ]]; then
+    export GATES_RUN_SLOW_TESTS=1
+  fi
+
+  mapfile -t gates < <(selected_gates "$level" "$@")
+  if ((${#gates[@]} == 0 || ($# > 0 && ${#gates[@]} != $#))); then
+    echo "unknown or inactive gate in: $*" >&2
+    return 2
+  fi
+  if [[ $level != commit ]]; then
+    mapfile -t targets < <(printf '%s\n' "${gates[@]}" | cut -f3)
+    record_suite_once "${targets[@]}"
+  fi
+
+  local entry
+  for entry in "${gates[@]}"; do
+    IFS=$'\t' read -r stage gate target <<<"$entry"
     echo "==> $stage/$gate"
     if make --no-print-directory -C "$root" "$target"; then
       results+=("| $stage | $gate | passed |")
@@ -70,7 +132,7 @@ run() {
       results+=("| $stage | $gate | FAILED |")
       failed=1
     fi
-  done 3< <(awk -F'\t' 'NR > 1 && $3 == "active"' "$catalog")
+  done
 
   printf '%s\n' "${results[@]}"
   echo "pending gates: $(pending | wc -l)"
@@ -86,8 +148,13 @@ case "${1:-}" in
   validate) validate ;;
   pending) pending ;;
   run)
-    [[ ${2:-} =~ ^(commit|push)$ ]] || usage
-    run "$2"
+    [[ ${2:-} =~ ^(commit|push|ci)$ ]] || usage
+    if [[ $2 != ci && $# -gt 2 ]]; then
+      usage
+    fi
+    level=$2
+    shift 2
+    run "$level" "$@"
     ;;
   *) usage ;;
 esac
