@@ -14,7 +14,7 @@ const (
 )
 
 type requestBody interface {
-	*credentialsRequest | *secondFactorRequest
+	*credentialsRequest | *secondFactorRequest | *organizationRequest
 }
 
 func decodeStrict[T requestBody](w http.ResponseWriter, r *http.Request, target T) bool {
@@ -48,7 +48,7 @@ func expectEnd(decoder *json.Decoder) error {
 	return errors.New("trailing data after JSON body")
 }
 
-func writeJSON[T tokenResponse | sessionResponse | errorBody](w http.ResponseWriter, status int, body T) {
+func writeJSON[T tokenResponse | sessionResponse | organizationResponse | auditRecordsResponse | errorBody](w http.ResponseWriter, status int, body T) {
 	w.Header().Set(contentTypeHeader, contentTypeJSON)
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)

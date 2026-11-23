@@ -10,7 +10,7 @@ import (
 )
 
 func TestLoginBodyMustBeASingleJSONDocument(t *testing.T) {
-	handler := httpapi.NewHandler(failingAuthenticator{err: errors.New("must not be reached")}, slog.New(slog.DiscardHandler))
+	handler := httpapi.NewHandler(failingAuthenticator{err: errors.New("must not be reached")}, nil, slog.New(slog.DiscardHandler))
 	bodies := map[string]string{
 		"trailing document": `{"email":"a@b.example","password":"long enough"} {"email":"c@d.example"}`,
 		"trailing garbage":  `{"email":"a@b.example","password":"long enough"} x`,

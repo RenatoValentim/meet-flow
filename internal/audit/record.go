@@ -1,0 +1,23 @@
+// Package audit defines Audit Records: who performed an administrative action, on what, and when.
+package audit
+
+import (
+	"time"
+
+	"github.com/RenatoValentim/meet-flow/internal/identity"
+)
+
+// Action names an administrative action that leaves an Audit Record.
+type Action string
+
+// ActionOrganizationCreated is a Platform Admin creating an Organization.
+const ActionOrganizationCreated Action = "organization_created"
+
+// Record is an immutable entry made of structured fields only, never of free text.
+type Record struct {
+	ID             string
+	Actor          identity.UserID
+	Action         Action
+	OrganizationID string
+	OccurredAt     time.Time
+}

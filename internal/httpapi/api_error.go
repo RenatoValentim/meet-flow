@@ -52,6 +52,9 @@ func requestTooLargeError() apiError {
 }
 
 func classify(err error) apiError {
+	if failure, ok := classifyOrganization(err); ok {
+		return failure
+	}
 	switch {
 	case errors.Is(err, identity.ErrInvalidCredentials):
 		return apiError{http.StatusUnauthorized, codeInvalidCredentials,

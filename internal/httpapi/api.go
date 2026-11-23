@@ -14,6 +14,9 @@ const (
 	routeSecondFactor = "POST /login/second-factor"
 	routeReadSession  = "GET /session"
 	routeEndSession   = "DELETE /session"
+
+	routeCreateOrganization  = "POST /organizations"
+	routePlatformAuditRecord = "GET /platform/audit-records"
 )
 
 // Authenticator runs login and session operations.
@@ -26,17 +29,20 @@ type Authenticator interface {
 
 type api struct {
 	authenticator Authenticator
+	organizations OrganizationManager
 	logger        *slog.Logger
 }
 
 // NewHandler returns the HTTP handler of the API. It logs one identifier-only line per request.
-func NewHandler(authenticator Authenticator, logger *slog.Logger) http.Handler {
-	a := &api{authenticator: authenticator, logger: logger}
+func NewHandler(authenticator Authenticator, organizations OrganizationManager, logger *slog.Logger) http.Handler {
+	a := &api{authenticator: authenticator, organizations: organizations, logger: logger}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc(routeLogin, a.beginLogin)
 	mux.HandleFunc(routeSecondFactor, a.completeLogin)
 	mux.HandleFunc(routeReadSession, a.readSession)
 	mux.HandleFunc(routeEndSession, a.endSession)
+	mux.HandleFunc(routeCreateOrganization, a.createOrganization)
+	mux.HandleFunc(routePlatformAuditRecord, a.platformAuditRecords)
 	return a.observe(mux)
 }

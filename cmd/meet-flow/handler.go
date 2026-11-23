@@ -12,6 +12,7 @@ import (
 
 	"github.com/RenatoValentim/meet-flow/internal/httpapi"
 	"github.com/RenatoValentim/meet-flow/internal/identity"
+	"github.com/RenatoValentim/meet-flow/internal/organizations"
 	"github.com/RenatoValentim/meet-flow/internal/passwordhash"
 	"github.com/RenatoValentim/meet-flow/internal/postgres"
 	"github.com/RenatoValentim/meet-flow/internal/secretbox"
@@ -50,5 +51,11 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 	if err != nil {
 		return nil, fmt.Errorf("create identity service: %w", err)
 	}
-	return httpapi.NewHandler(service, deps.logger), nil
+	organizationService := organizations.NewService(organizations.Dependencies{
+		Clock:      deps.clock,
+		Randomness: rand.Reader,
+		Admins:     store,
+		Store:      store,
+	})
+	return httpapi.NewHandler(service, organizationService, deps.logger), nil
 }

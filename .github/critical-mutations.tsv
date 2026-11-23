@@ -32,3 +32,5 @@ dos-read-timeout	cmd/meet-flow/serve.go	ReadTimeout:       readTimeout,	ReadTime
 dos-write-timeout	cmd/meet-flow/serve.go	WriteTimeout:      writeTimeout,	WriteTimeout:      0,
 dos-idle-timeout	cmd/meet-flow/serve.go	IdleTimeout:       idleTimeout,	IdleTimeout:       0,
 dos-max-header	cmd/meet-flow/serve.go	MaxHeaderBytes:    maxHeaderBytes,	MaxHeaderBytes:    0,
+sql-audit-columns	internal/postgres/organization_store.go	(id, actor_user_id, action, organization_id, occurred_at)	(id, organization_id, action, actor_user_id, occurred_at)
+sql-audit-actor-scope	internal/postgres/organization_store.go	WHERE actor_user_id = $1	WHERE (actor_user_id = $1 OR true)

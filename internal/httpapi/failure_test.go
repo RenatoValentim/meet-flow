@@ -55,7 +55,7 @@ func serve(handler http.Handler, method, path, body string) *httptest.ResponseRe
 func TestInternalFailuresAreLoggedAndNotDisclosed(t *testing.T) {
 	var logs bytes.Buffer
 	failure := errors.New("database detail that must stay private")
-	handler := httpapi.NewHandler(failingAuthenticator{err: failure}, slog.New(slog.NewJSONHandler(&logs, nil)))
+	handler := httpapi.NewHandler(failingAuthenticator{err: failure}, nil, slog.New(slog.NewJSONHandler(&logs, nil)))
 
 	for _, route := range routes() {
 		recorder := serve(handler, route.method, route.path, route.body)
@@ -72,7 +72,7 @@ func TestInternalFailuresAreLoggedAndNotDisclosed(t *testing.T) {
 }
 
 func TestBusyTellsTheClientWhenToRetry(t *testing.T) {
-	handler := httpapi.NewHandler(failingAuthenticator{err: identity.ErrBusy}, slog.New(slog.DiscardHandler))
+	handler := httpapi.NewHandler(failingAuthenticator{err: identity.ErrBusy}, nil, slog.New(slog.DiscardHandler))
 
 	for _, route := range routes() {
 		recorder := serve(handler, route.method, route.path, route.body)
@@ -86,7 +86,7 @@ func TestBusyTellsTheClientWhenToRetry(t *testing.T) {
 }
 
 func TestSecondFactorRequiresABearerToken(t *testing.T) {
-	handler := httpapi.NewHandler(failingAuthenticator{}, slog.New(slog.DiscardHandler))
+	handler := httpapi.NewHandler(failingAuthenticator{}, nil, slog.New(slog.DiscardHandler))
 	for _, header := range []string{"", "Bearer ", "Basic abc"} {
 		request := httptest.NewRequest(http.MethodPost, "/login/second-factor", strings.NewReader(`{"code":"123456"}`))
 		if header != "" {
@@ -106,7 +106,7 @@ func FuzzLoginBody(f *testing.F) {
 	f.Add([]byte(`{"email":"a","password":"b","role":"admin"}`))
 	f.Add([]byte(`[]`))
 	f.Add([]byte{0xff, 0x00})
-	handler := httpapi.NewHandler(failingAuthenticator{err: identity.ErrInvalidCredentials}, slog.New(slog.DiscardHandler))
+	handler := httpapi.NewHandler(failingAuthenticator{err: identity.ErrInvalidCredentials}, nil, slog.New(slog.DiscardHandler))
 
 	f.Fuzz(func(t *testing.T, body []byte) {
 		request := httptest.NewRequest(http.MethodPost, "/login", bytes.NewReader(body))
@@ -127,7 +127,7 @@ func FuzzSecondFactorBody(f *testing.F) {
 	f.Add([]byte(`{"code":"123456"}`))
 	f.Add([]byte(`{"code":123456}`))
 	f.Add([]byte(`{"code":"1","user_id":"x"}`))
-	handler := httpapi.NewHandler(failingAuthenticator{err: identity.ErrInvalidSecondFactorCode}, slog.New(slog.DiscardHandler))
+	handler := httpapi.NewHandler(failingAuthenticator{err: identity.ErrInvalidSecondFactorCode}, nil, slog.New(slog.DiscardHandler))
 
 	f.Fuzz(func(t *testing.T, body []byte) {
 		request := httptest.NewRequest(http.MethodPost, "/login/second-factor", bytes.NewReader(body))
