@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
-	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -73,12 +72,13 @@ func applyMissing(ctx context.Context, conn *pgxpool.Conn, applied []string) err
 	if err != nil {
 		return fmt.Errorf("list migrations: %w", err)
 	}
+	available := make([]string, 0, len(entries))
 	for _, entry := range entries {
-		if slices.Contains(applied, entry.Name()) {
-			continue
-		}
-		if err := applyVersion(ctx, conn, entry.Name()); err != nil {
-			return fmt.Errorf("apply %s: %w", entry.Name(), err)
+		available = append(available, entry.Name())
+	}
+	for _, version := range missingVersions(available, applied) {
+		if err := applyVersion(ctx, conn, version); err != nil {
+			return fmt.Errorf("apply %s: %w", version, err)
 		}
 	}
 	return nil
