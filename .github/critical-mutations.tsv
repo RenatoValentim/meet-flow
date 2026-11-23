@@ -1,0 +1,34 @@
+id	file	original	mutated
+nc-body-limit	internal/httpapi/json.go	maxBodyBytes      = 4 << 10	maxBodyBytes      = 4 >> 10
+nc-session-life	internal/identity/service.go	8 * time.Hour	8 / time.Hour
+nc-attempt-life	internal/identity/service.go	10 * time.Minute	10 / time.Minute
+nc-max-memory	internal/passwordhash/encoding.go	1 << 21	1 >> 21
+nc-slot-wait	internal/passwordhash/hasher.go	5 * time.Second	5 / time.Second
+sql-only-admins	internal/postgres/credential_store.go	FROM users u JOIN platform_admins a ON a.user_id = u.id	FROM users u
+sql-claim-expiry	internal/postgres/login_attempt_store.go	a.expires_at > $2	a.expires_at >= $2
+sql-claim-limit	internal/postgres/login_attempt_store.go	a.second_factor_tries < $3	a.second_factor_tries <= $3
+sql-claim-scope	internal/postgres/login_attempt_store.go	WHERE a.token_hash = $1 AND	WHERE (a.token_hash = $1 OR true) AND
+sql-step-replay	internal/postgres/login_attempt_store.go	last_accepted_second_factor_step < $2	last_accepted_second_factor_step <= $2
+sql-step-scope	internal/postgres/login_attempt_store.go	WHERE id = $1 AND last_accepted	WHERE (id = $1 OR true) AND last_accepted
+sql-delete-attempt-scope	internal/postgres/login_attempt_store.go	DELETE FROM login_attempts WHERE token_hash = $1`	DELETE FROM login_attempts WHERE token_hash = $1 OR true`
+sql-promote-expiry	internal/postgres/session_store.go	token_hash = $1 AND expires_at > $3	token_hash = $1 AND expires_at >= $3
+sql-promote-scope	internal/postgres/session_store.go	WHERE token_hash = $1 AND expires_at > $3	WHERE (token_hash = $1 OR true) AND expires_at > $3
+sql-read-expiry	internal/postgres/session_store.go	expires_at FROM sessions WHERE token_hash = $1 AND expires_at > $2	expires_at FROM sessions WHERE token_hash = $1 AND expires_at >= $2
+sql-read-scope	internal/postgres/session_store.go	expires_at FROM sessions WHERE token_hash = $1 AND	expires_at FROM sessions WHERE (token_hash = $1 OR true) AND
+sql-end-expiry	internal/postgres/session_store.go	DELETE FROM sessions WHERE token_hash = $1 AND expires_at > $2	DELETE FROM sessions WHERE token_hash = $1 AND expires_at >= $2
+sql-end-scope	internal/postgres/session_store.go	DELETE FROM sessions WHERE token_hash = $1 AND	DELETE FROM sessions WHERE (token_hash = $1 OR true) AND
+sql-bootstrap-lock	internal/postgres/first_platform_admin_store.go	`LOCK TABLE platform_admins IN SHARE ROW EXCLUSIVE MODE`	`SELECT 1`
+http-log-status	internal/httpapi/observe.go	s.status = status	_ = status
+http-unknown-fields	internal/httpapi/json.go	decoder.DisallowUnknownFields()	_ = decoder
+http-no-store	internal/httpapi/observe.go	w.Header().Set(cacheControlHeader, noStore)	_ = noStore
+id-seal-owner	internal/identity/first_platform_admin.go	deps.Secrets.Seal(secret, []byte(admin.UserID))	deps.Secrets.Seal(secret, nil)
+id-open-owner	internal/identity/complete_login.go	s.Secrets.Open(claim.SealedSecret, []byte(claim.UserID))	s.Secrets.Open(claim.SealedSecret, nil)
+g-email-boundary	internal/identity/email.go	len(normalized) > maxEmailLength	len(normalized) >= maxEmailLength
+g-memory-boundary	internal/passwordhash/encoding.go	p.memoryKiB <= maxMemoryKiB	p.memoryKiB < maxMemoryKiB
+g-iterations-boundary	internal/passwordhash/encoding.go	p.iterations <= maxIterations	p.iterations < maxIterations
+g-threads-boundary	internal/passwordhash/encoding.go	p.threads <= maxThreads	p.threads < maxThreads
+dos-header-timeout	cmd/meet-flow/serve.go	ReadHeaderTimeout: readHeaderTimeout,	ReadHeaderTimeout: 0,
+dos-read-timeout	cmd/meet-flow/serve.go	ReadTimeout:       readTimeout,	ReadTimeout:       0,
+dos-write-timeout	cmd/meet-flow/serve.go	WriteTimeout:      writeTimeout,	WriteTimeout:      0,
+dos-idle-timeout	cmd/meet-flow/serve.go	IdleTimeout:       idleTimeout,	IdleTimeout:       0,
+dos-max-header	cmd/meet-flow/serve.go	MaxHeaderBytes:    maxHeaderBytes,	MaxHeaderBytes:    0,
