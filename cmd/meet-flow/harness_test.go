@@ -18,6 +18,7 @@ import (
 
 	"github.com/RenatoValentim/meet-flow/internal/logging"
 	"github.com/RenatoValentim/meet-flow/internal/pgtest"
+	"github.com/RenatoValentim/meet-flow/internal/postgres"
 	"github.com/RenatoValentim/meet-flow/internal/secretbox"
 	"github.com/RenatoValentim/meet-flow/internal/totp"
 )
@@ -104,8 +105,15 @@ func newHarness(t *testing.T) *harness {
 	t.Cleanup(pool.Close)
 	h.pool = pool
 
+	h.env[envApplicationDatabaseURL] = pgtest.MemberLogin(t, h.env[envDatabaseURL], postgres.ApplicationRole)
+	applicationPool, err := pgxpool.New(ctx, h.env[envApplicationDatabaseURL])
+	if err != nil {
+		t.Fatalf("open application pool: %v", err)
+	}
+	t.Cleanup(applicationPool.Close)
+
 	handler, err := newHandler(ctx, handlerDependencies{
-		pool:            pool,
+		pool:            applicationPool,
 		secondFactorKey: key,
 		clock:           h.clock,
 		logger:          slog.New(logging.NewHandler(h.logs)),

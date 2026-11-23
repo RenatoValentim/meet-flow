@@ -9,9 +9,10 @@ import (
 )
 
 const (
-	envDatabaseURL     = "MEET_FLOW_DATABASE_URL"
-	envSecondFactorKey = "MEET_FLOW_SECOND_FACTOR_KEY"
-	envListenAddress   = "MEET_FLOW_LISTEN_ADDRESS"
+	envDatabaseURL            = "MEET_FLOW_DATABASE_URL"
+	envApplicationDatabaseURL = "MEET_FLOW_APPLICATION_DATABASE_URL"
+	envSecondFactorKey        = "MEET_FLOW_SECOND_FACTOR_KEY"
+	envListenAddress          = "MEET_FLOW_LISTEN_ADDRESS"
 )
 
 var errInvalidSecondFactorKey = errors.New(envSecondFactorKey + " must be the base64 encoding of 32 bytes")

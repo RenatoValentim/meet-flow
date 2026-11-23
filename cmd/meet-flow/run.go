@@ -71,7 +71,11 @@ func migrate(ctx context.Context, inv invocation) error {
 }
 
 func openPool(ctx context.Context, getenv func(string) string) (*pgxpool.Pool, error) {
-	databaseURL, err := requireSetting(getenv, envDatabaseURL)
+	return openPoolFrom(ctx, getenv, envDatabaseURL)
+}
+
+func openPoolFrom(ctx context.Context, getenv func(string) string, setting string) (*pgxpool.Pool, error) {
+	databaseURL, err := requireSetting(getenv, setting)
 	if err != nil {
 		return nil, err
 	}

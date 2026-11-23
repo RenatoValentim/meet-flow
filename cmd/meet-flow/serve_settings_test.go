@@ -23,7 +23,7 @@ func TestRunNamesAMissingServeSetting(t *testing.T) {
 			envSMTPAddress: "localhost:25"}, envMailFrom},
 		{"serve without database", map[string]string{
 			envListenAddress: "127.0.0.1:0", envSecondFactorKey: validKey, envPublicBaseURL: testBaseURL,
-			envSMTPAddress: "localhost:25", envMailFrom: "noreply@meet.example"}, envDatabaseURL},
+			envSMTPAddress: "localhost:25", envMailFrom: "noreply@meet.example"}, envApplicationDatabaseURL},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

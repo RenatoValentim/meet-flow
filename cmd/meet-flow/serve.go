@@ -41,7 +41,7 @@ func serve(ctx context.Context, inv invocation) error {
 	if err != nil {
 		return err
 	}
-	pool, err := openPool(ctx, inv.getenv)
+	pool, err := openApplicationPool(ctx, inv.getenv)
 	if err != nil {
 		return err
 	}
