@@ -156,6 +156,14 @@ func TestIsMutantRunRecognizesGremlinsMutantCommands(t *testing.T) {
 	}
 }
 
+func TestFastTestCommandMeasuresRealTimeInsteadOfACachedResult(t *testing.T) {
+	got := fastTestCommand([]string{"test", "-cover", "./internal/totp/..."})
+
+	if !slices.Contains(got, noCacheFlag) {
+		t.Fatalf("test command = %v: a cached coverage run makes mutant timeouts too short", got)
+	}
+}
+
 func TestFastTestCommandLeavesOtherCommandsAlone(t *testing.T) {
 	got := fastTestCommand([]string{"test", "-cover", "./..."})
 	if !slices.Contains(got, "-skip") || !strings.Contains(strings.Join(got, " "), "TestIntegrationLifecycle") {

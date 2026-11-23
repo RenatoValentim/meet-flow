@@ -79,5 +79,5 @@ func fastTestCommand(arguments []string) []string {
 	if len(arguments) == 0 || arguments[0] != goTestCommand {
 		return arguments
 	}
-	return withFlag(arguments, skipFlag, fastTestsSkip)
+	return slices.Insert(withFlag(arguments, skipFlag, fastTestsSkip), 1, noCacheFlag)
 }
