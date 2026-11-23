@@ -20,6 +20,7 @@ Rule of thumb: if it applies to every task, make it a rule; if only to some task
 - Language: English everywhere. See `.claude/rules/language.md`.
 - Commits: Conventional Commits. See `.claude/rules/commit-conventions.md`.
 - Process: XP, strict TDD, YAGNI. Client spec defines what, never how. See `.claude/rules/development-practices.md`.
+- User experience: first-class requirement in every decision. See `.claude/rules/user-experience.md`.
 - Comments: none, except documentation of declarations used by other code. See `.claude/rules/code-comments.md`.
 - Stack: Go (proposed, see `docs/adr/0001-use-go-for-backend.md`).
 - Go: no `any`, no magic strings, no God files, explicit types, SOLID, depend on consumer-owned interfaces. See `.claude/rules/go-practices.md`.
