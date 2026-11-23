@@ -22,7 +22,9 @@ Rule of thumb: if it applies to every task, make it a rule; if only to some task
 - Process: XP, strict TDD, YAGNI. Client spec defines what, never how. See `.claude/rules/development-practices.md`.
 - User experience: first-class requirement in every decision. See `.claude/rules/user-experience.md`.
 - Comments: none, except documentation of declarations used by other code. See `.claude/rules/code-comments.md`.
-- Stack: Go (proposed, see `docs/adr/0001-use-go-for-backend.md`).
+- Stack: Go (proposed, see `docs/adr/0001-use-go-for-backend.md`) modular monolith on Postgres 18. Concrete collaborators are wired only in `cmd/meet-flow`.
+- Tests: levels are selected by name prefix (`TestAcceptance`, `TestFunctional`, `TestComponent`, `TestIntegration`, `Fuzz`) and run with `make <level>`. Tests needing Postgres use `pgtest.Database(t)` and require Docker.
+- Deployment order: `meet-flow migrate`, then once `meet-flow create-first-platform-admin <email>` with the password on stdin, then `meet-flow serve`. Settings are the `MEET_FLOW_*` variables in `cmd/meet-flow/settings.go`.
 - Go: no `any`, no magic strings, no God files, explicit types, SOLID, depend on consumer-owned interfaces. See `.claude/rules/go-practices.md`.
 - Quality gates: `make hooks` once per clone, `scripts/gates run push` to run all. See `.claude/rules/quality-gates.md`.
 
