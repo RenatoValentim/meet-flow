@@ -42,6 +42,7 @@ func catalogVerify(inv invocation) error {
 	for _, entry := range mutation.UncoveredScopedSQL(sources, mutants) {
 		problems = append(problems, fmt.Errorf("add a critical mutation for %s", entry))
 	}
+	problems = append(problems, staleAcceptedSurvivors(inv.root)...)
 	if len(problems) > 0 {
 		return errors.Join(problems...)
 	}

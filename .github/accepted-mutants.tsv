@@ -1,0 +1,2 @@
+file	mutator	source	reason
+internal/secretbox/box.go	CONDITIONALS_BOUNDARY	if len(sealed) < b.aead.NonceSize() {	A value exactly one nonce long has no authentication tag, so decryption rejects it with the same ErrCannotOpen.

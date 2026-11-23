@@ -13,6 +13,9 @@ deploy, release, and post-release. `scripts/gates` runs what it marks as active.
   fails when an active gate is missing from `.github/workflows/ci.yml`.
 - Routine mutation testing runs in required CI on pull requests, in parallel shards, for changed
   packages, with the critical catalog.
+- A surviving mutant fails routine mutation testing. Add a test that detects it. Only a mutant no
+  test can ever detect goes in `.github/accepted-mutants.tsv`, with the reason. Each entry must match
+  exactly one source line; the `config` gate fails otherwise.
 - Full mutation testing runs in parallel shards on every push to main and before a deploy (call
   `.github/workflows/mutation-full.yml` from the deploy workflow with `issues: write`). Never make
   it a required check: it must not hold up integration. A failure opens a

@@ -66,7 +66,7 @@ func mutate(ctx context.Context, inv invocation) error {
 	if err := publishSummary(inv, report); err != nil {
 		return err
 	}
-	return errors.Join(catalogErr, gremlinsErr, tally.check())
+	return errors.Join(catalogErr, gremlinsErr, tally.check(), checkSurvivors(inv.root, plan, workDirectory))
 }
 
 func provideServer(ctx context.Context) (string, error) {

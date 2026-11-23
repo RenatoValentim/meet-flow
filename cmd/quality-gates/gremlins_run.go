@@ -33,7 +33,7 @@ func runGremlins(
 
 	var failures []error
 	for index, target := range plan.targets {
-		report := filepath.Join(workDirectory, fmt.Sprintf("gremlins-%d.json", index))
+		report := gremlinsReportPath(workDirectory, index)
 		command := exec.CommandContext(ctx, binary, gremlinsArguments(target, plan.mode == modeFull, report)...)
 		command.Dir, command.Stdout, command.Stderr, command.Env = inv.root, inv.stdout, inv.stderr, environment
 		if err := command.Run(); err != nil {
