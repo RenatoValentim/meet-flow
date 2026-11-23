@@ -9,9 +9,8 @@ import (
 )
 
 const (
-	integrationFlag  = "--integration"
-	moduleRootTarget = "."
-	unleashCommand   = "unleash"
+	integrationFlag = "--integration"
+	unleashCommand  = "unleash"
 )
 
 type verdictTally struct {
@@ -29,9 +28,6 @@ func excludedPackages() []string {
 }
 
 func mutationTargets(selected []string) []string {
-	if slices.Contains(selected, everyPackage) {
-		return []string{moduleRootTarget}
-	}
 	return slices.DeleteFunc(slices.Clone(selected), func(pattern string) bool {
 		return slices.ContainsFunc(excludedPackages(), func(excluded string) bool {
 			return strings.HasPrefix(strings.TrimPrefix(pattern, "./"), excluded)

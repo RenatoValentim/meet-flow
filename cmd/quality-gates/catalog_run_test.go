@@ -130,6 +130,31 @@ func TestCatalogRunReplacesOnlyTheMutatedFileThroughAnOverlay(t *testing.T) {
 	}
 }
 
+func TestCatalogRunTestsOnlyThePackagesThatCanObserveTheMutant(t *testing.T) {
+	root, mutants := catalogFixture(t)
+	var stdout bytes.Buffer
+	var arguments []string
+	runner := catalogRunner{
+		root: root, workDirectory: t.TempDir(), stdout: &stdout,
+		impact: testImpact{"internal/postgres": {"./internal/postgres"}},
+		mutants: mutantRun{
+			runGo: func(_ context.Context, received []string) (int, string) {
+				arguments = received
+				return 1, failedTest
+			},
+			reset: func(context.Context) error { return nil },
+		},
+	}
+
+	if err := runner.run(context.Background(), mutants[:1]); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+
+	if !slices.Contains(arguments, "./internal/postgres") || slices.Contains(arguments, everyPackage) {
+		t.Fatalf("arguments = %v, want only the impacted package", arguments)
+	}
+}
+
 func overlayMentions(t *testing.T, arguments []string, text string) bool {
 	t.Helper()
 	index := slices.Index(arguments, overlayFlag)

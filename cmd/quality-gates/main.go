@@ -24,7 +24,8 @@ const (
 
 	catalogPath = ".github/critical-mutations.tsv"
 	usage       = "usage: quality-gates changed-packages <--staged|base> | suite-level <level> <report> | " +
-		"suite-failures <report> | catalog-verify | mutate <routine <base>|full>"
+		"suite-failures <report> | catalog-verify | mutate <routine <base>|full> | " +
+		"mutation-incident <report <sha>|resolve <sha>|assert-clear>"
 )
 
 var errUsage = errors.New(usage)
@@ -73,6 +74,8 @@ func dispatch(ctx context.Context, inv invocation) error {
 		return catalogVerify(inv)
 	case commandMutate:
 		return mutate(ctx, inv)
+	case commandMutationIncident:
+		return mutationIncident(ctx, inv)
 	}
 	return errUsage
 }

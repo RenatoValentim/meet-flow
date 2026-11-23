@@ -26,6 +26,14 @@ type mutationPlan struct {
 	mode        string
 	targets     []string
 	runsCatalog bool
+	shard       shard
+}
+
+func (p mutationPlan) label() string {
+	if p.shard.total == 1 {
+		return p.mode
+	}
+	return fmt.Sprintf("%s shard %d/%d", p.mode, p.shard.number, p.shard.total)
 }
 
 func mutate(ctx context.Context, inv invocation) error {
@@ -52,9 +60,9 @@ func mutate(ctx context.Context, inv invocation) error {
 	if err != nil {
 		return err
 	}
-	catalogErr := runCatalogMutants(ctx, inv, workDirectory, goBinary, dsn)
+	catalogErr := runCatalogMutants(ctx, inv, plan, workDirectory, goBinary, dsn)
 	tally, gremlinsErr := runGremlins(ctx, inv, plan, workDirectory, goBinary)
-	report := tally.summary(plan.mode, time.Since(started).Round(time.Second).String())
+	report := tally.summary(plan.label(), time.Since(started).Round(time.Second).String())
 	if err := publishSummary(inv, report); err != nil {
 		return err
 	}
@@ -76,35 +84,79 @@ func provideServer(ctx context.Context) (string, error) {
 }
 
 func planMutation(ctx context.Context, inv invocation) (mutationPlan, error) {
+	current, err := parseShard(inv.getenv(shardVariable))
+	if err != nil {
+		return mutationPlan{}, err
+	}
 	switch {
 	case len(inv.args) == 2 && inv.args[1] == modeFull:
-		return mutationPlan{mode: modeFull, targets: []string{moduleRootTarget}, runsCatalog: true}, nil
-	case len(inv.args) == 3 && inv.args[1] == modeRoutine && inv.args[2] != "":
-		files, err := changedFiles(ctx, inv.root, inv.args[2])
+		packages, err := modulePackages(ctx, inv.root)
 		if err != nil {
 			return mutationPlan{}, err
 		}
-		selected := changedpackages.Select(files, func(directory string) bool {
-			matches, err := filepath.Glob(filepath.Join(inv.root, directory, goFilePattern))
-			return err == nil && len(matches) > 0
-		})
-		return mutationPlan{
-			mode: modeRoutine, targets: mutationTargets(selected),
-			runsCatalog: len(selected) > 0 || slices.Contains(files, catalogPath),
-		}, nil
+		targets := current.packagesOf(mutationTargets(packages))
+		return mutationPlan{mode: modeFull, targets: targets, runsCatalog: true, shard: current}, nil
+	case len(inv.args) == 3 && inv.args[1] == modeRoutine && inv.args[2] != "":
+		return planRoutine(ctx, inv, current)
 	}
 	return mutationPlan{}, errUsage
 }
 
-func runCatalogMutants(ctx context.Context, inv invocation, workDirectory, goBinary, dsn string) error {
+func planRoutine(ctx context.Context, inv invocation, current shard) (mutationPlan, error) {
+	files, err := changedFiles(ctx, inv.root, inv.args[2])
+	if err != nil {
+		return mutationPlan{}, err
+	}
+	selected := changedpackages.Select(files, func(directory string) bool {
+		matches, err := filepath.Glob(filepath.Join(inv.root, directory, goFilePattern))
+		return err == nil && len(matches) > 0
+	})
+	runsCatalog := len(selected) > 0 || slices.Contains(files, catalogPath)
+	if slices.Contains(selected, everyPackage) {
+		if selected, err = modulePackages(ctx, inv.root); err != nil {
+			return mutationPlan{}, err
+		}
+	}
+	return mutationPlan{
+		mode: modeRoutine, targets: current.packagesOf(mutationTargets(selected)),
+		runsCatalog: runsCatalog, shard: current,
+	}, nil
+}
+
+func modulePackages(ctx context.Context, root string) ([]string, error) {
+	module, err := goOutput(ctx, shimProgram, root, "list", "-m")
+	if err != nil {
+		return nil, err
+	}
+	listing, err := goOutput(ctx, shimProgram, root, "list", everyPackage)
+	if err != nil {
+		return nil, err
+	}
+	var packages []string
+	for name := range strings.FieldsSeq(listing) {
+		if directory, found := strings.CutPrefix(name, strings.TrimSpace(module)+"/"); found {
+			packages = append(packages, relativePackage+directory)
+		}
+	}
+	slices.Sort(packages)
+	return packages, nil
+}
+
+func runCatalogMutants(
+	ctx context.Context, inv invocation, plan mutationPlan, workDirectory, goBinary, dsn string,
+) error {
 	mutants, err := loadCatalog(inv.root)
 	if err != nil {
 		return err
 	}
+	impact, err := loadTestImpact(ctx, goBinary, inv.root)
+	if err != nil {
+		return err
+	}
 	return catalogRunner{
-		root: inv.root, workDirectory: workDirectory, stdout: inv.stdout,
+		root: inv.root, workDirectory: workDirectory, stdout: inv.stdout, impact: impact,
 		mutants: mutantRun{runGo: realGoRunner(goBinary, inv.root), reset: resetDatabases(dsn)},
-	}.run(ctx, mutants)
+	}.run(ctx, mutantsInShard(mutants, plan.shard))
 }
 
 func publishSummary(inv invocation, report string) error {

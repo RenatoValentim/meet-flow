@@ -24,6 +24,7 @@ type catalogRunner struct {
 	workDirectory string
 	stdout        io.Writer
 	mutants       mutantRun
+	impact        testImpact
 }
 
 type overlayFile struct {
@@ -59,10 +60,8 @@ func (c catalogRunner) evaluate(ctx context.Context, index int, mutant mutation.
 	if err != nil {
 		return "", err
 	}
-	arguments := []string{
-		goTestCommand, noCacheFlag, failFastFlag, timeoutFlag, catalogTimeout, overlayFlag, overlay, everyPackage,
-	}
-	return c.mutants.verdict(ctx, arguments), nil
+	base := []string{goTestCommand, noCacheFlag, failFastFlag, timeoutFlag, catalogTimeout, overlayFlag, overlay}
+	return c.mutants.stagedVerdict(ctx, base, c.impact.packagesFor(mutant.File)), nil
 }
 
 func (c catalogRunner) writeOverlay(index int, mutant mutation.Mutant) (string, error) {
