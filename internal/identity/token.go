@@ -32,7 +32,8 @@ func (t Token) Hash() TokenHash {
 	return sha256.Sum256([]byte(t))
 }
 
-func newToken(randomness io.Reader) (Token, error) {
+// GenerateToken returns a new random Token read from randomness.
+func GenerateToken(randomness io.Reader) (Token, error) {
 	raw := make([]byte, tokenBytes)
 	if _, err := io.ReadFull(randomness, raw); err != nil {
 		return "", fmt.Errorf("read token: %w", err)

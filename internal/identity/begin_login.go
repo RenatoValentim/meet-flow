@@ -56,7 +56,7 @@ func (s *Service) lookUpCredentials(ctx context.Context, rawEmail string) (Crede
 }
 
 func (s *Service) issueLoginAttempt(ctx context.Context, user UserID, now time.Time) (IssuedToken, error) {
-	token, err := newToken(s.Randomness)
+	token, err := GenerateToken(s.Randomness)
 	if err != nil {
 		return IssuedToken{}, err
 	}

@@ -83,7 +83,7 @@ func (s *Service) refuseCode(ctx context.Context, attempt Token, claim ClaimedTr
 }
 
 func (s *Service) promote(ctx context.Context, attempt Token, now time.Time) (IssuedToken, error) {
-	session, err := newToken(s.Randomness)
+	session, err := GenerateToken(s.Randomness)
 	if err != nil {
 		return IssuedToken{}, err
 	}

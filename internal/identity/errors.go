@@ -20,6 +20,13 @@ var (
 	ErrInvalidEmail = errors.New("invalid email")
 	// ErrInvalidPassword means the password is outside the accepted length.
 	ErrInvalidPassword = errors.New("invalid password")
+	// ErrPasswordTooShort means the password has fewer than 8 characters. It also matches ErrInvalidPassword.
+	ErrPasswordTooShort = errors.New("password too short")
+	// ErrPasswordTooLong means the password has more than 128 characters. It also matches ErrInvalidPassword.
+	ErrPasswordTooLong = errors.New("password too long")
+	// ErrPasswordTooWellKnown means the password is common, leaked, or repetitive. It also matches
+	// ErrInvalidPassword.
+	ErrPasswordTooWellKnown = errors.New("password too well known")
 	// ErrNotFound means a store holds no matching record.
 	ErrNotFound = errors.New("not found")
 )
