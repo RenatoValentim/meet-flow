@@ -26,7 +26,7 @@ func Database(t *testing.T) string {
 		t.Fatal("pgtest.Main must run from TestMain")
 	}
 
-	name := databaseNamePrefix + strings.ToLower(rand.Text())
+	name := databaseNamePrefix + os.Getenv(ScopeVariable) + strings.ToLower(rand.Text())
 	runAdminStatement(t, admin, fmt.Sprintf("CREATE DATABASE %s", name))
 	t.Cleanup(func() {
 		runAdminStatement(t, admin, fmt.Sprintf("DROP DATABASE %s WITH (FORCE)", name))

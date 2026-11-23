@@ -71,6 +71,9 @@ func holderInItsOwnRun(t *testing.T) *exec.Cmd {
 
 func startHolder(t *testing.T, command *exec.Cmd) *holder {
 	t.Helper()
+	if testing.Short() {
+		t.Skip("needs Docker")
+	}
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Stderr = os.Stderr
 	output, err := command.StdoutPipe()
@@ -123,7 +126,7 @@ func containersPublishing(t *testing.T, port string) []string {
 	return strings.Fields(string(output))
 }
 
-func TestIntegrationContainerIsPublishedOnlyOnLoopback(t *testing.T) {
+func TestIntegrationLifecycleContainerIsPublishedOnlyOnLoopback(t *testing.T) {
 	running := startHolder(t, directHolder(t))
 	containers := containersPublishing(t, running.port(t))
 	if len(containers) != 1 {
@@ -142,7 +145,7 @@ func TestIntegrationContainerIsPublishedOnlyOnLoopback(t *testing.T) {
 	}
 }
 
-func TestIntegrationBinariesOfOneRunShareOneContainer(t *testing.T) {
+func TestIntegrationLifecycleBinariesOfOneRunShareOneContainer(t *testing.T) {
 	first := startHolder(t, directHolder(t))
 	second := startHolder(t, directHolder(t))
 
@@ -151,7 +154,7 @@ func TestIntegrationBinariesOfOneRunShareOneContainer(t *testing.T) {
 	}
 }
 
-func TestIntegrationSeparateRunsUseSeparateContainers(t *testing.T) {
+func TestIntegrationLifecycleSeparateRunsUseSeparateContainers(t *testing.T) {
 	first := startHolder(t, holderInItsOwnRun(t))
 	second := startHolder(t, holderInItsOwnRun(t))
 
@@ -160,7 +163,7 @@ func TestIntegrationSeparateRunsUseSeparateContainers(t *testing.T) {
 	}
 }
 
-func TestIntegrationAProvidedServerIsUsedWithoutStartingAContainer(t *testing.T) {
+func TestIntegrationLifecycleAProvidedServerIsUsedWithoutStartingAContainer(t *testing.T) {
 	provided := "postgres://postgres:disposable@127.0.0.1:1/postgres?sslmode=disable"
 
 	reported := startHolder(t, directHolder(t, serverVariable+"="+provided))
@@ -170,7 +173,7 @@ func TestIntegrationAProvidedServerIsUsedWithoutStartingAContainer(t *testing.T)
 	}
 }
 
-func TestIntegrationContainerIsRemovedWhenTheTestProcessIsKilled(t *testing.T) {
+func TestIntegrationLifecycleContainerIsRemovedWhenTheTestProcessIsKilled(t *testing.T) {
 	killed := startHolder(t, directHolder(t))
 	port := killed.port(t)
 	leaked := containersPublishing(t, port)

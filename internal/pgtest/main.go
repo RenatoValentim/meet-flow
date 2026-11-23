@@ -25,11 +25,11 @@ const (
 // MEET_FLOW_TEST_POSTGRES_DSN.
 func Main(m *testing.M) int {
 	flag.Parse()
-	if testing.Short() || isListing() || isFuzzing() || os.Getenv(adminDSNVariable) != "" {
+	if testing.Short() || isListing() || isFuzzing() {
 		return m.Run()
 	}
 
-	dsn, err := startContainer(context.Background())
+	dsn, err := StartServer(context.Background())
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "pgtest: %v\n", err)
 		return failureExitCode
