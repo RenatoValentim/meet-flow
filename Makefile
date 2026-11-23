@@ -4,7 +4,7 @@ ACTIONLINT := go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 COVERAGE_MIN := 90
 PACKAGES := $(shell go list ./... 2>/dev/null)
 
-.PHONY: hooks config lint test regression static coverage
+.PHONY: hooks config threat-model lint test regression static coverage
 
 hooks:
 	git config core.hooksPath .githooks
@@ -13,6 +13,9 @@ config:
 	scripts/gates validate
 	$(ACTIONLINT)
 	$(GOLANGCI_LINT) config verify
+
+threat-model:
+	@grep -q '^- \*\*Status:\*\* Approved' docs/security/threat-model-increment-1.md
 
 ifeq ($(strip $(PACKAGES)),)
 lint test regression static coverage:
