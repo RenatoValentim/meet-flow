@@ -25,36 +25,49 @@ func StartServer(ctx context.Context) (string, error) {
 	return startContainer(ctx)
 }
 
-// DropTestDatabases removes the databases that Database created on the server at dsn under the
-// current ScopeVariable. It returns an error when no scope is set, so it can never remove the
-// databases of another run.
+// DropTestDatabases removes the databases that Database created and the logins that MemberLogin
+// created on the server at dsn under the current ScopeVariable. It returns an error when no scope
+// is set, so it can never remove those of another run.
 func DropTestDatabases(ctx context.Context, dsn string) error {
 	scope := os.Getenv(ScopeVariable)
 	if scope == "" {
 		return errors.New("drop test databases: no database scope is set")
 	}
-	return dropDatabasesWithPrefix(ctx, dsn, databaseNamePrefix+scope)
+	if err := dropDatabasesWithPrefix(ctx, dsn, databaseNamePrefix+scope); err != nil {
+		return err
+	}
+	return dropNamed(ctx, dsn, listLoginsWithPrefix, dropLogin, databaseNamePrefix+scope)
 }
 
+const (
+	listDatabasesWithPrefix = "SELECT datname FROM pg_database WHERE starts_with(datname, $1)"
+	dropDatabase            = "DROP DATABASE IF EXISTS %s WITH (FORCE)"
+	listLoginsWithPrefix    = "SELECT rolname FROM pg_roles WHERE starts_with(rolname, $1)"
+	dropLogin               = "DROP ROLE IF EXISTS %s"
+)
+
 func dropDatabasesWithPrefix(ctx context.Context, dsn, prefix string) error {
+	return dropNamed(ctx, dsn, listDatabasesWithPrefix, dropDatabase, prefix)
+}
+
+func dropNamed(ctx context.Context, dsn, list, drop, prefix string) error {
 	conn, err := pgx.Connect(ctx, dsn)
 	if err != nil {
 		return fmt.Errorf("connect as admin: %w", err)
 	}
 	defer func() { _ = conn.Close(ctx) }()
 
-	rows, err := conn.Query(ctx, "SELECT datname FROM pg_database WHERE starts_with(datname, $1)", prefix)
+	rows, err := conn.Query(ctx, list, prefix)
 	if err != nil {
-		return fmt.Errorf("list databases: %w", err)
+		return fmt.Errorf("list names: %w", err)
 	}
 	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return fmt.Errorf("read databases: %w", err)
+		return fmt.Errorf("read names: %w", err)
 	}
 	for _, name := range names {
-		statement := fmt.Sprintf("DROP DATABASE IF EXISTS %s WITH (FORCE)", pgx.Identifier{name}.Sanitize())
-		if _, err := conn.Exec(ctx, statement); err != nil {
-			return fmt.Errorf("drop database %s: %w", name, err)
+		if _, err := conn.Exec(ctx, fmt.Sprintf(drop, pgx.Identifier{name}.Sanitize())); err != nil {
+			return fmt.Errorf("drop %s: %w", name, err)
 		}
 	}
 	return nil
