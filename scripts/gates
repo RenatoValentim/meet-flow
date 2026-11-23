@@ -92,8 +92,21 @@ record_suite_once() {
   done
 }
 
+report_budget() {
+  local level=$1 elapsed=$2 budget
+  case $level in
+    commit) budget=15 ;;
+    push) budget=120 ;;
+    ci) budget=300 ;;
+  esac
+  echo "$level gates took ${elapsed}s (budget ${budget}s)"
+  if ((elapsed > budget)); then
+    echo "${GITHUB_ACTIONS:+::warning::}time budget exceeded: $level took ${elapsed}s of ${budget}s, treat this as a defect"
+  fi
+}
+
 run() {
-  local level=$1 failed=0 stage gate target changed
+  local level=$1 failed=0 stage gate target changed started=$SECONDS
   shift
   local -a results=() gates=() targets=()
 
@@ -136,6 +149,7 @@ run() {
 
   printf '%s\n' "${results[@]}"
   echo "pending gates: $(pending | wc -l)"
+  report_budget "$level" "$((SECONDS - started))"
 
   if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
     summary "${results[@]}" >>"$GITHUB_STEP_SUMMARY"

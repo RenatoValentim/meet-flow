@@ -11,10 +11,13 @@ deploy, release, and post-release. `scripts/gates` runs what it marks as active.
   tests stay out of local hooks.
 - CI runs every active gate in parallel jobs and is the final authority. `scripts/gates validate`
   fails when an active gate is missing from `.github/workflows/ci.yml`.
-- Routine mutation testing runs in CI on pull requests, for changed packages, with the critical
-  catalog. Full mutation testing runs only on ready pull requests to main, pushes to main, and
-  before a deploy (call `.github/workflows/mutation-full.yml` from the deploy workflow). Neither
-  has a local hook or a schedule.
+- Routine mutation testing runs in required CI on pull requests, in parallel shards, for changed
+  packages, with the critical catalog.
+- Full mutation testing runs in parallel shards on every push to main and before a deploy (call
+  `.github/workflows/mutation-full.yml` from the deploy workflow with `issues: write`). Never make
+  it a required check: it must not hold up integration. A failure opens a
+  `priority-full-mutation-failure` issue and blocks deploys until a later push to main passes.
+- Neither mutation run has a local hook or a schedule.
 - `.github/critical-mutations.tsv` holds the critical mutations the automatic tool cannot make.
   Adding Organization-scoped SQL or a Row-Level Security policy requires adding its mutations there;
   the `config` gate fails otherwise.
@@ -22,6 +25,21 @@ deploy, release, and post-release. `scripts/gates` runs what it marks as active.
 - When a change meets a pending gate's `activates_when`, activate that gate in the same slice:
   add a real Make target, then set its `status`, `scope`, and `target`.
 - A gate is `active` only if it runs a real check. Never add placeholder or always-green targets.
+
+## Time budgets
+
+The project integrates many times a day, so no check may hold up integration.
+
+| Stage | Budget |
+|---|---|
+| Pre-commit | 15 seconds |
+| Pre-push | 2 minutes |
+| Required CI, including mutation of changed packages | 5 minutes |
+
+- Exceeding a budget is a defect. `scripts/gates` reports it; fix it in the next change.
+- Meet a budget through scoping, caching, parallelism, shared Postgres, or moving a slow test to the
+  right stage. Never by removing or weakening a check. If that is impossible, raise the tradeoff
+  with the project owner.
 
 ## Black-box verification of user interfaces
 
