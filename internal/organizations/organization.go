@@ -16,6 +16,9 @@ type Status string
 // StatusPending marks an Organization that cannot be used until its first Organization Admin accepts.
 const StatusPending Status = "pending"
 
+// StatusActive marks an Organization in operation.
+const StatusActive Status = "active"
+
 // Organization is an independent licensed customer.
 type Organization struct {
 	ID           ID

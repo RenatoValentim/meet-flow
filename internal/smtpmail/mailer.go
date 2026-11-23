@@ -1,0 +1,70 @@
+// Package smtpmail delivers the application's emails through an SMTP server.
+package smtpmail
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"net/smtp"
+	"strings"
+	"time"
+
+	"github.com/RenatoValentim/meet-flow/internal/directory"
+	"github.com/RenatoValentim/meet-flow/internal/identity"
+)
+
+// Config says where and as whom emails are sent. Username and Password are optional.
+type Config struct {
+	Address  string
+	From     string
+	Username string
+	Password string
+}
+
+// SendFunc sends one raw message, as net/smtp.SendMail does.
+type SendFunc func(address string, auth smtp.Auth, from string, to []string, message []byte) error
+
+// Mailer sends emails through SMTP.
+type Mailer struct {
+	config Config
+	send   SendFunc
+}
+
+// New returns a Mailer that sends with send.
+func New(config Config, send SendFunc) *Mailer {
+	return &Mailer{config: config, send: send}
+}
+
+// SendInvitation emails the Invitation link.
+func (m *Mailer) SendInvitation(_ context.Context, message directory.InvitationMessage) error {
+	body := fmt.Sprintf("You were invited to join meet-flow.\r\n\r\nOpen this link to accept the Invitation:\r\n%s\r\n\r\n"+
+		"The link works once and expires on %s.\r\n", message.Link, message.ExpiresAt.UTC().Format("2 January 2006"))
+	return m.deliver(message.To, "You were invited to meet-flow", body)
+}
+
+// SendEmailCode emails a verification code.
+func (m *Mailer) SendEmailCode(_ context.Context, message directory.EmailCodeMessage) error {
+	body := fmt.Sprintf("Your meet-flow verification code is %s.\r\n\r\nIt works once and is valid for %d minutes.\r\n",
+		message.Code, int(message.ValidFor/time.Minute))
+	return m.deliver(message.To, "Your meet-flow verification code", body)
+}
+
+func (m *Mailer) deliver(to identity.Email, subject, body string) error {
+	headers := []string{
+		"From: " + m.config.From, "To: " + string(to), "Subject: " + subject,
+		"MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8",
+	}
+	message := []byte(strings.Join(headers, "\r\n") + "\r\n\r\n" + body)
+	if err := m.send(m.config.Address, m.auth(), m.config.From, []string{string(to)}, message); err != nil {
+		return fmt.Errorf("send email: %w", err)
+	}
+	return nil
+}
+
+func (m *Mailer) auth() smtp.Auth {
+	if m.config.Username == "" {
+		return nil
+	}
+	host, _, _ := net.SplitHostPort(m.config.Address)
+	return smtp.PlainAuth("", m.config.Username, m.config.Password, host)
+}

@@ -13,6 +13,12 @@ type Action string
 // ActionOrganizationCreated is a Platform Admin creating an Organization.
 const ActionOrganizationCreated Action = "organization_created"
 
+// ActionOrganizationAdminInvited is a Platform Admin inviting an Organization Admin.
+const ActionOrganizationAdminInvited Action = "organization_admin_invited"
+
+// ActionInvitationAccepted is an invited person accepting an Invitation.
+const ActionInvitationAccepted Action = "invitation_accepted"
+
 // Record is an immutable entry made of structured fields only, never of free text.
 type Record struct {
 	ID             string
