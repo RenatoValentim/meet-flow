@@ -1,0 +1,68 @@
+package identity
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+)
+
+// Credentials are what login needs to check a User's password.
+type Credentials struct {
+	UserID       UserID
+	PasswordHash string
+}
+
+// CredentialStore finds the credentials of Users who may log in.
+type CredentialStore interface {
+	// FindCredentials returns ErrNotFound when no such User may log in.
+	FindCredentials(ctx context.Context, email Email) (Credentials, error)
+}
+
+// BeginLogin checks an email and password and returns a short-lived login attempt token that can
+// only submit a second factor. It returns ErrInvalidCredentials for any wrong or unknown pair.
+func (s *Service) BeginLogin(ctx context.Context, rawEmail, password string) (IssuedToken, error) {
+	if ValidatePassword(password) != nil {
+		return IssuedToken{}, ErrInvalidCredentials
+	}
+	credentials, known, err := s.lookUpCredentials(ctx, rawEmail)
+	if err != nil {
+		return IssuedToken{}, err
+	}
+	matches, err := s.Hasher.Verify(ctx, credentials.PasswordHash, password)
+	if err != nil {
+		return IssuedToken{}, fmt.Errorf("verify password: %w", err)
+	}
+	if !matches || !known {
+		return IssuedToken{}, ErrInvalidCredentials
+	}
+	return s.issueLoginAttempt(ctx, credentials.UserID, s.Clock.Now())
+}
+
+func (s *Service) lookUpCredentials(ctx context.Context, rawEmail string) (Credentials, bool, error) {
+	decoy := Credentials{PasswordHash: s.decoyHash}
+	email, err := ParseEmail(rawEmail)
+	if err != nil {
+		return decoy, false, nil
+	}
+	credentials, err := s.Credentials.FindCredentials(ctx, email)
+	if errors.Is(err, ErrNotFound) {
+		return decoy, false, nil
+	}
+	if err != nil {
+		return Credentials{}, false, fmt.Errorf("find credentials: %w", err)
+	}
+	return credentials, true, nil
+}
+
+func (s *Service) issueLoginAttempt(ctx context.Context, user UserID, now time.Time) (IssuedToken, error) {
+	token, err := newToken(s.Randomness)
+	if err != nil {
+		return IssuedToken{}, err
+	}
+	expiresAt := now.Add(loginAttemptLifetime)
+	if err := s.Attempts.CreateLoginAttempt(ctx, token.Hash(), user, expiresAt); err != nil {
+		return IssuedToken{}, fmt.Errorf("create login attempt: %w", err)
+	}
+	return IssuedToken{Token: token, ExpiresAt: expiresAt}, nil
+}

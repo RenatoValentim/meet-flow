@@ -1,0 +1,59 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/RenatoValentim/meet-flow/internal/identity"
+)
+
+const (
+	promoteAttempt = `WITH consumed AS (
+			DELETE FROM login_attempts WHERE token_hash = $1 AND expires_at > $3 RETURNING user_id
+		)
+		INSERT INTO sessions (token_hash, user_id, expires_at)
+		SELECT $2, user_id, $4 FROM consumed`
+	selectSession = `SELECT user_id::text, expires_at FROM sessions WHERE token_hash = $1 AND expires_at > $2`
+	deleteSession = `DELETE FROM sessions WHERE token_hash = $1 AND expires_at > $2`
+)
+
+// PromoteLoginAttempt atomically consumes a live attempt and creates a session from it, reporting
+// false when the attempt is gone or expired.
+func (s *Store) PromoteLoginAttempt(
+	ctx context.Context, attempt, session identity.TokenHash, now, expiresAt time.Time,
+) (bool, error) {
+	tag, err := s.pool.Exec(ctx, promoteAttempt, attempt[:], session[:], now, expiresAt)
+	if err != nil {
+		return false, fmt.Errorf("promote attempt: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// FindActiveSession returns the unexpired session with hash, or identity.ErrNotFound.
+func (s *Store) FindActiveSession(
+	ctx context.Context, hash identity.TokenHash, now time.Time,
+) (identity.CurrentSession, error) {
+	var session identity.CurrentSession
+	err := s.pool.QueryRow(ctx, selectSession, hash[:], now).
+		Scan((*string)(&session.UserID), &session.ExpiresAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return identity.CurrentSession{}, identity.ErrNotFound
+	}
+	if err != nil {
+		return identity.CurrentSession{}, fmt.Errorf("select session: %w", err)
+	}
+	return session, nil
+}
+
+// DeleteActiveSession ends the unexpired session with hash and reports whether one existed.
+func (s *Store) DeleteActiveSession(ctx context.Context, hash identity.TokenHash, now time.Time) (bool, error) {
+	tag, err := s.pool.Exec(ctx, deleteSession, hash[:], now)
+	if err != nil {
+		return false, fmt.Errorf("delete session: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}

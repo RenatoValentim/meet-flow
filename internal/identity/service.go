@@ -1,0 +1,67 @@
+package identity
+
+import (
+	"context"
+	"crypto/rand"
+	"fmt"
+	"io"
+	"time"
+)
+
+const (
+	platformAdminSessionLifetime = 8 * time.Hour
+	loginAttemptLifetime         = 10 * time.Minute
+	maxSecondFactorTries         = 5
+)
+
+// UserID identifies a User.
+type UserID string
+
+// Clock tells the current time.
+type Clock interface {
+	Now() time.Time
+}
+
+// PasswordHasher hashes passwords and verifies them against stored hashes.
+type PasswordHasher interface {
+	Hash(ctx context.Context, password string) (string, error)
+	Verify(ctx context.Context, encoded, password string) (bool, error)
+}
+
+// SecretOpener decrypts a second-factor secret sealed for its owner.
+type SecretOpener interface {
+	Open(sealed, owner []byte) ([]byte, error)
+}
+
+// Dependencies are the collaborators of a Service.
+type Dependencies struct {
+	Clock       Clock
+	Randomness  io.Reader
+	Hasher      PasswordHasher
+	Secrets     SecretOpener
+	Credentials CredentialStore
+	Attempts    LoginAttemptStore
+	Sessions    SessionStore
+}
+
+// Service runs login and session operations.
+type Service struct {
+	Dependencies
+	decoyHash string
+}
+
+// IssuedToken is a new bearer token and the instant it stops being valid.
+type IssuedToken struct {
+	Token     Token
+	ExpiresAt time.Time
+}
+
+// NewService returns a Service, preparing the decoy hash that keeps login time the same for unknown
+// emails. It returns an error when the decoy hash cannot be produced.
+func NewService(ctx context.Context, dependencies Dependencies) (*Service, error) {
+	decoyHash, err := dependencies.Hasher.Hash(ctx, rand.Text())
+	if err != nil {
+		return nil, fmt.Errorf("prepare decoy hash: %w", err)
+	}
+	return &Service{Dependencies: dependencies, decoyHash: decoyHash}, nil
+}
