@@ -50,7 +50,7 @@ func TestFunctionalInvitationSecretsNeverReachTheLogsOrTheDatabaseInTheClear(t *
 	err := o.h.pool.QueryRow(context.Background(), `SELECT
 		(SELECT string_agg(i::text, ' ') FROM invitations i) || ' ' ||
 		(SELECT string_agg(u::text, ' ') FROM users u) || ' ' ||
-		(SELECT string_agg(encode(staged_sealed_secret, 'escape'), ' ') FROM invitations)`).Scan(&dump)
+		COALESCE((SELECT string_agg(encode(staged_sealed_secret, 'escape'), ' ') FROM invitations), '')`).Scan(&dump)
 	if err != nil {
 		t.Fatalf("dump: %v", err)
 	}

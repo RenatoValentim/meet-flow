@@ -17,7 +17,8 @@ const (
 	uniqueViolation = "23505"
 	usersTable      = "users"
 
-	consumeInvitation = `UPDATE invitations SET consumed_at = $2
+	consumeInvitation = `UPDATE invitations SET consumed_at = $2, code_hash = NULL, proof_hash = NULL,
+			staged_name = NULL, staged_job_title = NULL, staged_password_hash = NULL, staged_sealed_secret = NULL
 		WHERE id = $1 AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > $2`
 	activateOrganization = `UPDATE organizations SET status = $2 WHERE id = $1 AND status = $3`
 	insertAcceptedUser   = `INSERT INTO users
