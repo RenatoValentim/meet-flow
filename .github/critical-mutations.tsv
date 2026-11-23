@@ -34,3 +34,23 @@ dos-idle-timeout	cmd/meet-flow/serve.go	IdleTimeout:       idleTimeout,	IdleTime
 dos-max-header	cmd/meet-flow/serve.go	MaxHeaderBytes:    maxHeaderBytes,	MaxHeaderBytes:    0,
 sql-audit-columns	internal/postgres/organization_store.go	(id, actor_user_id, action, organization_id, occurred_at)	(id, organization_id, action, actor_user_id, occurred_at)
 sql-audit-actor-scope	internal/postgres/organization_store.go	WHERE actor_user_id = $1	WHERE (actor_user_id = $1 OR true)
+nc-invite-life	internal/directory/invitation.go	7 * 24 * time.Hour	7 * 24 / time.Hour
+nc-code-life	internal/directory/email_code.go	= 10 * time.Minute	= 10 / time.Minute
+nc-code-tries	internal/directory/email_code.go	emailCodeMaxTries         = 5	emailCodeMaxTries         = 6
+nc-code-send-limit	internal/directory/email_code.go	emailCodeSendLimit        = 3	emailCodeSendLimit        = 4
+nc-code-send-window	internal/directory/email_code.go	= 15 * time.Minute	= 15 / time.Minute
+nc-failure-limit	internal/directory/attempts.go	invitationFailureLimit  = 20	invitationFailureLimit  = 21
+nc-failure-window	internal/directory/attempts.go	invitationFailureWindow = time.Hour	invitationFailureWindow = time.Minute
+sql-live-invitation-scope	internal/postgres/invitation_store.go	WHERE organization_id = $1 AND consumed_at IS NULL	WHERE (organization_id = $1 OR true) AND consumed_at IS NULL
+sql-live-invitation-expiry	internal/postgres/invitation_store.go	expires_at > $2)	expires_at >= $2)
+sql-invitation-columns	internal/postgres/invitation_store.go	(id, organization_id, email, role, token_hash, user_id, invited_by, created_at, expires_at)	(organization_id, id, email, role, token_hash, user_id, invited_by, created_at, expires_at)
+sql-invitation-read-org	internal/postgres/invitation_store.go	i.organization_id::text, o.name	i.user_id::text, o.name
+sql-invitation-read-join	internal/postgres/invitation_store.go	JOIN organizations o ON o.id = i.organization_id	JOIN organizations o ON o.id <> i.organization_id
+sql-consume-expiry	internal/postgres/acceptance_store.go	expires_at > $2	expires_at >= $2
+sql-consume-scope	internal/postgres/acceptance_store.go	WHERE id = $1 AND consumed_at IS NULL	WHERE (id = $1 OR true) AND consumed_at IS NULL
+sql-activate-scope	internal/postgres/acceptance_store.go	WHERE id = $1 AND status = $3	WHERE (id = $1 OR true) AND status = $3
+sql-membership-columns	internal/postgres/acceptance_store.go	(id, user_id, organization_id, name, job_title, organization_role, status, created_at)	(id, organization_id, user_id, name, job_title, organization_role, status, created_at)
+sql-code-expiry	internal/postgres/email_code_store.go	code_expires_at > $2	code_expires_at >= $2
+sql-code-limit	internal/postgres/email_code_store.go	code_tries < $3	code_tries <= $3
+sql-code-scope	internal/postgres/email_code_store.go	WHERE id = $1 AND code_hash IS NOT NULL	WHERE (id = $1 OR true) AND code_hash IS NOT NULL
+sql-code-confirm-hash	internal/postgres/email_code_store.go	WHERE id = $1 AND code_hash = $2	WHERE id = $1 AND (code_hash = $2 OR true)
