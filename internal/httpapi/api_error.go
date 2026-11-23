@@ -13,6 +13,8 @@ const (
 	retryAfterSeconds = "5"
 )
 
+const messageAuthenticatorCodeRefused = "That code was not accepted. Wait for a new code in your authenticator app and try again."
+
 type errorCode string
 
 const (
@@ -52,6 +54,9 @@ func requestTooLargeError() apiError {
 }
 
 func classify(err error) apiError {
+	if failure, ok := classifyInvitation(err); ok {
+		return failure
+	}
 	if failure, ok := classifyOrganization(err); ok {
 		return failure
 	}
@@ -61,7 +66,7 @@ func classify(err error) apiError {
 			"The email or password is incorrect. Check them and try again."}
 	case errors.Is(err, identity.ErrInvalidSecondFactorCode):
 		return apiError{http.StatusUnauthorized, codeInvalidSecondFactor,
-			"That code was not accepted. Wait for a new code in your authenticator app and try again."}
+			messageAuthenticatorCodeRefused}
 	case errors.Is(err, identity.ErrLoginAttemptEnded):
 		return apiError{http.StatusUnauthorized, codeLoginAttemptEnded,
 			"This login step has ended. Log in again with your email and password."}
@@ -85,6 +90,8 @@ func (a *api) writeFailure(w http.ResponseWriter, r *http.Request, err error) {
 			slog.String(logKeyRoute, r.Pattern), slog.String(logKeyError, err.Error()))
 	case codeBusy:
 		w.Header().Set(retryAfterHeader, retryAfterSeconds)
+	case codeTooManyAttempts:
+		w.Header().Set(retryAfterHeader, retryAfterOf(err))
 	case codeAuthenticationRequired:
 		w.Header().Set(wwwAuthenticateHeader, bearerScheme)
 	}

@@ -30,11 +30,16 @@ type Authenticator interface {
 type api struct {
 	authenticator Authenticator
 	organizations OrganizationManager
+	inviter       FirstAdminInviter
+	journey       InvitationJourney
 	logger        *slog.Logger
 }
 
+// Option adds optional routes to the handler.
+type Option func(a *api, mux *http.ServeMux)
+
 // NewHandler returns the HTTP handler of the API. It logs one identifier-only line per request.
-func NewHandler(authenticator Authenticator, organizations OrganizationManager, logger *slog.Logger) http.Handler {
+func NewHandler(authenticator Authenticator, organizations OrganizationManager, logger *slog.Logger, options ...Option) http.Handler {
 	a := &api{authenticator: authenticator, organizations: organizations, logger: logger}
 
 	mux := http.NewServeMux()
@@ -44,5 +49,8 @@ func NewHandler(authenticator Authenticator, organizations OrganizationManager, 
 	mux.HandleFunc(routeEndSession, a.endSession)
 	mux.HandleFunc(routeCreateOrganization, a.createOrganization)
 	mux.HandleFunc(routePlatformAuditRecord, a.platformAuditRecords)
+	for _, option := range options {
+		option(a, mux)
+	}
 	return a.observe(mux)
 }

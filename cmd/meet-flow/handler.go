@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/httpapi"
 	"github.com/RenatoValentim/meet-flow/internal/identity"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
@@ -31,6 +32,8 @@ type handlerDependencies struct {
 	secondFactorKey []byte
 	clock           identity.Clock
 	logger          *slog.Logger
+	baseURL         string
+	mailer          directory.Mailer
 }
 
 func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, error) {
@@ -39,10 +42,11 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		return nil, fmt.Errorf("create secret box: %w", err)
 	}
 	store := postgres.NewStore(deps.pool)
+	hasher := passwordhash.New(maxConcurrentPasswordHashes, rand.Reader)
 	service, err := identity.NewService(ctx, identity.Dependencies{
 		Clock:       deps.clock,
 		Randomness:  rand.Reader,
-		Hasher:      passwordhash.New(maxConcurrentPasswordHashes, rand.Reader),
+		Hasher:      hasher,
 		Secrets:     box,
 		Credentials: store,
 		Attempts:    store,
@@ -57,5 +61,11 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		Admins:     store,
 		Store:      store,
 	})
-	return httpapi.NewHandler(service, organizationService, deps.logger), nil
+	invitations := directory.NewService(directory.Dependencies{
+		Clock: deps.clock, Randomness: rand.Reader, BaseURL: deps.baseURL, Admins: store, Mailer: deps.mailer,
+		Issuer: store, Finder: store, Limiter: store, Codes: store, Accounts: store, Hasher: hasher,
+		Sealer: box, Opener: box, Stager: store, Acceptor: store,
+	})
+	return httpapi.NewHandler(service, organizationService, deps.logger,
+		httpapi.WithInvitations(invitations, invitations)), nil
 }

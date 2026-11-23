@@ -1,0 +1,139 @@
+package httpapi
+
+import (
+	"context"
+	"net"
+	"net/http"
+
+	"github.com/RenatoValentim/meet-flow/internal/directory"
+	"github.com/RenatoValentim/meet-flow/internal/identity"
+	"github.com/RenatoValentim/meet-flow/internal/organizations"
+)
+
+const (
+	routeInviteFirstAdmin = "POST /organizations/{organization}/first-admin-invitation"
+	routeViewInvitation   = "GET /invitations/{token}"
+	routeSendEmailCode    = "POST /invitations/{token}/email-code"
+	routeConfirmEmailCode = "POST /invitations/{token}/email-code/confirmation"
+	routeSetUpAccount     = "POST /invitations/{token}/account"
+	routeAcceptInvitation = "POST /invitations/{token}/acceptance"
+
+	pathOrganization = "organization"
+	pathToken        = "token"
+)
+
+// FirstAdminInviter invites the first Organization Admin of a Pending Organization.
+type FirstAdminInviter interface {
+	InviteFirstAdmin(
+		ctx context.Context, actor identity.UserID, organization organizations.ID, email string,
+	) (directory.InvitationSent, error)
+}
+
+// InvitationJourney runs the steps an invited person takes, each identified by the client address.
+type InvitationJourney interface {
+	ViewInvitation(ctx context.Context, client, token string) (directory.InvitationView, error)
+	SendEmailCode(ctx context.Context, client, token string) error
+	ConfirmEmailCode(ctx context.Context, client, token, code string) (identity.Token, error)
+	SetUpAccount(ctx context.Context, client, token, proof string, input directory.AccountInput) (string, error)
+	Accept(ctx context.Context, client, token, proof, code string) error
+}
+
+// WithInvitations adds the Invitation routes to the handler.
+func WithInvitations(inviter FirstAdminInviter, journey InvitationJourney) Option {
+	return func(a *api, mux *http.ServeMux) {
+		a.inviter, a.journey = inviter, journey
+		mux.HandleFunc(routeInviteFirstAdmin, a.inviteFirstAdmin)
+		mux.HandleFunc(routeViewInvitation, a.viewInvitation)
+		mux.HandleFunc(routeSendEmailCode, a.sendEmailCode)
+		mux.HandleFunc(routeConfirmEmailCode, a.confirmEmailCode)
+		mux.HandleFunc(routeSetUpAccount, a.setUpAccount)
+		mux.HandleFunc(routeAcceptInvitation, a.acceptInvitation)
+	}
+}
+
+func clientOf(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+func (a *api) inviteFirstAdmin(w http.ResponseWriter, r *http.Request) {
+	session, ok := a.authenticateRequest(w, r)
+	if !ok {
+		return
+	}
+	var request inviteRequest
+	if !decodeStrict(w, r, &request) {
+		return
+	}
+	organization := organizations.ID(r.PathValue(pathOrganization))
+	sent, err := a.inviter.InviteFirstAdmin(r.Context(), session.UserID, organization, request.Email)
+	if err != nil {
+		a.writeFailure(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, invitationSentResponse{InvitationID: string(sent.ID), ExpiresAt: sent.ExpiresAt})
+}
+
+func (a *api) viewInvitation(w http.ResponseWriter, r *http.Request) {
+	view, err := a.journey.ViewInvitation(r.Context(), clientOf(r), r.PathValue(pathToken))
+	if err != nil {
+		a.writeFailure(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, invitationViewResponse{
+		OrganizationName: view.OrganizationName, Role: string(view.Role),
+		InvitedBy: string(view.InvitedBy), ExpiresAt: view.ExpiresAt,
+	})
+}
+
+func (a *api) sendEmailCode(w http.ResponseWriter, r *http.Request) {
+	if err := a.journey.SendEmailCode(r.Context(), clientOf(r), r.PathValue(pathToken)); err != nil {
+		a.writeFailure(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *api) confirmEmailCode(w http.ResponseWriter, r *http.Request) {
+	var request confirmCodeRequest
+	if !decodeStrict(w, r, &request) {
+		return
+	}
+	proof, err := a.journey.ConfirmEmailCode(r.Context(), clientOf(r), r.PathValue(pathToken), request.Code)
+	if err != nil {
+		a.writeFailure(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, proofResponse{ProofToken: string(proof)})
+}
+
+func (a *api) setUpAccount(w http.ResponseWriter, r *http.Request) {
+	var request accountRequest
+	if !decodeStrict(w, r, &request) {
+		return
+	}
+	proof, _ := bearerToken(r)
+	input := directory.AccountInput{Name: request.Name, JobTitle: request.JobTitle, Password: request.Password}
+	uri, err := a.journey.SetUpAccount(r.Context(), clientOf(r), r.PathValue(pathToken), proof, input)
+	if err != nil {
+		a.writeFailure(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, authenticatorResponse{AuthenticatorURI: uri})
+}
+
+func (a *api) acceptInvitation(w http.ResponseWriter, r *http.Request) {
+	var request acceptRequest
+	if !decodeStrict(w, r, &request) {
+		return
+	}
+	proof, _ := bearerToken(r)
+	if err := a.journey.Accept(r.Context(), clientOf(r), r.PathValue(pathToken), proof, request.Code); err != nil {
+		a.writeFailure(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusCreated)
+}

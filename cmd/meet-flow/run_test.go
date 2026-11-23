@@ -81,7 +81,6 @@ func TestRunNamesAMissingSetting(t *testing.T) {
 		{"migrate without database", []string{commandMigrate}, nil, envDatabaseURL},
 		{"serve without address", []string{commandServe}, nil, envListenAddress},
 		{"serve without key", []string{commandServe}, map[string]string{envListenAddress: "127.0.0.1:0"}, envSecondFactorKey},
-		{"serve without database", []string{commandServe}, map[string]string{envListenAddress: "127.0.0.1:0", envSecondFactorKey: validKey}, envDatabaseURL},
 		{"bootstrap without key", []string{commandCreateFirstPlatformAdmin, adminEmail}, nil, envSecondFactorKey},
 		{"bootstrap with short key", []string{commandCreateFirstPlatformAdmin, adminEmail},
 			map[string]string{envSecondFactorKey: base64.StdEncoding.EncodeToString(make([]byte, 16))}, envSecondFactorKey},

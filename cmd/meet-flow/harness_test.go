@@ -23,6 +23,7 @@ import (
 )
 
 const (
+	testBaseURL   = "https://meet.example"
 	adminEmail    = "first.admin@nicfilms.example"
 	adminPassword = "a long enough passphrase"
 )
@@ -72,6 +73,7 @@ type harness struct {
 	env    map[string]string
 	logs   *syncBuffer
 	pool   *pgxpool.Pool
+	mail   *capturedMail
 }
 
 func newHarness(t *testing.T) *harness {
@@ -82,9 +84,13 @@ func newHarness(t *testing.T) *harness {
 		t:     t,
 		clock: &testClock{now: time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)},
 		logs:  &syncBuffer{},
+		mail:  &capturedMail{},
 		env: map[string]string{
 			envDatabaseURL:     pgtest.Database(t),
 			envSecondFactorKey: base64.StdEncoding.EncodeToString(key),
+			envPublicBaseURL:   testBaseURL,
+			envSMTPAddress:     "127.0.0.1:1",
+			envMailFrom:        "noreply@meet.example",
 		},
 	}
 	if code, _, stderr := h.command("", commandMigrate); code != exitOK {
@@ -103,6 +109,8 @@ func newHarness(t *testing.T) *harness {
 		secondFactorKey: key,
 		clock:           h.clock,
 		logger:          slog.New(logging.NewHandler(h.logs)),
+		baseURL:         testBaseURL,
+		mailer:          h.mail,
 	})
 	if err != nil {
 		t.Fatalf("new handler: %v", err)

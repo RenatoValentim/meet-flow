@@ -1,0 +1,41 @@
+package httpapi
+
+import "time"
+
+type inviteRequest struct {
+	Email string `json:"email"`
+}
+
+type invitationSentResponse struct {
+	InvitationID string    `json:"invitation_id"`
+	ExpiresAt    time.Time `json:"expires_at"`
+}
+
+type invitationViewResponse struct {
+	OrganizationName string    `json:"organization_name"`
+	Role             string    `json:"role"`
+	InvitedBy        string    `json:"invited_by"`
+	ExpiresAt        time.Time `json:"expires_at"`
+}
+
+type confirmCodeRequest struct {
+	Code string `json:"code"`
+}
+
+type proofResponse struct {
+	ProofToken string `json:"proof_token"`
+}
+
+type accountRequest struct {
+	Name     string `json:"name"`
+	JobTitle string `json:"job_title"`
+	Password string `json:"password"`
+}
+
+type authenticatorResponse struct {
+	AuthenticatorURI string `json:"authenticator_uri"`
+}
+
+type acceptRequest struct {
+	Code string `json:"code"`
+}

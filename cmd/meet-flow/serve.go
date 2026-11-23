@@ -7,9 +7,11 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/smtp"
 	"time"
 
 	"github.com/RenatoValentim/meet-flow/internal/logging"
+	"github.com/RenatoValentim/meet-flow/internal/smtpmail"
 )
 
 const (
@@ -31,6 +33,14 @@ func serve(ctx context.Context, inv invocation) error {
 	if err != nil {
 		return err
 	}
+	baseURL, err := publicBaseURL(inv.getenv)
+	if err != nil {
+		return err
+	}
+	mail, err := mailConfig(inv.getenv)
+	if err != nil {
+		return err
+	}
 	pool, err := openPool(ctx, inv.getenv)
 	if err != nil {
 		return err
@@ -43,6 +53,8 @@ func serve(ctx context.Context, inv invocation) error {
 		secondFactorKey: key,
 		clock:           systemClock{},
 		logger:          slog.New(logHandler),
+		baseURL:         baseURL,
+		mailer:          smtpmail.New(mail, smtp.SendMail),
 	})
 	if err != nil {
 		return err
