@@ -18,23 +18,24 @@ const (
 	failureExitCode  = 1
 )
 
-// Main starts a disposable Postgres container, runs the tests, removes the container, and returns
-// the exit code. It starts nothing for short, list, and fuzz runs, which do not use a database.
+// Main runs the tests against one disposable Postgres shared by every test binary of the same
+// test run, and returns the exit code. The container is removed by the Testcontainers reaper once
+// the last binary of the run exits, including when it is killed. Main starts nothing for short,
+// list, and fuzz runs, which do not use a database, or when a server is already provided through
+// MEET_FLOW_TEST_POSTGRES_DSN.
 func Main(m *testing.M) int {
 	flag.Parse()
-	if testing.Short() || isListing() || isFuzzing() {
+	if testing.Short() || isListing() || isFuzzing() || os.Getenv(adminDSNVariable) != "" {
 		return m.Run()
 	}
 
-	ctx := context.Background()
-	container, err := startContainer(ctx)
+	dsn, err := startContainer(context.Background())
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "pgtest: %v\n", err)
 		return failureExitCode
 	}
-	defer container.remove(ctx)
 
-	if err := os.Setenv(adminDSNVariable, container.adminDSN); err != nil {
+	if err := os.Setenv(adminDSNVariable, dsn); err != nil {
 		fmt.Fprintf(os.Stderr, "pgtest: %v\n", err)
 		return failureExitCode
 	}
