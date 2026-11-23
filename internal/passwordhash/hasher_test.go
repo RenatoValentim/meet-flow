@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -95,6 +96,60 @@ func TestHashingWaitsForAFreeSlotAndReportsBusy(t *testing.T) {
 	<-hasher.slots
 	if _, err := hasher.Hash(context.Background(), "password"); err != nil {
 		t.Errorf("hash after the slot was freed: %v", err)
+	}
+}
+
+func TestVerifyAcceptsCostsUpToTheLimits(t *testing.T) {
+	salt := []byte("sixteen byte slt")
+	for name, limit := range map[string]parameters{
+		"iterations": {memoryKiB: 64, iterations: 64, threads: 1},
+		"threads":    {memoryKiB: 128, iterations: 1, threads: 16},
+	} {
+		key := argon2.IDKey([]byte("password"), salt, limit.iterations, limit.memoryKiB, limit.threads, keyLength)
+		matches, err := New(1, rand.Reader).Verify(context.Background(), encode(limit, salt, key), "password")
+		if err != nil || !matches {
+			t.Errorf("%s at the limit: matches %v, error %v", name, matches, err)
+		}
+	}
+}
+
+func TestDecodeAcceptsTheMemoryLimitWithoutAllocatingIt(t *testing.T) {
+	const atLimit = "$argon2id$v=19$m=2097152,t=1,p=1$c2FsdA$aGFzaA"
+	stored, err := decode(atLimit)
+	if err != nil || stored.parameters.memoryKiB != 2097152 {
+		t.Errorf("memory at the limit: %+v, error %v", stored.parameters, err)
+	}
+}
+
+func TestVerifyRefusesCostsAboveTheLimits(t *testing.T) {
+	aboveLimits := []string{
+		"$argon2id$v=19$m=2097153,t=1,p=1$c2FsdA$aGFzaA",
+		"$argon2id$v=19$m=64,t=65,p=1$c2FsdA$aGFzaA",
+		"$argon2id$v=19$m=136,t=1,p=17$c2FsdA$aGFzaA",
+	}
+	hasher := New(1, rand.Reader)
+	for _, encoded := range aboveLimits {
+		if _, err := hasher.Verify(context.Background(), encoded, "password"); !errors.Is(err, ErrMalformedHash) {
+			t.Errorf("%q: error = %v", encoded, err)
+		}
+	}
+}
+
+func TestConcurrentHashesQueueForTheOnlySlot(t *testing.T) {
+	hasher := New(1, rand.Reader)
+	var group sync.WaitGroup
+	failures := make(chan error, 4)
+	for range 4 {
+		group.Go(func() {
+			if _, err := hasher.Hash(context.Background(), "password"); err != nil {
+				failures <- err
+			}
+		})
+	}
+	group.Wait()
+	close(failures)
+	for err := range failures {
+		t.Errorf("queued hash: %v", err)
 	}
 }
 
