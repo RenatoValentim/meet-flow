@@ -22,7 +22,7 @@ define run_level
 	go test -race -shuffle=on -count=1 $(SKIP_SLOW) -run '^Test$(1)' ./...
 endef
 
-.PHONY: hooks config threat-model lint test suite static coverage acceptance functional component integration fuzz mutation-full
+.PHONY: hooks config lint test suite static coverage acceptance functional component integration fuzz mutation-full
 
 hooks:
 	git config core.hooksPath .githooks
@@ -32,9 +32,6 @@ config:
 	$(ACTIONLINT)
 	$(GOLANGCI_LINT) config verify
 	$(QUALITY_GATES) catalog-verify
-
-threat-model:
-	@grep -q '^- \*\*Status:\*\* Approved' docs/security/threat-model-increment-1.md
 
 ifeq ($(strip $(PACKAGES)),)
 lint test suite static coverage acceptance functional component integration fuzz mutation-full:

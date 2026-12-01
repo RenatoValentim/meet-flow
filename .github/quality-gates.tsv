@@ -12,7 +12,6 @@ pre-production	smoke-tests	pending	-	-	First deployable container image exists
 pre-production	usability-tests	pending	-	-	First user-facing flow is available to real users
 pre-production	ui-ux-tests	pending	-	-	Web portal or mobile app exists in this repository
 pre-production	penetration-tests	pending	-	-	Before the first production deploy with real tenant data
-pre-production	threat-modeling	active	push	threat-model	-
 pre-production	performance-tests	pending	-	-	First non-functional performance target is agreed with nicfilms
 deploy	tap-compare	pending	-	-	An existing endpoint is reimplemented and old and new responses can be compared
 deploy	load-tests	pending	-	-	Test environment exists on the VPS

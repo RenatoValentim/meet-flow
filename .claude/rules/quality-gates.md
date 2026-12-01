@@ -23,6 +23,7 @@ deploy, release, and post-release. `scripts/gates` runs what it marks as active.
 - `.github/critical-mutations.tsv` holds the critical mutations the automatic tool cannot make.
   Adding Organization-scoped SQL or a Row-Level Security policy requires adding its mutations there;
   the `config` gate fails otherwise.
+- Threat models are approved in review. Read the threats mapped to a ticket before building it.
 - Do not add or extend verification tooling (gates, mutation runner, test harness) until a product
   ticket needs it. Adding required critical mutations is not an extension.
 - Never bypass a gate with `--no-verify`, and never lower `COVERAGE_MIN` to make a change pass.
