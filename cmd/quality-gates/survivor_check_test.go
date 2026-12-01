@@ -42,12 +42,14 @@ func TestSurvivorCheckPassesWithARecordedEquivalentMutant(t *testing.T) {
 	}
 }
 
-func TestSurvivorCheckLeavesFullRunsToTheirOwnReport(t *testing.T) {
+func TestSurvivorCheckFailsAFullRunOnAnUnacceptedSurvivor(t *testing.T) {
 	root, work, plan := survivorFixture(t)
 	plan.mode = modeFull
 
-	if err := checkSurvivors(root, plan, work); err != nil {
-		t.Fatalf("check: %v", err)
+	err := checkSurvivors(root, plan, work)
+
+	if err == nil || !strings.Contains(err.Error(), "internal/alpha/alpha.go:4") {
+		t.Fatalf("error = %v, want the survivor located", err)
 	}
 }
 

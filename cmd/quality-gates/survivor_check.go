@@ -18,9 +18,6 @@ func gremlinsReportPath(workDirectory string, index int) string {
 }
 
 func checkSurvivors(root string, plan mutationPlan, workDirectory string) error {
-	if plan.mode != modeRoutine {
-		return nil
-	}
 	accepted, err := loadAcceptedSurvivors(root)
 	if err != nil {
 		return err
