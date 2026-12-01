@@ -105,47 +105,6 @@ func TestChangedPackagesFailsOnAnUnknownRevision(t *testing.T) {
 	}
 }
 
-func TestSuiteLevelPassesWhenTheLevelPassed(t *testing.T) {
-	root := t.TempDir()
-	writeFile(t, root, "report.json", `{"Action":"pass","Package":"a","Test":"TestFunctionalA"}`+"\n")
-
-	code, stdout, stderr := invoke(t, root, "suite-level", "functional", filepath.Join(root, "report.json"))
-
-	if code != exitOK || !strings.Contains(stdout, "functional: 1 passed") {
-		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
-	}
-}
-
-func TestSuiteLevelNamesTheFailedTests(t *testing.T) {
-	root := t.TempDir()
-	writeFile(t, root, "report.json", `{"Action":"fail","Package":"a","Test":"TestFunctionalBroken"}`+"\n")
-
-	code, _, stderr := invoke(t, root, "suite-level", "functional", filepath.Join(root, "report.json"))
-
-	if code != exitFailure || !strings.Contains(stderr, "TestFunctionalBroken") {
-		t.Fatalf("exit %d, stderr %q", code, stderr)
-	}
-}
-
-func TestSuiteLevelFailsWhenTheLevelHasNoTests(t *testing.T) {
-	root := t.TempDir()
-	writeFile(t, root, "report.json", `{"Action":"pass","Package":"a","Test":"TestUnit"}`+"\n")
-
-	code, _, stderr := invoke(t, root, "suite-level", "acceptance", filepath.Join(root, "report.json"))
-
-	if code != exitFailure || !strings.Contains(stderr, "no acceptance tests") {
-		t.Fatalf("exit %d, stderr %q", code, stderr)
-	}
-}
-
-func TestSuiteLevelFailsOnAMissingReport(t *testing.T) {
-	code, _, stderr := invoke(t, t.TempDir(), "suite-level", "unit", "missing.json")
-
-	if code != exitFailure || stderr == "" {
-		t.Fatalf("exit %d, stderr %q", code, stderr)
-	}
-}
-
 func catalogRepository(t *testing.T, store, catalog string) string {
 	t.Helper()
 	root := t.TempDir()

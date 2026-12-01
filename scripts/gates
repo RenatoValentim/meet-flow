@@ -4,7 +4,7 @@ set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 catalog="$root/.github/quality-gates.tsv"
 ci_workflow="$root/.github/workflows/ci.yml"
-suite_targets=" test regression coverage acceptance functional component integration "
+suite_targets=" test coverage "
 
 usage() {
   echo "usage: scripts/gates validate | pending | run <commit|push> | run ci [gate...]" >&2

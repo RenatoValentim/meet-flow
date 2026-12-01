@@ -13,7 +13,6 @@ import (
 
 const (
 	commandChangedPackages = "changed-packages"
-	commandSuiteLevel      = "suite-level"
 	commandSuiteFailures   = "suite-failures"
 	commandCatalogVerify   = "catalog-verify"
 	commandMutate          = "mutate"
@@ -23,7 +22,7 @@ const (
 	exitUsage   = 2
 
 	catalogPath = ".github/critical-mutations.tsv"
-	usage       = "usage: quality-gates changed-packages <--staged|base> | suite-level <level> <report> | " +
+	usage       = "usage: quality-gates changed-packages <--staged|base> | " +
 		"suite-failures <report> | catalog-verify | mutate <routine <base>|full> | " +
 		"mutation-incident <report <sha>|resolve <sha>|assert-clear>"
 )
@@ -66,8 +65,6 @@ func dispatch(ctx context.Context, inv invocation) error {
 	switch inv.args[0] {
 	case commandChangedPackages:
 		return changedPackages(ctx, inv)
-	case commandSuiteLevel:
-		return suiteLevel(inv)
 	case commandSuiteFailures:
 		return suiteFailures(inv)
 	case commandCatalogVerify:

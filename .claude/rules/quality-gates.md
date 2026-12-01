@@ -7,8 +7,8 @@ deploy, release, and post-release. `scripts/gates` runs what it marks as active.
 - Pre-commit runs formatting, lint, and short tests only for the Go packages in the commit. A commit
   with no Go package skips them.
 - Pre-push runs `commit` and `push` gates. The test suite runs once, with race detection and
-  coverage, and each test gate reads its result. Slow-client tests (`TestFunctionalSlow*`) and fuzz
-  tests stay out of local hooks.
+  coverage. `suite-tests` and `coverage-tests` read its result. Slow-client tests
+  (`TestFunctionalSlow*`) and fuzz tests stay out of local hooks.
 - CI runs every active gate in parallel jobs and is the final authority. `scripts/gates validate`
   fails when an active gate is missing from `.github/workflows/ci.yml`.
 - Routine mutation testing runs in required CI on pull requests, in parallel shards, for changed
@@ -24,6 +24,8 @@ deploy, release, and post-release. `scripts/gates` runs what it marks as active.
 - `.github/critical-mutations.tsv` holds the critical mutations the automatic tool cannot make.
   Adding Organization-scoped SQL or a Row-Level Security policy requires adding its mutations there;
   the `config` gate fails otherwise.
+- Do not add or extend verification tooling (gates, mutation runner, test harness) until a product
+  ticket needs it. Adding required critical mutations is not an extension.
 - Never bypass a gate with `--no-verify`, and never lower `COVERAGE_MIN` to make a change pass.
 - When a change meets a pending gate's `activates_when`, activate that gate in the same slice:
   add a real Make target, then set its `status`, `scope`, and `target`.

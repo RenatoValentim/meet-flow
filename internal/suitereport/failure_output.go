@@ -1,3 +1,4 @@
+// Package suitereport explains why a recorded test run failed.
 package suitereport
 
 import (
@@ -9,13 +10,17 @@ import (
 )
 
 const (
+	actionFail        = "fail"
 	actionOutput      = "output"
 	actionBuildOutput = "build-output"
+	subtestSplit      = "/"
 )
 
 type outputEvent struct {
-	testEvent
-	Output string
+	Action  string
+	Package string
+	Test    string
+	Output  string
 }
 
 // FailureOutput returns what each failed test or package printed, so a person can see why a
