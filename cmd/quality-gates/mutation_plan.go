@@ -35,7 +35,7 @@ func mutationTargets(selected []string) []string {
 	})
 }
 
-func gremlinsArguments(target string, wholeSuite bool, report string) []string {
+func gremlinsArguments(target, report string) []string {
 	arguments := []string{
 		unleashCommand, target, "--workers", "1", "--timeout-coefficient", "15", "-o", report,
 		"--invert-assignments", "--invert-bitwise", "--invert-bwassign", "--invert-logical",
@@ -44,10 +44,7 @@ func gremlinsArguments(target string, wholeSuite bool, report string) []string {
 	for _, excluded := range excludedPackages() {
 		arguments = append(arguments, "-E", excluded)
 	}
-	if wholeSuite {
-		arguments = append(arguments, integrationFlag, "--coverpkg", everyPackage)
-	}
-	return arguments
+	return append(arguments, integrationFlag, "--coverpkg", everyPackage)
 }
 
 func tallyVerdicts(recorded string) verdictTally {

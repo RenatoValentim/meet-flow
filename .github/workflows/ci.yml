@@ -40,25 +40,3 @@ jobs:
       - run: scripts/gates run ci "$GATE"
         env:
           GATE: ${{ matrix.gate }}
-
-  routine-mutation:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.sum
-      - run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
-      - run: scripts/gates run ci mutation-tests
-        env:
-          MUTATION_BASE: origin/${{ github.base_ref }}
-          MUTATION_SHARD: ${{ matrix.shard }}/3

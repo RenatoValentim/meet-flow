@@ -34,7 +34,7 @@ func runGremlins(
 	var failures []error
 	for index, target := range plan.targets {
 		report := gremlinsReportPath(workDirectory, index)
-		command := exec.CommandContext(ctx, binary, gremlinsArguments(target, plan.mode == modeFull, report)...)
+		command := exec.CommandContext(ctx, binary, gremlinsArguments(target, report)...)
 		command.Dir, command.Stdout, command.Stderr, command.Env = inv.root, inv.stdout, inv.stderr, environment
 		if err := command.Run(); err != nil {
 			failures = append(failures, fmt.Errorf("gremlins on %s: %w", target, err))

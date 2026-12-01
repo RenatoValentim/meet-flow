@@ -6,43 +6,34 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/RenatoValentim/meet-flow/internal/changedpackages"
 	"github.com/RenatoValentim/meet-flow/internal/pgtest"
 )
 
 const (
-	modeRoutine = "routine"
-	modeFull    = "full"
+	modeFull = "full"
 
 	summaryVariable = "GITHUB_STEP_SUMMARY"
 )
 
 type mutationPlan struct {
-	mode        string
-	targets     []string
-	runsCatalog bool
-	shard       shard
+	targets []string
+	shard   shard
 }
 
 func (p mutationPlan) label() string {
 	if p.shard.total == 1 {
-		return p.mode
+		return modeFull
 	}
-	return fmt.Sprintf("%s shard %d/%d", p.mode, p.shard.number, p.shard.total)
+	return fmt.Sprintf("%s shard %d/%d", modeFull, p.shard.number, p.shard.total)
 }
 
 func mutate(ctx context.Context, inv invocation) error {
 	plan, err := planMutation(ctx, inv)
 	if err != nil {
-		return err
-	}
-	if !plan.runsCatalog {
-		_, err := fmt.Fprintln(inv.stdout, "no Go package changed: skipping mutation testing")
 		return err
 	}
 	started := time.Now()
@@ -88,39 +79,14 @@ func planMutation(ctx context.Context, inv invocation) (mutationPlan, error) {
 	if err != nil {
 		return mutationPlan{}, err
 	}
-	switch {
-	case len(inv.args) == 2 && inv.args[1] == modeFull:
-		packages, err := modulePackages(ctx, inv.root)
-		if err != nil {
-			return mutationPlan{}, err
-		}
-		targets := current.packagesOf(mutationTargets(packages))
-		return mutationPlan{mode: modeFull, targets: targets, runsCatalog: true, shard: current}, nil
-	case len(inv.args) == 3 && inv.args[1] == modeRoutine && inv.args[2] != "":
-		return planRoutine(ctx, inv, current)
+	if len(inv.args) != 2 || inv.args[1] != modeFull {
+		return mutationPlan{}, errUsage
 	}
-	return mutationPlan{}, errUsage
-}
-
-func planRoutine(ctx context.Context, inv invocation, current shard) (mutationPlan, error) {
-	files, err := changedFiles(ctx, inv.root, inv.args[2])
+	packages, err := modulePackages(ctx, inv.root)
 	if err != nil {
 		return mutationPlan{}, err
 	}
-	selected := changedpackages.Select(files, func(directory string) bool {
-		matches, err := filepath.Glob(filepath.Join(inv.root, directory, goFilePattern))
-		return err == nil && len(matches) > 0
-	})
-	runsCatalog := len(selected) > 0 || slices.Contains(files, catalogPath)
-	if slices.Contains(selected, everyPackage) {
-		if selected, err = modulePackages(ctx, inv.root); err != nil {
-			return mutationPlan{}, err
-		}
-	}
-	return mutationPlan{
-		mode: modeRoutine, targets: current.packagesOf(mutationTargets(selected)),
-		runsCatalog: runsCatalog, shard: current,
-	}, nil
+	return mutationPlan{targets: current.packagesOf(mutationTargets(packages)), shard: current}, nil
 }
 
 func modulePackages(ctx context.Context, root string) ([]string, error) {

@@ -38,5 +38,5 @@ This project follows Extreme Programming (XP) with strict TDD and YAGNI.
 - Brainstorm the next slice with the user, agree on the smallest valuable behavior, then
   drive it test-first.
 - Each ticket gets a short-lived branch from `main` and its own small pull request into `main`. No
-  long-lived integration branch: mutation testing covers everything changed since `main`.
+  long-lived integration branch.
 - Prefer vertical slices that deliver observable behavior over building horizontal layers.

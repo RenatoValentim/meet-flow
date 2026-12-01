@@ -11,16 +11,15 @@ deploy, release, and post-release. `scripts/gates` runs what it marks as active.
   (`TestFunctionalSlow*`) and fuzz tests stay out of local hooks.
 - CI runs every active gate in parallel jobs and is the final authority. `scripts/gates validate`
   fails when an active gate is missing from `.github/workflows/ci.yml`.
-- Routine mutation testing runs in required CI on pull requests, in parallel shards, for changed
-  packages, with the critical catalog.
-- A surviving mutant fails routine mutation testing. Add a test that detects it. Only a mutant no
-  test can ever detect goes in `.github/accepted-mutants.tsv`, with the reason. Each entry must match
-  exactly one source line; the `config` gate fails otherwise.
-- Full mutation testing runs in parallel shards on every push to main and before a deploy (call
-  `.github/workflows/mutation-full.yml` from the deploy workflow with `issues: write`). Never make
+- Mutation testing is not in the catalog. It covers every product package, in parallel shards, on
+  every push to main and before a deploy (call `.github/workflows/mutation-full.yml` from the deploy
+  workflow with `issues: write`). Never make
   it a required check: it must not hold up integration. A failure opens a
   `priority-full-mutation-failure` issue and blocks deploys until a later push to main passes.
-- Neither mutation run has a local hook or a schedule.
+- A surviving mutant fails the full run and opens that incident. Add a test that detects it. Only a
+  mutant no test can ever detect goes in `.github/accepted-mutants.tsv`, with the reason. Each entry
+  must match exactly one source line; the `config` gate fails otherwise.
+- Mutation testing never runs on pull requests, local hooks, or a schedule.
 - `.github/critical-mutations.tsv` holds the critical mutations the automatic tool cannot make.
   Adding Organization-scoped SQL or a Row-Level Security policy requires adding its mutations there;
   the `config` gate fails otherwise.
@@ -39,7 +38,7 @@ The project integrates many times a day, so no check may hold up integration.
 |---|---|
 | Pre-commit | 15 seconds |
 | Pre-push | 2 minutes |
-| Required CI, including mutation of changed packages | 5 minutes |
+| Required CI | 5 minutes |
 
 - Exceeding a budget is a defect. `scripts/gates` reports it; fix it in the next change.
 - Meet a budget through scoping, caching, parallelism, shared Postgres, or moving a slow test to the

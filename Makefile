@@ -22,7 +22,7 @@ define run_level
 	go test -race -shuffle=on -count=1 $(SKIP_SLOW) -run '^Test$(1)' ./...
 endef
 
-.PHONY: hooks config threat-model lint test suite static coverage acceptance functional component integration fuzz mutation mutation-full
+.PHONY: hooks config threat-model lint test suite static coverage acceptance functional component integration fuzz mutation-full
 
 hooks:
 	git config core.hooksPath .githooks
@@ -37,7 +37,7 @@ threat-model:
 	@grep -q '^- \*\*Status:\*\* Approved' docs/security/threat-model-increment-1.md
 
 ifeq ($(strip $(PACKAGES)),)
-lint test suite static coverage acceptance functional component integration fuzz mutation mutation-full:
+lint test suite static coverage acceptance functional component integration fuzz mutation-full:
 	@echo "$@: no Go packages to check"
 else
 lint:
@@ -90,11 +90,6 @@ coverage:
 		go test -race -covermode=atomic -coverpkg=./... -coverprofile=coverage.out $(SKIP_SLOW) ./...; \
 	fi
 	@go tool cover -func=coverage.out | LC_ALL=C awk -v min=$(COVERAGE_MIN) '/^total:/ { value = $$NF + 0; printf "coverage: %.1f%% (minimum %s%%)\n", value, min; exit (value < min) }'
-
-mutation:
-	@mkdir -p $(dir $(MUTATION_RUNNER))
-	go build -o $(MUTATION_RUNNER) ./cmd/quality-gates
-	$(MUTATION_RUNNER) mutate routine "$$MUTATION_BASE"
 
 mutation-full:
 	@mkdir -p $(dir $(MUTATION_RUNNER))

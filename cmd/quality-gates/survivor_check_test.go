@@ -17,7 +17,7 @@ func survivorFixture(t *testing.T) (string, string, mutationPlan) {
 	root, work := t.TempDir(), t.TempDir()
 	writeFile(t, root, "internal/alpha/alpha.go", survivorSource)
 	writeFile(t, work, filepath.Base(gremlinsReportPath(work, 0)), survivorReport)
-	return root, work, mutationPlan{mode: modeRoutine, targets: []string{"./internal/alpha"}}
+	return root, work, mutationPlan{targets: []string{"./internal/alpha"}}
 }
 
 func TestSurvivorCheckFailsOnAnUnacceptedSurvivor(t *testing.T) {
@@ -39,17 +39,6 @@ func TestSurvivorCheckPassesWithARecordedEquivalentMutant(t *testing.T) {
 
 	if err := checkSurvivors(root, plan, work); err != nil {
 		t.Fatalf("check: %v", err)
-	}
-}
-
-func TestSurvivorCheckFailsAFullRunOnAnUnacceptedSurvivor(t *testing.T) {
-	root, work, plan := survivorFixture(t)
-	plan.mode = modeFull
-
-	err := checkSurvivors(root, plan, work)
-
-	if err == nil || !strings.Contains(err.Error(), "internal/alpha/alpha.go:4") {
-		t.Fatalf("error = %v, want the survivor located", err)
 	}
 }
 

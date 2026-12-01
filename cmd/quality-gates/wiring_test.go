@@ -74,7 +74,7 @@ func TestRunGremlinsReportsAFailedRun(t *testing.T) {
 		getenv: environment(map[string]string{gremlinsVariable: gremlins, pathVariable: os.Getenv(pathVariable)}),
 	}
 
-	_, err := runGremlins(context.Background(), inv, mutationPlan{mode: modeRoutine, targets: []string{"./a"}}, t.TempDir(), "go")
+	_, err := runGremlins(context.Background(), inv, mutationPlan{targets: []string{"./a"}}, t.TempDir(), "go")
 
 	if err == nil || !strings.Contains(err.Error(), "gremlins on ./a") {
 		t.Fatalf("error = %v", err)
@@ -85,7 +85,7 @@ func TestPublishSummaryPrintsWithoutAStepSummary(t *testing.T) {
 	var stdout bytes.Buffer
 	inv := invocation{stdout: &stdout, getenv: environment(nil)}
 
-	if err := publishSummary(inv, "mutation routine"); err != nil || !strings.Contains(stdout.String(), "mutation routine") {
+	if err := publishSummary(inv, "mutation full"); err != nil || !strings.Contains(stdout.String(), "mutation full") {
 		t.Fatalf("error %v, output %q", err, stdout.String())
 	}
 }
@@ -95,7 +95,7 @@ func TestPublishSummaryFailsOnAnUnwritableStepSummary(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "missing", "summary.md")
 	inv := invocation{stdout: &stdout, getenv: environment(map[string]string{summaryVariable: path})}
 
-	if err := publishSummary(inv, "mutation routine"); err == nil {
+	if err := publishSummary(inv, "mutation full"); err == nil {
 		t.Fatal("want an error")
 	}
 }

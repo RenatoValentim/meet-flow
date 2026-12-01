@@ -9,59 +9,11 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/mutation"
 )
 
-func TestRoutineMutationRefusesAnEmptyBase(t *testing.T) {
-	code, _, stderr := invoke(t, repository(t), "mutate", "routine", "")
+func TestMutationRefusesAModeOtherThanFull(t *testing.T) {
+	code, _, stderr := invoke(t, repository(t), "mutate", "routine", "main")
 
 	if code != exitUsage || !strings.Contains(stderr, "usage:") {
 		t.Fatalf("exit %d, stderr %q", code, stderr)
-	}
-}
-
-func TestRoutineMutationSkipsWhenNoProductPackageChanged(t *testing.T) {
-	root := repository(t)
-	git(t, root, "checkout", "--quiet", "-b", "ticket")
-	writeFile(t, root, "README.md", "changed\n")
-	git(t, root, "add", ".")
-	git(t, root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", "docs")
-
-	code, stdout, stderr := invoke(t, root, "mutate", "routine", "main")
-
-	if code != exitOK || !strings.Contains(stdout, "skipping mutation testing") {
-		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
-	}
-}
-
-func TestRoutinePlanRunsTheCatalogWhenOnlyAnExcludedPackageChanged(t *testing.T) {
-	root := repository(t)
-	git(t, root, "checkout", "--quiet", "-b", "ticket")
-	writeFile(t, root, "cmd/meet-flow/serve.go", "package main\n")
-	git(t, root, "add", ".")
-	git(t, root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", "serve")
-
-	plan, err := planMutation(context.Background(), invocation{args: []string{"mutate", "routine", "main"}, root: root, getenv: environment(nil)})
-	if err != nil {
-		t.Fatalf("plan: %v", err)
-	}
-
-	if !plan.runsCatalog || len(plan.targets) != 0 {
-		t.Fatalf("plan = %+v, want the catalog and no automatic targets", plan)
-	}
-}
-
-func TestRoutinePlanRunsTheCatalogWhenOnlyTheCatalogChanged(t *testing.T) {
-	root := repository(t)
-	git(t, root, "checkout", "--quiet", "-b", "ticket")
-	writeFile(t, root, catalogPath, catalogHeaderLine)
-	git(t, root, "add", ".")
-	git(t, root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", "catalog")
-
-	plan, err := planMutation(context.Background(), invocation{args: []string{"mutate", "routine", "main"}, root: root, getenv: environment(nil)})
-	if err != nil {
-		t.Fatalf("plan: %v", err)
-	}
-
-	if !plan.runsCatalog {
-		t.Fatalf("plan = %+v, want the catalog to run", plan)
 	}
 }
 
@@ -78,25 +30,6 @@ func TestMutationTargetsKeepOnlyProductPackages(t *testing.T) {
 	}
 }
 
-func TestRoutinePlanExpandsASharedBuildInputToEveryProductPackage(t *testing.T) {
-	root := repository(t)
-	git(t, root, "checkout", "--quiet", "-b", "ticket")
-	writeFile(t, root, "go.mod", "module example\n\ngo 1.24\n")
-	git(t, root, "add", ".")
-	git(t, root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", "module")
-
-	plan, err := planMutation(context.Background(), invocation{
-		args: []string{"mutate", "routine", "main"}, root: root, getenv: environment(nil),
-	})
-	if err != nil {
-		t.Fatalf("plan: %v", err)
-	}
-
-	if want := []string{"./internal/alpha", "./internal/beta"}; !slices.Equal(plan.targets, want) {
-		t.Fatalf("targets = %v, want %v", plan.targets, want)
-	}
-}
-
 func TestFullPlanSplitsProductPackagesAcrossShards(t *testing.T) {
 	root := repository(t)
 	var seen []string
@@ -108,8 +41,8 @@ func TestFullPlanSplitsProductPackagesAcrossShards(t *testing.T) {
 		if err != nil {
 			t.Fatalf("plan %s: %v", current, err)
 		}
-		if len(plan.targets) != 1 || !plan.runsCatalog {
-			t.Fatalf("plan %s = %+v, want one package and the catalog", current, plan)
+		if len(plan.targets) != 1 {
+			t.Fatalf("plan %s = %+v, want one package", current, plan)
 		}
 		seen = append(seen, plan.targets...)
 	}
@@ -145,19 +78,8 @@ func TestCatalogShardsCoverEveryMutantExactlyOnce(t *testing.T) {
 	}
 }
 
-func TestPackageLevelArgumentsDoNotRunTheWholeSuite(t *testing.T) {
-	got := gremlinsArguments("./internal/identity", false, "report.json")
-
-	if slices.Contains(got, integrationFlag) {
-		t.Fatalf("arguments = %v, want package-level tests", got)
-	}
-	if got[0] != "unleash" || got[1] != "./internal/identity" {
-		t.Fatalf("arguments = %v, want unleash of the package", got)
-	}
-}
-
 func TestFullArgumentsRunTheWholeSuiteForEachMutant(t *testing.T) {
-	got := gremlinsArguments("./internal/identity", true, "report.json")
+	got := gremlinsArguments("./internal/identity", "report.json")
 
 	if !slices.Contains(got, integrationFlag) {
 		t.Fatalf("arguments = %v, want the complete suite", got)
@@ -165,7 +87,7 @@ func TestFullArgumentsRunTheWholeSuiteForEachMutant(t *testing.T) {
 }
 
 func TestGremlinsArgumentsUseOneWorkerAndNoCPULimit(t *testing.T) {
-	got := strings.Join(gremlinsArguments("./internal/identity", true, "report.json"), " ")
+	got := strings.Join(gremlinsArguments("./internal/identity", "report.json"), " ")
 
 	if !strings.Contains(got, "--workers 1") || strings.Contains(got, "--test-cpu") {
 		t.Fatalf("arguments = %s", got)
