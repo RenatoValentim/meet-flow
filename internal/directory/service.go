@@ -32,6 +32,7 @@ type InvitationMessage struct {
 type Mailer interface {
 	SendInvitation(ctx context.Context, message InvitationMessage) error
 	SendEmailCode(ctx context.Context, message EmailCodeMessage) error
+	SendAssignmentNotice(ctx context.Context, message AssignmentNoticeMessage) error
 }
 
 // InvitationIssuer stores new Invitations.
@@ -64,6 +65,9 @@ type Dependencies struct {
 	OrganizationAdmins organizations.OrganizationAdmins
 	Members            MemberInvitations
 	Logins             LoginFinder
+	Actors             ActorReader
+	Assignments        AssignmentStore
+	Profiles           ProfileReader
 }
 
 // Service runs Invitation operations.

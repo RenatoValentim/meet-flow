@@ -37,6 +37,7 @@ type api struct {
 	viewer        OrganizationViewer
 	administrator OrganizationAdministrator
 	members       MemberInviter
+	people        DepartmentPeopleManager
 	logger        *slog.Logger
 }
 

@@ -44,4 +44,10 @@ var (
 	ErrExistingLoginRefused = errors.New("existing login refused")
 	// ErrAlreadyMember means the User already holds an open Membership in the Organization.
 	ErrAlreadyMember = errors.New("already a member")
+	// ErrAccessDenied means the Access policy does not allow the action.
+	ErrAccessDenied = errors.New("access denied")
+	// ErrMembershipNotFound means no open Membership with that identifier is in the Organization.
+	ErrMembershipNotFound = errors.New("membership not found")
+	// ErrAssignmentNotFound means the Membership is not placed in that Department.
+	ErrAssignmentNotFound = errors.New("department assignment not found")
 )

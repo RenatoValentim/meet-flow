@@ -82,7 +82,7 @@ func TestAcceptanceOnlyAnOrganizationAdminInvitesToItsOwnDepartments(t *testing.
 		status int
 		code   string
 	}{
-		"colleague invites":     {m.inviteMember(colleague, health, "collaborator"), http.StatusForbidden, adminRequired},
+		"colleague invites":     {m.inviteMember(colleague, health, "collaborator"), http.StatusForbidden, accessDenied},
 		"colleague revokes":     {m.revokeInvitation(colleague, invitation), http.StatusForbidden, adminRequired},
 		"foreign department":    {m.inviteMember(admin, foreign, "collaborator"), http.StatusNotFound, "department_not_found"},
 		"missing department":    {m.inviteMember(admin, uuid.NewString(), "collaborator"), http.StatusNotFound, "department_not_found"},

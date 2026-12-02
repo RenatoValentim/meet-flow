@@ -48,7 +48,13 @@ func (s stubAdmins) IsPlatformAdminEmail(_ context.Context, email identity.Email
 type recordingMailer struct {
 	invitations []directory.InvitationMessage
 	codes       []directory.EmailCodeMessage
+	notices     []directory.AssignmentNoticeMessage
 	err         error
+}
+
+func (m *recordingMailer) SendAssignmentNotice(_ context.Context, message directory.AssignmentNoticeMessage) error {
+	m.notices = append(m.notices, message)
+	return m.err
 }
 
 func (m *recordingMailer) SendEmailCode(_ context.Context, message directory.EmailCodeMessage) error {
@@ -107,6 +113,7 @@ type fixture struct {
 	acceptor *fakeAcceptor
 	members  *fakeMembers
 	logins   *fakeLogins
+	people   *fakePeople
 }
 
 const testClient = "203.0.113.9"
@@ -152,6 +159,7 @@ func newFixture(t *testing.T) *fixture {
 		acceptor: &fakeAcceptor{},
 		members:  &fakeMembers{},
 		logins:   &fakeLogins{},
+		people:   &fakePeople{actor: directory.Actor{OrganizationAdmin: true}},
 	}
 	f.rebuild()
 	return f
@@ -182,6 +190,9 @@ func (f *fixture) dependenciesWith(randomness io.Reader) directory.Dependencies 
 		OrganizationAdmins: f.members,
 		Members:            f.members,
 		Logins:             f.logins,
+		Actors:             f.people,
+		Assignments:        f.people,
+		Profiles:           f.people,
 	}
 }
 

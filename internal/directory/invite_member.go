@@ -31,17 +31,19 @@ type MemberInvitations interface {
 }
 
 // InviteMember invites a person to a Department of Organization id with a Department role, on
-// behalf of member, and emails them the link. It returns the errors of
-// organizations.RequireOrganizationAdmin, ErrInvalidInviteeEmail, ErrInvalidDepartmentRole,
+// behalf of member, and emails them the link. An Organization Admin invites to any Department with
+// any Department role; a Department Manager only to their own, as Collaborator or Department
+// Reader. It returns ErrAccessDenied, ErrInvalidInviteeEmail, ErrInvalidDepartmentRole,
 // organizations.ErrDepartmentNotFound, or ErrPlatformAdminCannotHoldMembership.
 func (s *Service) InviteMember(
 	ctx context.Context, member organizations.Member, id organizations.ID, input MemberInvitationInput,
 ) (InvitationSent, error) {
-	if err := organizations.RequireOrganizationAdmin(ctx, s.OrganizationAdmins, member, id); err != nil {
-		return InvitationSent{}, err
-	}
 	email, role, department, err := s.parseMemberInvitation(ctx, input)
 	if err != nil {
+		return InvitationSent{}, err
+	}
+	request := AccessRequest{Action: ActionInvite, Department: department, Role: role}
+	if err := s.authorizeAccess(ctx, member, id, request); err != nil {
 		return InvitationSent{}, err
 	}
 	token, invitation, record, err := s.prepare(member.User, id, email)

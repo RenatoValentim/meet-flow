@@ -14,6 +14,20 @@ type capturedMail struct {
 	invitations []directory.InvitationMessage
 	codes       []directory.EmailCodeMessage
 	loginCodes  []identity.LoginCodeMessage
+	notices     []directory.AssignmentNoticeMessage
+}
+
+func (c *capturedMail) SendAssignmentNotice(_ context.Context, message directory.AssignmentNoticeMessage) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.notices = append(c.notices, message)
+	return nil
+}
+
+func (c *capturedMail) assignmentNotices() []directory.AssignmentNoticeMessage {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]directory.AssignmentNoticeMessage(nil), c.notices...)
 }
 
 func (c *capturedMail) SendLoginCode(_ context.Context, message identity.LoginCodeMessage) error {

@@ -56,6 +56,14 @@ func (m *Mailer) SendLoginCode(_ context.Context, message identity.LoginCodeMess
 	return m.deliver(message.To, "Your meet-flow login code", body)
 }
 
+// SendAssignmentNotice tells a Department Manager that an Organization Admin placed themselves in
+// their Department.
+func (m *Mailer) SendAssignmentNotice(_ context.Context, message directory.AssignmentNoticeMessage) error {
+	body := fmt.Sprintf("An Organization Admin placed themselves in your Department %s and can now see its work.\r\n\r\n"+
+		"If you did not expect this, talk to your Organization Admins.\r\n", message.Department)
+	return m.deliver(message.To, "An Organization Admin joined your Department", body)
+}
+
 func (m *Mailer) deliver(to identity.Email, subject, body string) error {
 	headers := []string{
 		"From: " + m.config.From, "To: " + string(to), "Subject: " + subject,

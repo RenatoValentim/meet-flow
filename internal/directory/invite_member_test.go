@@ -35,7 +35,7 @@ func TestComponentAMemberInvitationIsRefused(t *testing.T) {
 		input func(in *directory.MemberInvitationInput)
 		want  error
 	}{
-		"not an admin":         {setUp: func(f *fixture) { f.members.notAdmin = true }, want: organizations.ErrOrganizationAdminRequired},
+		"not an admin":         {setUp: func(f *fixture) { f.people.actor = directory.Actor{} }, want: directory.ErrAccessDenied},
 		"invalid email":        {input: func(in *directory.MemberInvitationInput) { in.Email = "nobody" }, want: directory.ErrInvalidInviteeEmail},
 		"organization role":    {input: func(in *directory.MemberInvitationInput) { in.Role = "organization_admin" }, want: directory.ErrInvalidDepartmentRole},
 		"malformed department": {input: func(in *directory.MemberInvitationInput) { in.Department = "health" }, want: organizations.ErrDepartmentNotFound},

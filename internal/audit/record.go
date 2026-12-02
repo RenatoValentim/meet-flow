@@ -42,3 +42,9 @@ const ActionMemberInvited Action = "member_invited"
 
 // ActionInvitationRevoked is an Organization Admin revoking a pending Invitation.
 const ActionInvitationRevoked Action = "invitation_revoked"
+
+// ActionDepartmentAssignmentChanged is a Membership placed in a Department or given another role there.
+const ActionDepartmentAssignmentChanged Action = "department_assignment_changed"
+
+// ActionDepartmentAssignmentRemoved is a Membership removed from a Department.
+const ActionDepartmentAssignmentRemoved Action = "department_assignment_removed"

@@ -72,10 +72,12 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		Clock: deps.clock, Randomness: rand.Reader, BaseURL: deps.baseURL, Admins: store, Mailer: deps.mailer,
 		Issuer: store, Finder: store, Limiter: store, Codes: store, Accounts: store, Hasher: hasher,
 		Sealer: box, Opener: box, Stager: store, Acceptor: store, OrganizationAdmins: store, Members: store, Logins: store,
+		Actors: store, Assignments: store, Profiles: store,
 	})
 	return httpapi.NewHandler(service, organizationService, deps.logger,
 		httpapi.WithInvitations(invitations, invitations, invitations),
 		httpapi.WithMemberInvitations(invitations),
+		httpapi.WithDepartmentPeople(invitations),
 		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
 		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
 			Clock: deps.clock, Randomness: rand.Reader, Store: store,
