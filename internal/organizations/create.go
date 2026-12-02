@@ -37,6 +37,7 @@ type Dependencies struct {
 	Randomness io.Reader
 	Admins     PlatformAdmins
 	Store      OrganizationStore
+	Statuses   OrganizationStatuses
 }
 
 // Service runs the Organization operations of Platform Admins.
@@ -77,6 +78,14 @@ func (s *Service) Create(ctx context.Context, actor identity.UserID, input NewOr
 		return Organization{}, fmt.Errorf("store organization: %w", err)
 	}
 	return organization, nil
+}
+
+func (s *Service) newRecordID() (string, error) {
+	id, err := uuid.NewRandomFromReader(s.Randomness)
+	if err != nil {
+		return "", fmt.Errorf("generate audit record id: %w", err)
+	}
+	return id.String(), nil
 }
 
 func (s *Service) stamp(organization *Organization, actor identity.UserID) (audit.Record, error) {

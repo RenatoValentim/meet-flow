@@ -69,3 +69,9 @@ const ActionDepartmentInactivated Action = "department_inactivated"
 
 // ActionDepartmentReactivated is an Organization Admin reactivating a Department.
 const ActionDepartmentReactivated Action = "department_reactivated"
+
+// ActionOrganizationSuspended is a Platform Admin suspending an Organization.
+const ActionOrganizationSuspended Action = "organization_suspended"
+
+// ActionOrganizationReactivated is a Platform Admin reactivating a Suspended Organization.
+const ActionOrganizationReactivated Action = "organization_reactivated"

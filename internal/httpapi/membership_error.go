@@ -15,6 +15,8 @@ const (
 	codeStatusUnchanged         errorCode = "membership_status_unchanged"
 	codeInvalidDepartmentStatus errorCode = "invalid_department_status"
 	codeDepartmentUnchanged     errorCode = "department_status_unchanged"
+	codeInvalidOrgStatus        errorCode = "invalid_organization_status"
+	codeOrganizationUnchanged   errorCode = "organization_status_unchanged"
 )
 
 func classifyMembership(err error) (apiError, bool) {
@@ -35,6 +37,18 @@ func classifyMembership(err error) (apiError, bool) {
 		return apiError{http.StatusBadRequest, codeInvalidDepartmentStatus, "The status must be active or inactive."}, true
 	case errors.Is(err, organizations.ErrDepartmentStatusUnchanged):
 		return apiError{http.StatusConflict, codeDepartmentUnchanged, "The Department already has this status. Nothing changed."}, true
+	default:
+		return classifyOrganizationStatus(err)
+	}
+}
+
+func classifyOrganizationStatus(err error) (apiError, bool) {
+	switch {
+	case errors.Is(err, organizations.ErrInvalidOrganizationStatus):
+		return apiError{http.StatusBadRequest, codeInvalidOrgStatus, "The status must be suspended or active."}, true
+	case errors.Is(err, organizations.ErrOrganizationStatusUnchanged):
+		return apiError{http.StatusConflict, codeOrganizationUnchanged,
+			"Only an Active Organization can be suspended, and only a Suspended one reactivated. Check its status."}, true
 	default:
 		return apiError{}, false
 	}

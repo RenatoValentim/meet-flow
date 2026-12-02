@@ -17,6 +17,7 @@ const (
 
 	routeCreateOrganization  = "POST /organizations"
 	routePlatformAuditRecord = "GET /platform/audit-records"
+	routeOrganizationStatus  = "PUT /organizations/{organization}/status"
 )
 
 // Authenticator runs login and session operations.
@@ -57,6 +58,7 @@ func NewHandler(authenticator Authenticator, organizations OrganizationManager, 
 	mux.HandleFunc(routeEndSession, a.endSession)
 	mux.HandleFunc(routeCreateOrganization, a.createOrganization)
 	mux.HandleFunc(routePlatformAuditRecord, a.platformAuditRecords)
+	mux.HandleFunc(routeOrganizationStatus, a.changeOrganizationStatus)
 	for _, option := range options {
 		option(a, mux)
 	}

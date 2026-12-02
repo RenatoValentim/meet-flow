@@ -30,4 +30,8 @@ var (
 	ErrInvalidDepartmentStatus = errors.New("invalid department status")
 	// ErrDepartmentStatusUnchanged means the Department already has that status.
 	ErrDepartmentStatusUnchanged = errors.New("department status unchanged")
+	// ErrInvalidOrganizationStatus means the status is neither suspended nor active.
+	ErrInvalidOrganizationStatus = errors.New("invalid organization status")
+	// ErrOrganizationStatusUnchanged means the Organization is not in the status the change starts from.
+	ErrOrganizationStatusUnchanged = errors.New("organization status unchanged")
 )

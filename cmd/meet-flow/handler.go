@@ -65,10 +65,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		return nil, fmt.Errorf("create identity service: %w", err)
 	}
 	organizationService := organizations.NewService(organizations.Dependencies{
-		Clock:      deps.clock,
-		Randomness: rand.Reader,
-		Admins:     store,
-		Store:      store,
+		Clock: deps.clock, Randomness: rand.Reader, Admins: store, Store: store, Statuses: store,
 	})
 	invitations := newDirectory(deps, store, hasher, box)
 	return httpapi.NewHandler(service, organizationService, deps.logger,

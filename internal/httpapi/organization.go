@@ -16,6 +16,7 @@ type OrganizationManager interface {
 		ctx context.Context, actor identity.UserID, input organizations.NewOrganization,
 	) (organizations.Organization, error)
 	PlatformAuditRecords(ctx context.Context, actor identity.UserID) ([]audit.Record, error)
+	ChangeStatus(ctx context.Context, actor identity.UserID, id organizations.ID, status string) (organizations.Status, error)
 }
 
 type organizationRequest struct {
@@ -116,4 +117,21 @@ func toAuditRecordsResponse(records []audit.Record) auditRecordsResponse {
 		})
 	}
 	return response
+}
+
+func (a *api) changeOrganizationStatus(w http.ResponseWriter, r *http.Request) {
+	session, ok := a.authenticateRequest(w, r)
+	if !ok {
+		return
+	}
+	var request membershipStatusRequest
+	if !decodeStrict(w, r, &request) {
+		return
+	}
+	status, err := a.organizations.ChangeStatus(r.Context(), session.UserID, pathOrganizationID(r), request.Status)
+	if err != nil {
+		a.writeFailure(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, departmentResponse{ID: r.PathValue(pathOrganization), Status: string(status)})
 }

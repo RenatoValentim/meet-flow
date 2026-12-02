@@ -34,6 +34,10 @@ func (f failingOrganizations) PlatformAuditRecords(context.Context, identity.Use
 	return nil, f.err
 }
 
+func (f failingOrganizations) ChangeStatus(context.Context, identity.UserID, organizations.ID, string) (organizations.Status, error) {
+	return "", f.err
+}
+
 func TestFunctionalAuditRecordFailuresAreReported(t *testing.T) {
 	handler := httpapi.NewHandler(sessionAuthenticator{}, failingOrganizations{err: organizations.ErrPlatformAdminRequired},
 		slog.New(slog.DiscardHandler))

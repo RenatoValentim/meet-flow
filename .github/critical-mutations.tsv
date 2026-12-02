@@ -103,3 +103,4 @@ sql-membership-status-from	internal/postgres/membership_lifecycle_store.go	WHERE
 sql-inactivate-one-department	internal/postgres/department_status_store.go	DELETE FROM department_assignments WHERE department_id = $1`	DELETE FROM department_assignments`
 sql-invite-active-department	internal/postgres/member_invitation_store.go	d.id = $2 AND d.status = 'active'`	d.id = $2`
 sql-assign-active-department	internal/postgres/assignment_store.go	JOIN departments d ON d.id = $3 AND d.status = 'active'	JOIN departments d ON d.id = $3
+sql-organization-status-from	internal/postgres/organization_status_store.go	WHERE id = $1 AND status = $2`	WHERE id = $1 AND $2::text IS NOT NULL`
