@@ -166,3 +166,45 @@ func TestComponentPlatformRecoveryNeedsAnotherAdmin(t *testing.T) {
 		t.Errorf("platform admin on email codes: %v", err)
 	}
 }
+
+type fakeBlocks struct {
+	blocks []identity.UserBlock
+	err    error
+}
+
+func (f *fakeBlocks) SetUserBlock(_ context.Context, block identity.UserBlock) error {
+	f.blocks = append(f.blocks, block)
+	return f.err
+}
+
+func TestComponentAPlatformAdminBlocksAndUnblocksAUser(t *testing.T) {
+	blocks := &fakeBlocks{}
+	now := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	service, err := identity.NewService(context.Background(), identity.Dependencies{
+		Clock: fixedClock{now}, Randomness: rand.Reader, Hasher: &countingHasher{}, Access: &fakePlatform{admin: true}, Blocks: blocks,
+	})
+	if err != nil {
+		t.Fatalf("new service: %v", err)
+	}
+	session := identity.CurrentSession{UserID: "admin", SecondFactorAt: now}
+
+	for _, blocked := range []bool{true, false} {
+		if err := service.SetBlock(context.Background(), session, "Pessoa@Example.com", blocked); err != nil {
+			t.Fatalf("block %v: %v", blocked, err)
+		}
+	}
+	if len(blocks.blocks) != 2 || !blocks.blocks[0].Blocked || blocks.blocks[1].Blocked || blocks.blocks[0].Email != "pessoa@example.com" ||
+		blocks.blocks[0].By != "admin" || blocks.blocks[0].RecordID == "" {
+		t.Fatalf("blocks %+v", blocks.blocks)
+	}
+	if err := service.SetBlock(context.Background(), session, "nope", true); !errors.Is(err, identity.ErrInvalidEmail) {
+		t.Errorf("bad email: %v", err)
+	}
+	blocks.err = identity.ErrSelfBlock
+	if err := service.SetBlock(context.Background(), session, "a@example.com", true); !errors.Is(err, identity.ErrSelfBlock) {
+		t.Errorf("self: %v", err)
+	}
+	if err := service.SetBlock(context.Background(), identity.CurrentSession{UserID: "admin"}, "a@example.com", true); !errors.Is(err, identity.ErrRecentSecondFactorRequired) {
+		t.Errorf("stale: %v", err)
+	}
+}

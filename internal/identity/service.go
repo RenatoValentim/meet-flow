@@ -56,6 +56,7 @@ type Dependencies struct {
 
 	Platform         PlatformAdministration
 	PlatformRecovery PlatformRecoveries
+	Blocks           UserBlocks
 }
 
 // Service runs login and session operations.

@@ -93,12 +93,16 @@ func (f failingAccounts) SetUpPlatformAdmin(context.Context, string, string) (st
 
 func (f failingAccounts) AcceptPlatformAdmin(context.Context, string, string) error { return f.err }
 
+func (f failingAccounts) SetBlock(context.Context, identity.CurrentSession, string, bool) error {
+	return f.err
+}
+
 func accountHandler(err error) http.Handler {
 	fake := failingAccounts{err: err}
 	return httpapi.NewHandler(sessionAuthenticator{}, failingOrganizations{}, slog.New(slog.DiscardHandler),
 		httpapi.WithPasswordRecovery(fake), httpapi.WithAuthenticatorEnrolment(fake), httpapi.WithMembershipLifecycle(fake),
 		httpapi.WithLostFactorRecovery(fake, fake), httpapi.WithGovernance(fake),
-		httpapi.WithPlatformAdmins(fake))
+		httpapi.WithPlatformAdmins(fake), httpapi.WithUserBlocks(fake))
 }
 
 func TestFunctionalAccountFailuresExplainTheNextStep(t *testing.T) {
@@ -131,6 +135,8 @@ func TestFunctionalAccountFailuresExplainTheNextStep(t *testing.T) {
 		identity.ErrSelfAuthorization:                {http.StatusForbidden, "self_authorization"},
 		identity.ErrRecoveryAuthorizationRequired:    {http.StatusForbidden, "recovery_authorization_required"},
 		identity.ErrPlatformAdminNotFound:            {http.StatusNotFound, "platform_admin_not_found"},
+		identity.ErrUserNotFound:                     {http.StatusNotFound, "user_not_found"},
+		identity.ErrSelfBlock:                        {http.StatusConflict, "self_block"},
 	}
 	requests := []struct{ method, path, body string }{
 		{http.MethodPost, "/password-recovery", `{"email":"a@example.com"}`},
@@ -154,6 +160,7 @@ func TestFunctionalAccountFailuresExplainTheNextStep(t *testing.T) {
 		{http.MethodPost, "/platform/admins/u/recovery-authorization", ""},
 		{http.MethodPost, "/platform-admin-invitations/token/account", `{"password":"p"}`},
 		{http.MethodPost, "/platform-admin-invitations/token/acceptance", `{"code":"1"}`},
+		{http.MethodPut, "/platform/blocks", `{"email":"a@example.com","blocked":true}`},
 	}
 	for err, want := range cases {
 		handler := accountHandler(err)
@@ -191,6 +198,7 @@ func TestFunctionalAccountRoutesAnswerOnSuccess(t *testing.T) {
 		{http.MethodPost, "/platform/admins/u/recovery-authorization", "", http.StatusNoContent},
 		{http.MethodPost, "/platform-admin-invitations/token/account", `{"password":"p"}`, http.StatusOK},
 		{http.MethodPost, "/platform-admin-invitations/token/acceptance", `{"code":"1"}`, http.StatusCreated},
+		{http.MethodPut, "/platform/blocks", `{"email":"a@example.com","blocked":true}`, http.StatusNoContent},
 	}
 	for _, c := range cases {
 		if res := do(handler, c.method, c.path, c.body, "session-token"); res.Code != c.status {

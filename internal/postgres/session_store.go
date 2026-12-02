@@ -21,6 +21,7 @@ const (
 			COALESCE(s.second_factor_at, 'epoch') FROM sessions s
 		LEFT JOIN usable_memberships m ON m.user_id = s.user_id AND m.organization_id = s.active_organization_id
 		WHERE s.token_hash = $1 AND s.expires_at > $2
+			AND NOT EXISTS (SELECT 1 FROM users b WHERE b.id = s.user_id AND b.blocked_at IS NOT NULL)
 			AND (EXISTS (SELECT 1 FROM platform_admins a WHERE a.user_id = s.user_id)
 				OR EXISTS (SELECT 1 FROM usable_memberships u WHERE u.user_id = s.user_id))`
 	deleteSession   = `DELETE FROM sessions WHERE token_hash = $1 AND expires_at > $2`

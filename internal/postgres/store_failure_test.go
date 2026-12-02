@@ -90,6 +90,7 @@ func TestIntegrationAccountStoresReportAnUnavailableDatabase(t *testing.T) {
 			return err
 		},
 		"platform standing": func() error { _, _, err := store.PlatformRecoveryStanding(ctx, admin.UserID, now); return err },
+		"user block":        func() error { return store.SetUserBlock(ctx, identity.UserBlock{Email: "a@example.com"}) },
 		"save assignment": func() error {
 			_, err := store.SaveAssignment(ctx, organization, directory.Assignment{}, record)
 			return err

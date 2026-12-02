@@ -18,7 +18,7 @@ type requestBody interface {
 		*accountRequest | *acceptRequest | *chooseOrganizationRequest | *settingsRequest | *departmentRequest |
 		*memberInvitationRequest | *loginAcceptanceRequest | *assignRequest |
 		*membershipStatusRequest | *endDateRequest | *recoveryRequest | *completeRecoveryRequest |
-		*lostFactorRequest | *departureRequest | *platformAccountRequest
+		*lostFactorRequest | *departureRequest | *platformAccountRequest | *blockRequest
 }
 
 func decodeStrict[T requestBody](w http.ResponseWriter, r *http.Request, target T) bool {

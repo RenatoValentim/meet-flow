@@ -128,3 +128,5 @@ sql-appointed-invitation-columns	internal/postgres/appointment_store.go	(id, org
 sql-appointment-single-use	internal/postgres/appointment_store.go	WHERE token_hash = $1 AND confirmed_at IS NULL AND expires_at > $2	WHERE token_hash = $1 AND expires_at > $2
 sql-leave-only-own-role	internal/postgres/governance_store.go	WHERE user_id = $1 AND status = 'active' AND organization_role = 'organization_admin'`	WHERE status = 'active' AND organization_role = 'organization_admin'`
 sql-platform-recovery-authorized	internal/postgres/platform_recovery_store.go	WHERE user_id = $1 AND recovery_authorized_until > $2	WHERE user_id = $1 AND $2::timestamptz IS NOT NULL
+sql-blocked-cannot-log-in	internal/postgres/credential_store.go	WHERE u.email = $1 AND u.blocked_at IS NULL AND	WHERE u.email = $1 AND
+sql-block-ends-own-sessions	internal/postgres/user_block_store.go	SELECT id::text FROM users WHERE email = $1`	SELECT id::text FROM users WHERE email <> $1 LIMIT 1`

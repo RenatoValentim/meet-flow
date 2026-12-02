@@ -102,3 +102,9 @@ const ActionPlatformAdminCreated Action = "platform_admin_created"
 
 // ActionPlatformRecoveryAuthorized is a Platform Admin authorizing another one's lost-factor recovery.
 const ActionPlatformRecoveryAuthorized Action = "platform_recovery_authorized"
+
+// ActionUserBlocked is a Platform Admin blocking a User across the platform.
+const ActionUserBlocked Action = "user_blocked"
+
+// ActionUserUnblocked is a Platform Admin lifting a User's block.
+const ActionUserUnblocked Action = "user_unblocked"

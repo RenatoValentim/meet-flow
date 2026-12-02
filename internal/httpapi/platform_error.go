@@ -16,6 +16,8 @@ const (
 	codeSelfAuthorization      errorCode = "self_authorization"
 	codeRecoveryAuthorization  errorCode = "recovery_authorization_required"
 	codeUserNotFound           errorCode = "platform_admin_not_found"
+	codeUnknownUser            errorCode = "user_not_found"
+	codeSelfBlock              errorCode = "self_block"
 )
 
 func classifyPlatform(err error) (apiError, bool) {
@@ -33,6 +35,10 @@ func classifyPlatform(err error) (apiError, bool) {
 			"A Platform Admin's recovery needs another Platform Admin's authorization. Ask one, then retry within an hour."}, true
 	case errors.Is(err, identity.ErrPlatformAdminNotFound):
 		return apiError{http.StatusNotFound, codeUserNotFound, "We could not find that Platform Admin. Pick one from the list."}, true
+	case errors.Is(err, identity.ErrUserNotFound):
+		return apiError{http.StatusNotFound, codeUnknownUser, "No User has this email. Check it and try again."}, true
+	case errors.Is(err, identity.ErrSelfBlock):
+		return apiError{http.StatusConflict, codeSelfBlock, "You cannot block yourself. Ask another Platform Admin."}, true
 	default:
 		return apiError{}, false
 	}

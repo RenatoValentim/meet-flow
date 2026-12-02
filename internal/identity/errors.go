@@ -51,4 +51,8 @@ var (
 	ErrRecoveryAuthorizationRequired = errors.New("recovery authorization required")
 	// ErrPlatformAdminNotFound means no Platform Admin has that identifier.
 	ErrPlatformAdminNotFound = errors.New("platform admin not found")
+	// ErrUserNotFound means no User has that email.
+	ErrUserNotFound = errors.New("user not found")
+	// ErrSelfBlock means a Platform Admin tried to block themselves.
+	ErrSelfBlock = errors.New("a platform admin cannot block themselves")
 )

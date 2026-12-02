@@ -47,6 +47,7 @@ type api struct {
 	canceller     HoldCanceller
 	governance    GovernanceManager
 	platform      PlatformAdminManager
+	blocker       UserBlocker
 	logger        *slog.Logger
 }
 

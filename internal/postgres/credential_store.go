@@ -13,7 +13,7 @@ import (
 
 const selectCredentials = `SELECT u.id::text, u.email, u.password_hash,
 		CASE WHEN u.sealed_second_factor_secret IS NULL THEN $2 ELSE $3 END FROM users u
-	WHERE u.email = $1 AND (EXISTS (SELECT 1 FROM platform_admins a WHERE a.user_id = u.id)
+	WHERE u.email = $1 AND u.blocked_at IS NULL AND (EXISTS (SELECT 1 FROM platform_admins a WHERE a.user_id = u.id)
 		OR EXISTS (SELECT 1 FROM usable_memberships m WHERE m.user_id = u.id))`
 
 const endDueOfEmail = `UPDATE memberships SET status = 'ended'
