@@ -49,7 +49,14 @@ type LoginCodeSender interface {
 	SendLoginCode(ctx context.Context, message LoginCodeMessage) error
 }
 
-func (s *Service) emailLoginCode(ctx context.Context, to Email) ([]byte, error) {
+func (s *Service) emailLoginCode(ctx context.Context, user UserID, to Email) ([]byte, error) {
+	sends := []limitedSubject{{loginCodeSendRule(), string(user)}}
+	if err := s.checkAll(ctx, sends); err != nil {
+		return nil, err
+	}
+	if err := s.recordAll(ctx, sends); err != nil {
+		return nil, err
+	}
 	number, err := rand.Int(s.Randomness, big.NewInt(emailCodeSpace))
 	if err != nil {
 		return nil, fmt.Errorf("generate login code: %w", err)

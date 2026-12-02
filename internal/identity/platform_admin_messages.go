@@ -14,3 +14,9 @@ type PlatformInvitationMessage struct {
 	Link      string
 	ExpiresAt time.Time
 }
+
+// SecondFactorAlertMessage warns a User that their second factor was refused many times, so their
+// password may be known to someone else.
+type SecondFactorAlertMessage struct {
+	To Email
+}

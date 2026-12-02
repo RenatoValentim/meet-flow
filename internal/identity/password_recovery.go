@@ -31,6 +31,7 @@ type RecoveryMailer interface {
 	SendPasswordChanged(ctx context.Context, message PasswordChangedMessage) error
 	SendHoldNotice(ctx context.Context, message HoldNoticeMessage) error
 	SendPlatformInvitation(ctx context.Context, message PlatformInvitationMessage) error
+	SendSecondFactorAlert(ctx context.Context, message SecondFactorAlertMessage) error
 }
 
 // RecoveryStore keeps password recoveries by the hash of their token.
@@ -47,8 +48,16 @@ type RecoveryStore interface {
 }
 
 // RequestRecovery emails a single-use recovery link valid for 30 minutes to a User who can log in.
-// Unknown emails and Dormant Users get the same result and no email.
+// Unknown emails and Dormant Users get the same result and no email. Every request counts toward the
+// limits per email and per client, which return *ratelimit.TooManyError alike for every email.
 func (s *Service) RequestRecovery(ctx context.Context, rawEmail string) error {
+	subjects := recoverySubjects(ctx, rawEmail)
+	if err := s.checkAll(ctx, subjects); err != nil {
+		return err
+	}
+	if err := s.recordAll(ctx, subjects); err != nil {
+		return err
+	}
 	email, err := ParseEmail(rawEmail)
 	if err != nil {
 		return nil

@@ -10,6 +10,8 @@ import (
 	"net/smtp"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/RenatoValentim/meet-flow/internal/logging"
 	"github.com/RenatoValentim/meet-flow/internal/smtpmail"
 )
@@ -48,14 +50,7 @@ func serve(ctx context.Context, inv invocation) error {
 	defer pool.Close()
 
 	logHandler := logging.NewHandler(inv.stderr)
-	handler, err := newHandler(ctx, handlerDependencies{
-		pool:            pool,
-		secondFactorKey: key,
-		clock:           systemClock{},
-		logger:          slog.New(logHandler),
-		baseURL:         baseURL,
-		mailer:          backgroundMailer{mailer: smtpmail.New(mail, smtp.SendMail), logger: slog.New(logHandler)},
-	})
+	handler, err := newHandler(ctx, servedDependencies(inv, pool, key, baseURL, mail, logHandler))
 	if err != nil {
 		return err
 	}
@@ -100,4 +95,15 @@ func serveUntilDone(ctx context.Context, server *http.Server, listener net.Liste
 		return fmt.Errorf("serve: %w", err)
 	}
 	return nil
+}
+
+func servedDependencies(
+	inv invocation, pool *pgxpool.Pool, key []byte, baseURL string, mail smtpmail.Config, logHandler slog.Handler,
+) handlerDependencies {
+	logger := slog.New(logHandler)
+	return handlerDependencies{
+		pool: pool, secondFactorKey: key, clock: systemClock{}, logger: logger, baseURL: baseURL,
+		mailer:       backgroundMailer{mailer: smtpmail.New(mail, smtp.SendMail), logger: logger},
+		trustedProxy: inv.getenv(envTrustedProxy),
+	}
 }

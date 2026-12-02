@@ -28,12 +28,18 @@ func (s *Service) InviteFirstAdmin(
 	if _, err := uuid.Parse(string(organization)); err != nil {
 		return InvitationSent{}, ErrOrganizationNotFound
 	}
+	if err := s.checkInvitationLimits(ctx, actor, organization); err != nil {
+		return InvitationSent{}, err
+	}
 	token, invitation, record, err := s.prepare(actor, organization, email)
 	if err != nil {
 		return InvitationSent{}, err
 	}
 	if err := s.Issuer.CreateFirstAdminInvitation(ctx, invitation, record); err != nil {
 		return InvitationSent{}, fmt.Errorf("store invitation: %w", err)
+	}
+	if err := s.countInvitation(ctx, actor, organization); err != nil {
+		return InvitationSent{}, err
 	}
 	return s.deliver(ctx, token, invitation)
 }

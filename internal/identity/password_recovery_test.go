@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/RenatoValentim/meet-flow/internal/identity"
+	"github.com/RenatoValentim/meet-flow/internal/ratelimit"
 	"github.com/RenatoValentim/meet-flow/internal/totp"
 )
 
@@ -22,6 +23,7 @@ type fakeRecoveries struct {
 	completed   []identity.NewPassword
 	completeOK  bool
 	links       []identity.RecoveryMessage
+	alerts      []identity.SecondFactorAlertMessage
 	notices     []identity.PasswordChangedMessage
 }
 
@@ -63,7 +65,7 @@ func recoveryService(t *testing.T, fake *fakeRecoveries) (*identity.Service, tim
 	now := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
 	service, err := identity.NewService(context.Background(), identity.Dependencies{
 		Clock: fixedClock{now}, Randomness: rand.Reader, Hasher: &countingHasher{}, Secrets: plainSecrets{},
-		Credentials: fake, BaseURL: "https://meet.example", Recoveries: fake, RecoveryMail: fake,
+		Credentials: fake, BaseURL: "https://meet.example", Recoveries: fake, RecoveryMail: fake, Limits: noLimits{},
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -158,3 +160,16 @@ func (notPlatform) AuthorizePlatformRecovery(context.Context, identity.UserID, i
 func (notPlatform) PlatformRecoveryStanding(context.Context, identity.UserID, time.Time) (bool, bool, error) {
 	return false, false, nil
 }
+
+func (f *fakeRecoveries) SendSecondFactorAlert(_ context.Context, message identity.SecondFactorAlertMessage) error {
+	f.alerts = append(f.alerts, message)
+	return nil
+}
+
+type noLimits struct{}
+
+func (noLimits) Recent(context.Context, ratelimit.Scope, string, time.Time) (ratelimit.Window, error) {
+	return ratelimit.Window{}, nil
+}
+
+func (noLimits) Record(context.Context, ratelimit.Scope, string, time.Time) error { return nil }

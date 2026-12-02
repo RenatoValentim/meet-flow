@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/RenatoValentim/meet-flow/internal/ratelimit"
 )
 
 const (
@@ -29,6 +31,7 @@ func (s *statusRecorder) WriteHeader(status int) {
 func (a *api) observe(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()
+		r = r.WithContext(ratelimit.WithClient(r.Context(), a.clientAddress(r)))
 		w.Header().Set(cacheControlHeader, noStore)
 		recorder := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 

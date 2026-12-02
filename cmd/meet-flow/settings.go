@@ -13,6 +13,7 @@ const (
 	envApplicationDatabaseURL = "MEET_FLOW_APPLICATION_DATABASE_URL"
 	envSecondFactorKey        = "MEET_FLOW_SECOND_FACTOR_KEY"
 	envListenAddress          = "MEET_FLOW_LISTEN_ADDRESS"
+	envTrustedProxy           = "MEET_FLOW_TRUSTED_PROXY"
 )
 
 var errInvalidSecondFactorKey = errors.New(envSecondFactorKey + " must be the base64 encoding of 32 bytes")

@@ -46,6 +46,9 @@ func (s *Service) InviteMember(
 	if err := s.authorizeAccess(ctx, member, id, request); err != nil {
 		return InvitationSent{}, err
 	}
+	if err := s.checkInvitationLimits(ctx, member.User, id); err != nil {
+		return InvitationSent{}, err
+	}
 	token, invitation, record, err := s.prepare(member.User, id, email)
 	if err != nil {
 		return InvitationSent{}, err
@@ -53,6 +56,9 @@ func (s *Service) InviteMember(
 	invitation.Role, invitation.DepartmentID, record.Action = role, department, audit.ActionMemberInvited
 	if err := s.Members.CreateMemberInvitation(ctx, invitation, record); err != nil {
 		return InvitationSent{}, fmt.Errorf("store invitation: %w", err)
+	}
+	if err := s.countInvitation(ctx, member.User, id); err != nil {
+		return InvitationSent{}, err
 	}
 	return s.deliver(ctx, token, invitation)
 }

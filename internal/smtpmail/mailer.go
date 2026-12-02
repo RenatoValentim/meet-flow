@@ -118,6 +118,13 @@ func (m *Mailer) SendPlatformInvitation(_ context.Context, message identity.Plat
 	return m.deliver(message.To, "You are invited to be a meet-flow Platform Admin", body)
 }
 
+// SendSecondFactorAlert warns a User that their second factor was refused many times.
+func (m *Mailer) SendSecondFactorAlert(_ context.Context, message identity.SecondFactorAlertMessage) error {
+	body := "Someone entered your meet-flow password correctly but failed your second factor many times.\r\n\r\n" +
+		"If it was not you, your password is known to someone else: reset it now from the login page.\r\n"
+	return m.deliver(message.To, "Repeated failed logins on your meet-flow account", body)
+}
+
 func (m *Mailer) deliver(to identity.Email, subject, body string) error {
 	headers := []string{
 		"From: " + m.config.From, "To: " + string(to), "Subject: " + subject,

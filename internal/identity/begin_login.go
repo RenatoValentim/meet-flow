@@ -23,8 +23,24 @@ type CredentialStore interface {
 }
 
 // BeginLogin checks an email and password and returns a short-lived login attempt token that can
-// only submit a second factor. It returns ErrInvalidCredentials for any wrong or unknown pair.
+// only submit a second factor. It returns ErrInvalidCredentials for any wrong or unknown pair, and
+// *ratelimit.TooManyError once failures for the email, the client, or both reach their limits,
+// before any password is hashed.
 func (s *Service) BeginLogin(ctx context.Context, rawEmail, password string) (IssuedToken, error) {
+	subjects := loginSubjects(ctx, rawEmail)
+	if err := s.checkAll(ctx, subjects); err != nil {
+		return IssuedToken{}, err
+	}
+	issued, err := s.beginLogin(ctx, rawEmail, password)
+	if errors.Is(err, ErrInvalidCredentials) {
+		if recordErr := s.recordAll(ctx, subjects); recordErr != nil {
+			return IssuedToken{}, recordErr
+		}
+	}
+	return issued, err
+}
+
+func (s *Service) beginLogin(ctx context.Context, rawEmail, password string) (IssuedToken, error) {
 	if ValidatePassword(password) != nil {
 		return IssuedToken{}, ErrInvalidCredentials
 	}
@@ -65,7 +81,7 @@ func (s *Service) issueLoginAttempt(ctx context.Context, credentials Credentials
 	}
 	var codeHash []byte
 	if credentials.SecondFactor == SecondFactorEmailCode {
-		if codeHash, err = s.emailLoginCode(ctx, credentials.Email); err != nil {
+		if codeHash, err = s.emailLoginCode(ctx, credentials.UserID, credentials.Email); err != nil {
 			return IssuedToken{}, err
 		}
 	}

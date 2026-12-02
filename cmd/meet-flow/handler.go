@@ -34,6 +34,7 @@ type handlerDependencies struct {
 	logger          *slog.Logger
 	baseURL         string
 	mailer          mailer
+	trustedProxy    string
 }
 
 type mailer interface {
@@ -70,6 +71,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		httpapi.WithGovernance(invitations),
 		httpapi.WithPlatformAdmins(service),
 		httpapi.WithUserBlocks(service),
+		httpapi.WithTrustedProxy(deps.trustedProxy),
 		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
 		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
 			Clock: deps.clock, Randomness: rand.Reader, Store: store, Statuses: store,
@@ -93,6 +95,6 @@ func newIdentity(
 		Clock: deps.clock, Randomness: rand.Reader, Hasher: hasher, Secrets: box, Sealer: box,
 		Credentials: store, Attempts: store, Sessions: store, Access: store, Enrolments: store,
 		Mailer: deps.mailer, BaseURL: deps.baseURL, Recoveries: store, RecoveryMail: deps.mailer, Holds: store,
-		LostFactors: store, Platform: store, PlatformRecovery: store, Blocks: store,
+		LostFactors: store, Platform: store, PlatformRecovery: store, Blocks: store, Limits: store,
 	})
 }

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"time"
+
+	"github.com/RenatoValentim/meet-flow/internal/ratelimit"
 )
 
 const (
@@ -57,6 +59,7 @@ type Dependencies struct {
 	Platform         PlatformAdministration
 	PlatformRecovery PlatformRecoveries
 	Blocks           UserBlocks
+	Limits           ratelimit.Store
 }
 
 // Service runs login and session operations.

@@ -2,12 +2,13 @@ package directory
 
 import (
 	"context"
-	"fmt"
 	"time"
+
+	"github.com/RenatoValentim/meet-flow/internal/ratelimit"
 )
 
 // AttemptScope names what a counted event limits.
-type AttemptScope string
+type AttemptScope = ratelimit.Scope
 
 const (
 	// ScopeInvitationFailure counts failed Invitation steps by client.
@@ -22,39 +23,16 @@ const (
 )
 
 // AttemptWindow summarizes the events of one scope and subject inside a time window.
-type AttemptWindow struct {
-	Count  int
-	Oldest time.Time
-}
+type AttemptWindow = ratelimit.Window
 
 // AttemptLimiter keeps counted events that survive restarts.
-type AttemptLimiter interface {
-	// Recent returns how many events happened after since and when the oldest of them did.
-	Recent(ctx context.Context, scope AttemptScope, subject string, since time.Time) (AttemptWindow, error)
-	// Record stores one event.
-	Record(ctx context.Context, scope AttemptScope, subject string, at time.Time) error
-}
+type AttemptLimiter = ratelimit.Store
 
 // TooManyAttemptsError means a limit was reached. RetryAfter says how long to wait.
-type TooManyAttemptsError struct {
-	RetryAfter time.Duration
-}
-
-// Error describes the limit.
-func (e *TooManyAttemptsError) Error() string {
-	return fmt.Sprintf("too many attempts, retry after %s", e.RetryAfter)
-}
+type TooManyAttemptsError = ratelimit.TooManyError
 
 func (s *Service) checkLimit(
 	ctx context.Context, scope AttemptScope, subject string, limit int, window time.Duration,
 ) error {
-	now := s.Clock.Now()
-	recent, err := s.Limiter.Recent(ctx, scope, subject, now.Add(-window))
-	if err != nil {
-		return fmt.Errorf("count attempts: %w", err)
-	}
-	if recent.Count >= limit {
-		return &TooManyAttemptsError{RetryAfter: recent.Oldest.Add(window).Sub(now)}
-	}
-	return nil
+	return ratelimit.Check(ctx, s.Limiter, ratelimit.Rule{Scope: scope, Limit: limit, Window: window}, subject, s.Clock.Now())
 }

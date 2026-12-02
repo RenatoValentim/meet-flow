@@ -2,8 +2,10 @@ package identity_test
 
 import (
 	"context"
+
 	"crypto/rand"
 	"errors"
+	"github.com/RenatoValentim/meet-flow/internal/ratelimit"
 	"io"
 	"sync/atomic"
 	"testing"
@@ -41,29 +43,31 @@ func (s plainSecrets) Open(sealed, _ []byte) ([]byte, error) { return sealed, s.
 func (s plainSecrets) Seal(plaintext, _ []byte) ([]byte, error) { return plaintext, s.err }
 
 type stubStore struct {
-	attempt     identity.NewLoginAttempt
-	loginCodes  []identity.LoginCodeMessage
-	mailErr     error
-	credentials identity.Credentials
-	findErr     error
-	createErr   error
-	claim       identity.ClaimedTry
-	claimErr    error
-	accepted    bool
-	acceptErr   error
-	deleteErr   error
-	promoted    bool
-	promoteErr  error
-	session     identity.CurrentSession
-	sessionErr  error
-	ended       bool
-	endErr      error
-	notAdmin    bool
-	choices     []identity.OrganizationChoice
-	accessErr   error
-	started     identity.StartedSession
-	chosen      bool
-	chooseErr   error
+	recentFailures int
+	recorded       int
+	attempt        identity.NewLoginAttempt
+	loginCodes     []identity.LoginCodeMessage
+	mailErr        error
+	credentials    identity.Credentials
+	findErr        error
+	createErr      error
+	claim          identity.ClaimedTry
+	claimErr       error
+	accepted       bool
+	acceptErr      error
+	deleteErr      error
+	promoted       bool
+	promoteErr     error
+	session        identity.CurrentSession
+	sessionErr     error
+	ended          bool
+	endErr         error
+	notAdmin       bool
+	choices        []identity.OrganizationChoice
+	accessErr      error
+	started        identity.StartedSession
+	chosen         bool
+	chooseErr      error
 }
 
 func (s *stubStore) FindCredentials(context.Context, identity.Email, time.Time) (identity.Credentials, error) {
@@ -143,7 +147,7 @@ func newFixture(t *testing.T, randomness io.Reader, secrets plainSecrets) servic
 	}
 	service, err := identity.NewService(context.Background(), identity.Dependencies{
 		Clock: fixedClock{now}, Randomness: randomness, Hasher: hasher, Secrets: secrets,
-		Credentials: store, Attempts: store, Sessions: store, Access: store, Mailer: store,
+		Credentials: store, Attempts: store, Sessions: store, Access: store, Mailer: store, Limits: store, RecoveryMail: &fakeRecoveries{},
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -183,4 +187,13 @@ type adminCreator struct {
 func (c *adminCreator) CreateFirstPlatformAdmin(_ context.Context, admin identity.NewPlatformAdmin) error {
 	c.stored = admin
 	return c.err
+}
+
+func (s *stubStore) Recent(context.Context, ratelimit.Scope, string, time.Time) (ratelimit.Window, error) {
+	return ratelimit.Window{Count: s.recentFailures}, nil
+}
+
+func (s *stubStore) Record(context.Context, ratelimit.Scope, string, time.Time) error {
+	s.recorded++
+	return nil
 }

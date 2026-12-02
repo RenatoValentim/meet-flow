@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"context"
-	"net"
 	"net/http"
 
 	"github.com/RenatoValentim/meet-flow/internal/directory"
@@ -57,14 +56,6 @@ func WithInvitations(inviter FirstAdminInviter, journey InvitationJourney, login
 		mux.HandleFunc(routeAcceptInvitation, a.acceptInvitation)
 		mux.HandleFunc(routeAcceptWithLogin, a.acceptWithLogin)
 	}
-}
-
-func clientOf(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
 }
 
 func (a *api) inviteFirstAdmin(w http.ResponseWriter, r *http.Request) {

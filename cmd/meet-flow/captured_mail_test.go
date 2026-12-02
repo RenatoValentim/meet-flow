@@ -22,6 +22,20 @@ type capturedMail struct {
 	appointment []directory.AppointmentMessage
 	contacts    []directory.ContactChangeMessage
 	platforms   []identity.PlatformInvitationMessage
+	alerts      []identity.SecondFactorAlertMessage
+}
+
+func (c *capturedMail) SendSecondFactorAlert(_ context.Context, message identity.SecondFactorAlertMessage) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.alerts = append(c.alerts, message)
+	return nil
+}
+
+func (c *capturedMail) secondFactorAlerts() []identity.SecondFactorAlertMessage {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]identity.SecondFactorAlertMessage(nil), c.alerts...)
 }
 
 func (c *capturedMail) SendPlatformInvitation(_ context.Context, message identity.PlatformInvitationMessage) error {

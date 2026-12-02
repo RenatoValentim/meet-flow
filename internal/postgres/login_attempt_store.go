@@ -18,7 +18,7 @@ const (
 		SET second_factor_tries = a.second_factor_tries + 1
 		FROM users u
 		WHERE a.token_hash = $1 AND a.expires_at > $2 AND a.second_factor_tries < $3 AND u.id = a.user_id
-		RETURNING a.user_id::text, a.email_code_hash, u.sealed_second_factor_secret,
+		RETURNING a.user_id::text, u.email, a.email_code_hash, u.sealed_second_factor_secret,
 			u.last_accepted_second_factor_step, a.second_factor_tries`
 	acceptStep = `UPDATE users SET last_accepted_second_factor_step = $2
 		WHERE id = $1 AND last_accepted_second_factor_step < $2`
@@ -42,7 +42,7 @@ func (s *Store) ClaimSecondFactorTry(
 ) (identity.ClaimedTry, error) {
 	var claim identity.ClaimedTry
 	err := s.pool.QueryRow(ctx, claimTry, hash[:], now, maxTries).Scan(
-		(*string)(&claim.UserID), &claim.EmailCodeHash, &claim.SealedSecret, &claim.LastAcceptedStep, &claim.TriesUsed,
+		(*string)(&claim.UserID), (*string)(&claim.Email), &claim.EmailCodeHash, &claim.SealedSecret, &claim.LastAcceptedStep, &claim.TriesUsed,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return identity.ClaimedTry{}, identity.ErrNotFound

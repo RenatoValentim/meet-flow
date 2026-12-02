@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/RenatoValentim/meet-flow/internal/ratelimit"
 	"github.com/RenatoValentim/meet-flow/internal/totp"
 )
 
@@ -21,6 +22,7 @@ type NewLoginAttempt struct {
 // ClaimedTry is a login attempt with one second-factor try reserved for the caller.
 type ClaimedTry struct {
 	UserID           UserID
+	Email            Email
 	EmailCodeHash    []byte
 	SealedSecret     []byte
 	LastAcceptedStep int64
@@ -55,12 +57,19 @@ func (s *Service) CompleteLogin(ctx context.Context, rawAttempt, code string) (I
 	if err != nil {
 		return IssuedToken{}, fmt.Errorf("claim second factor try: %w", err)
 	}
+	failures := []limitedSubject{{secondFactorUserRule(), string(claim.UserID)}}
+	if err := s.checkAll(ctx, failures); err != nil {
+		return IssuedToken{}, err
+	}
 
 	accepted, err := s.acceptCode(ctx, claim, code, now)
 	if err != nil {
 		return IssuedToken{}, err
 	}
 	if !accepted {
+		if err := s.countSecondFactorFailure(ctx, claim); err != nil {
+			return IssuedToken{}, err
+		}
 		return IssuedToken{}, s.refuseCode(ctx, attempt, claim)
 	}
 	return s.promote(ctx, attempt, claim.UserID, now)
@@ -83,6 +92,20 @@ func (s *Service) acceptCode(ctx context.Context, claim ClaimedTry, code string,
 		return false, fmt.Errorf("accept second factor step: %w", err)
 	}
 	return accepted, nil
+}
+
+func (s *Service) countSecondFactorFailure(ctx context.Context, claim ClaimedTry) error {
+	rule := secondFactorUserRule()
+	if err := s.recordAll(ctx, []limitedSubject{{rule, string(claim.UserID)}}); err != nil {
+		return err
+	}
+	if err := ratelimit.Check(ctx, s.Limits, rule, string(claim.UserID), s.Clock.Now()); err == nil {
+		return nil
+	}
+	if err := s.RecoveryMail.SendSecondFactorAlert(ctx, SecondFactorAlertMessage{To: claim.Email}); err != nil {
+		return fmt.Errorf("send second factor alert: %w", err)
+	}
+	return nil
 }
 
 func (s *Service) refuseCode(ctx context.Context, attempt Token, claim ClaimedTry) error {

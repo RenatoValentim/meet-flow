@@ -156,7 +156,7 @@ func TestComponentInviteFirstAdminReportsRandomnessFailureAtEveryDraw(t *testing
 		f := newFixture(t)
 		f.service = directory.NewService(directory.Dependencies{
 			Clock: &movableClock{testNow()}, Randomness: &failAfter{remaining: bytes}, BaseURL: testBaseURL,
-			Admins: f.admins, Mailer: f.mailer, Issuer: f.issuer,
+			Admins: f.admins, Mailer: f.mailer, Issuer: f.issuer, Limiter: f.limiter,
 		})
 		_, err := f.service.InviteFirstAdmin(context.Background(), platformAdmin, testOrganization, "a@example.com")
 		if !errors.Is(err, errInfrastructure) || len(f.issuer.created) != 0 {
