@@ -45,10 +45,23 @@ func (f failingAccounts) SetMembershipEndDate(context.Context, organizations.Mem
 	return f.err
 }
 
+func (f failingAccounts) ReplaceLostFactor(context.Context, string, string, string) (string, error) {
+	return "otpauth://totp/meet-flow:a?secret=ABC", f.err
+}
+
+func (f failingAccounts) ConfirmLostFactor(context.Context, string, string) error { return f.err }
+
+func (f failingAccounts) ViewHold(context.Context, string) (time.Time, error) {
+	return time.Time{}, f.err
+}
+
+func (f failingAccounts) CancelHold(context.Context, string) error { return f.err }
+
 func accountHandler(err error) http.Handler {
 	fake := failingAccounts{err: err}
 	return httpapi.NewHandler(sessionAuthenticator{}, failingOrganizations{}, slog.New(slog.DiscardHandler),
-		httpapi.WithPasswordRecovery(fake), httpapi.WithAuthenticatorEnrolment(fake), httpapi.WithMembershipLifecycle(fake))
+		httpapi.WithPasswordRecovery(fake), httpapi.WithAuthenticatorEnrolment(fake), httpapi.WithMembershipLifecycle(fake),
+		httpapi.WithLostFactorRecovery(fake, fake))
 }
 
 func TestFunctionalAccountFailuresExplainTheNextStep(t *testing.T) {
@@ -79,6 +92,10 @@ func TestFunctionalAccountFailuresExplainTheNextStep(t *testing.T) {
 		{http.MethodPost, "/session/authenticator/confirmation", `{"code":"1"}`},
 		{http.MethodPut, "/organizations/o/memberships/m/status", `{"status":"ended"}`},
 		{http.MethodPut, "/organizations/o/memberships/m/end-date", `{"ends_at":null}`},
+		{http.MethodPost, "/password-recovery/token/new-second-factor", `{"password":"p","second_factor":"x"}`},
+		{http.MethodPost, "/password-recovery/token/new-second-factor/confirmation", `{"code":"1"}`},
+		{http.MethodGet, "/admin-recovery-holds/token", ""},
+		{http.MethodPost, "/admin-recovery-holds/token/cancellation", ""},
 	}
 	for err, want := range cases {
 		handler := accountHandler(err)
