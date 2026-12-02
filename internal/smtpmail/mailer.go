@@ -111,6 +111,13 @@ func (m *Mailer) SendContactChange(_ context.Context, message directory.ContactC
 	return m.deliver(message.To, "The Organization Contact is changing", body)
 }
 
+// SendPlatformInvitation invites a person to become a Platform Admin.
+func (m *Mailer) SendPlatformInvitation(_ context.Context, message identity.PlatformInvitationMessage) error {
+	body := fmt.Sprintf("You were invited to become a meet-flow Platform Admin. To accept, open:\r\n\r\n%s\r\n\r\n"+
+		"The link works until %s. You will need an authenticator app.\r\n", message.Link, message.ExpiresAt.UTC().Format("2 January 2006"))
+	return m.deliver(message.To, "You are invited to be a meet-flow Platform Admin", body)
+}
+
 func (m *Mailer) deliver(to identity.Email, subject, body string) error {
 	headers := []string{
 		"From: " + m.config.From, "To: " + string(to), "Subject: " + subject,

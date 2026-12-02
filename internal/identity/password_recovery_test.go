@@ -144,3 +144,17 @@ func TestComponentAnUnusableRecoveryLinkIsRefused(t *testing.T) {
 func (f *fakeRecoveries) SendHoldNotice(context.Context, identity.HoldNoticeMessage) error {
 	return nil
 }
+
+func (f *fakeRecoveries) SendPlatformInvitation(context.Context, identity.PlatformInvitationMessage) error {
+	return nil
+}
+
+type notPlatform struct{}
+
+func (notPlatform) AuthorizePlatformRecovery(context.Context, identity.UserID, identity.UserID, time.Time, string, time.Time) (bool, error) {
+	return false, nil
+}
+
+func (notPlatform) PlatformRecoveryStanding(context.Context, identity.UserID, time.Time) (bool, bool, error) {
+	return false, false, nil
+}

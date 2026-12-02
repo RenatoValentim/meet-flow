@@ -93,3 +93,12 @@ const ActionAdminAppointmentRequested Action = "admin_appointment_requested"
 
 // ActionOrganizationContactChangeRequested is a Platform Admin scheduling a new Organization Contact.
 const ActionOrganizationContactChangeRequested Action = "organization_contact_change_requested"
+
+// ActionPlatformAdminInvited is a Platform Admin inviting another Platform Admin.
+const ActionPlatformAdminInvited Action = "platform_admin_invited"
+
+// ActionPlatformAdminCreated is an invited person becoming a Platform Admin.
+const ActionPlatformAdminCreated Action = "platform_admin_created"
+
+// ActionPlatformRecoveryAuthorized is a Platform Admin authorizing another one's lost-factor recovery.
+const ActionPlatformRecoveryAuthorized Action = "platform_recovery_authorized"

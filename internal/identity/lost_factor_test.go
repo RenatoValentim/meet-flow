@@ -49,7 +49,7 @@ func lostFactorService(t *testing.T, fake *fakeHolds) (*identity.Service, time.T
 	now := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
 	service, err := identity.NewService(context.Background(), identity.Dependencies{
 		Clock: fixedClock{now}, Randomness: rand.Reader, Hasher: &countingHasher{}, Secrets: plainSecrets{}, Sealer: plainSecrets{},
-		BaseURL: "https://meet.example", Recoveries: fake, RecoveryMail: fake, Holds: fake, LostFactors: fake,
+		BaseURL: "https://meet.example", Recoveries: fake, RecoveryMail: fake, Holds: fake, LostFactors: fake, PlatformRecovery: notPlatform{},
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)

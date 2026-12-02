@@ -53,6 +53,9 @@ type Dependencies struct {
 	RecoveryMail RecoveryMailer
 	Holds        AdminHolds
 	LostFactors  LostFactorStore
+
+	Platform         PlatformAdministration
+	PlatformRecovery PlatformRecoveries
 }
 
 // Service runs login and session operations.

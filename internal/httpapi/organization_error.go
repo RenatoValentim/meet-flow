@@ -21,7 +21,7 @@ func classifyOrganization(err error) (apiError, bool) {
 	switch {
 	case errors.Is(err, organizations.ErrPlatformAdminRequired):
 		return apiError{http.StatusForbidden, codePlatformAdminRequired,
-			"Only a Platform Admin can do this. Log in with a Platform Admin login."}, true
+			messagePlatformAdminRequired}, true
 	case errors.Is(err, organizations.ErrInvalidName):
 		return apiError{http.StatusBadRequest, codeInvalidName,
 			"The name must have between 1 and 120 characters. Enter the Organization's name and try again."}, true

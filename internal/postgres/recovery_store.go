@@ -96,6 +96,9 @@ func (s *Store) CompletePasswordRecovery(ctx context.Context, change identity.Ne
 
 func acceptRecoveryStep(ctx context.Context, tx pgx.Tx, change identity.NewPassword) error {
 	if change.ReplaceSecret {
+		if _, err := tx.Exec(ctx, clearPlatformAuthorization, string(change.User)); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, replaceSecret, string(change.User), change.SealedSecret, change.Step)
 		return err
 	}

@@ -75,11 +75,30 @@ func (f failingAccounts) ChangeContact(context.Context, identity.UserID, organiz
 	return f.err
 }
 
+func (f failingAccounts) InvitePlatformAdmin(context.Context, identity.CurrentSession, string) error {
+	return f.err
+}
+
+func (f failingAccounts) PlatformAdmins(context.Context, identity.CurrentSession) ([]identity.PlatformAdminSummary, error) {
+	return []identity.PlatformAdminSummary{{UserID: "u", Email: "a@example.com"}}, f.err
+}
+
+func (f failingAccounts) AuthorizePlatformRecovery(context.Context, identity.CurrentSession, string) error {
+	return f.err
+}
+
+func (f failingAccounts) SetUpPlatformAdmin(context.Context, string, string) (string, error) {
+	return "otpauth://totp/meet-flow:a?secret=ABC", f.err
+}
+
+func (f failingAccounts) AcceptPlatformAdmin(context.Context, string, string) error { return f.err }
+
 func accountHandler(err error) http.Handler {
 	fake := failingAccounts{err: err}
 	return httpapi.NewHandler(sessionAuthenticator{}, failingOrganizations{}, slog.New(slog.DiscardHandler),
 		httpapi.WithPasswordRecovery(fake), httpapi.WithAuthenticatorEnrolment(fake), httpapi.WithMembershipLifecycle(fake),
-		httpapi.WithLostFactorRecovery(fake, fake), httpapi.WithGovernance(fake))
+		httpapi.WithLostFactorRecovery(fake, fake), httpapi.WithGovernance(fake),
+		httpapi.WithPlatformAdmins(fake))
 }
 
 func TestFunctionalAccountFailuresExplainTheNextStep(t *testing.T) {
@@ -106,6 +125,12 @@ func TestFunctionalAccountFailuresExplainTheNextStep(t *testing.T) {
 		directory.ErrHoldUnavailable:                 {http.StatusGone, "admin_recovery_hold_unavailable"},
 		directory.ErrAppointmentUnavailable:          {http.StatusGone, "admin_appointment_unavailable"},
 		directory.ErrOrganizationNotActive:           {http.StatusConflict, "organization_not_active"},
+		identity.ErrPlatformAdminRequired:            {http.StatusForbidden, "platform_admin_required"},
+		identity.ErrEmailInUse:                       {http.StatusConflict, "email_in_use"},
+		identity.ErrInvitationUnavailable:            {http.StatusGone, "invitation_unavailable"},
+		identity.ErrSelfAuthorization:                {http.StatusForbidden, "self_authorization"},
+		identity.ErrRecoveryAuthorizationRequired:    {http.StatusForbidden, "recovery_authorization_required"},
+		identity.ErrPlatformAdminNotFound:            {http.StatusNotFound, "platform_admin_not_found"},
 	}
 	requests := []struct{ method, path, body string }{
 		{http.MethodPost, "/password-recovery", `{"email":"a@example.com"}`},
@@ -124,6 +149,11 @@ func TestFunctionalAccountFailuresExplainTheNextStep(t *testing.T) {
 		{http.MethodGet, "/admin-appointments/token", ""},
 		{http.MethodPost, "/admin-appointments/token/confirmation", ""},
 		{http.MethodPut, "/organizations/o/contact", `{"email":"a@example.com"}`},
+		{http.MethodPost, "/platform/admins", `{"email":"a@example.com"}`},
+		{http.MethodGet, "/platform/admins", ""},
+		{http.MethodPost, "/platform/admins/u/recovery-authorization", ""},
+		{http.MethodPost, "/platform-admin-invitations/token/account", `{"password":"p"}`},
+		{http.MethodPost, "/platform-admin-invitations/token/acceptance", `{"code":"1"}`},
 	}
 	for err, want := range cases {
 		handler := accountHandler(err)
@@ -156,6 +186,11 @@ func TestFunctionalAccountRoutesAnswerOnSuccess(t *testing.T) {
 		{http.MethodGet, "/admin-appointments/token", "", http.StatusOK},
 		{http.MethodPost, "/admin-appointments/token/confirmation", "", http.StatusNoContent},
 		{http.MethodPut, "/organizations/o/contact", `{"email":"a@example.com"}`, http.StatusAccepted},
+		{http.MethodPost, "/platform/admins", `{"email":"a@example.com"}`, http.StatusAccepted},
+		{http.MethodGet, "/platform/admins", "", http.StatusOK},
+		{http.MethodPost, "/platform/admins/u/recovery-authorization", "", http.StatusNoContent},
+		{http.MethodPost, "/platform-admin-invitations/token/account", `{"password":"p"}`, http.StatusOK},
+		{http.MethodPost, "/platform-admin-invitations/token/acceptance", `{"code":"1"}`, http.StatusCreated},
 	}
 	for _, c := range cases {
 		if res := do(handler, c.method, c.path, c.body, "session-token"); res.Code != c.status {

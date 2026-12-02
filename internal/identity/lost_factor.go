@@ -33,6 +33,9 @@ func (s *Service) ReplaceLostFactor(ctx context.Context, rawToken, password, raw
 	if err != nil {
 		return "", err
 	}
+	if err := s.checkPlatformRecovery(ctx, recovery.UserID, factor); err != nil {
+		return "", err
+	}
 	hash, err := s.Hasher.Hash(ctx, password)
 	if err != nil {
 		return "", fmt.Errorf("hash password: %w", err)

@@ -67,6 +67,6 @@ func classifyOrganizationStatus(err error) (apiError, bool) {
 		return apiError{http.StatusConflict, codeOrganizationUnchanged,
 			"Only an Active Organization can be suspended, and only a Suspended one reactivated. Check its status."}, true
 	default:
-		return apiError{}, false
+		return classifyPlatform(err)
 	}
 }

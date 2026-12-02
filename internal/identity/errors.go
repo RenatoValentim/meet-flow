@@ -39,4 +39,16 @@ var (
 	ErrRecoveryUnavailable = errors.New("recovery unavailable")
 	// ErrAdminNeedsAuthenticator means an Organization Admin tried to move to email codes.
 	ErrAdminNeedsAuthenticator = errors.New("an organization admin needs an authenticator app")
+	// ErrPlatformAdminRequired means the actor is not a Platform Admin.
+	ErrPlatformAdminRequired = errors.New("platform admin required")
+	// ErrEmailInUse means the email already has a login or a pending Platform Admin invitation.
+	ErrEmailInUse = errors.New("email in use")
+	// ErrInvitationUnavailable means the invitation link is unknown, used, or expired.
+	ErrInvitationUnavailable = errors.New("invitation unavailable")
+	// ErrSelfAuthorization means a Platform Admin tried to authorize their own recovery.
+	ErrSelfAuthorization = errors.New("a platform admin cannot authorize their own recovery")
+	// ErrRecoveryAuthorizationRequired means another Platform Admin must authorize this recovery first.
+	ErrRecoveryAuthorizationRequired = errors.New("recovery authorization required")
+	// ErrPlatformAdminNotFound means no Platform Admin has that identifier.
+	ErrPlatformAdminNotFound = errors.New("platform admin not found")
 )

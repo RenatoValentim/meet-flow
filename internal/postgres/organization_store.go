@@ -15,8 +15,8 @@ const (
 	insertOrganization = `INSERT INTO organizations (id, name, time_zone, contact_email, status, created_at)
 		VALUES ($1, $2, $3, $4, $5, $6)`
 	insertAuditRecord = `INSERT INTO audit_records (id, actor_user_id, action, organization_id, occurred_at)
-		VALUES ($1, $2, $3, $4, $5)`
-	selectActorAuditRecords = `SELECT id::text, actor_user_id::text, action, organization_id::text, occurred_at FROM audit_records WHERE actor_user_id = $1 ORDER BY occurred_at, id`
+		VALUES ($1, $2, $3, NULLIF($4, '')::uuid, $5)`
+	selectActorAuditRecords = `SELECT id::text, actor_user_id::text, action, COALESCE(organization_id::text, ''), occurred_at FROM audit_records WHERE actor_user_id = $1 ORDER BY occurred_at, id`
 )
 
 // CreateOrganization stores organization and its Audit Record in one transaction.

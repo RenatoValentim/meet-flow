@@ -127,3 +127,4 @@ sql-appointment-returns-organization	internal/postgres/appointment_store.go	RETU
 sql-appointed-invitation-columns	internal/postgres/appointment_store.go	(id, organization_id, email, role, token_hash, user_id, invited_by, created_at, expires_at, appointment)	(organization_id, id, email, role, token_hash, user_id, invited_by, created_at, expires_at, appointment)
 sql-appointment-single-use	internal/postgres/appointment_store.go	WHERE token_hash = $1 AND confirmed_at IS NULL AND expires_at > $2	WHERE token_hash = $1 AND expires_at > $2
 sql-leave-only-own-role	internal/postgres/governance_store.go	WHERE user_id = $1 AND status = 'active' AND organization_role = 'organization_admin'`	WHERE status = 'active' AND organization_role = 'organization_admin'`
+sql-platform-recovery-authorized	internal/postgres/platform_recovery_store.go	WHERE user_id = $1 AND recovery_authorized_until > $2	WHERE user_id = $1 AND $2::timestamptz IS NOT NULL

@@ -46,6 +46,7 @@ type api struct {
 	replacer      LostFactorReplacer
 	canceller     HoldCanceller
 	governance    GovernanceManager
+	platform      PlatformAdminManager
 	logger        *slog.Logger
 }
 

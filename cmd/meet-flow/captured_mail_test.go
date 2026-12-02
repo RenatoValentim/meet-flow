@@ -21,6 +21,20 @@ type capturedMail struct {
 	vacancies   []directory.VacancyMessage
 	appointment []directory.AppointmentMessage
 	contacts    []directory.ContactChangeMessage
+	platforms   []identity.PlatformInvitationMessage
+}
+
+func (c *capturedMail) SendPlatformInvitation(_ context.Context, message identity.PlatformInvitationMessage) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.platforms = append(c.platforms, message)
+	return nil
+}
+
+func (c *capturedMail) lastPlatformInvitation() identity.PlatformInvitationMessage {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.platforms[len(c.platforms)-1]
 }
 
 func (c *capturedMail) SendVacancyNotice(_ context.Context, message directory.VacancyMessage) error {

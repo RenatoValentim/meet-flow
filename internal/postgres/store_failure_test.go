@@ -78,6 +78,18 @@ func TestIntegrationAccountStoresReportAnUnavailableDatabase(t *testing.T) {
 			_, err := store.AssignmentRole(ctx, organization, "d", "m")
 			return err
 		},
+		"platform invitation": func() error {
+			return store.CreatePlatformAdminInvitation(ctx, identity.PlatformAdminInvitation{Email: "a@example.com"})
+		},
+		"find platform invitation": func() error { _, err := store.FindPlatformAdminInvitation(ctx, hashOf(1), now); return err },
+		"stage platform admin":     func() error { return store.StagePlatformAdmin(ctx, hashOf(1), "h", nil) },
+		"accept platform admin":    func() error { _, err := store.AcceptPlatformAdmin(ctx, hashOf(1), now, 1, record.ID); return err },
+		"platform admins":          func() error { _, err := store.PlatformAdmins(ctx); return err },
+		"authorize recovery": func() error {
+			_, err := store.AuthorizePlatformRecovery(ctx, admin.UserID, admin.UserID, now, record.ID, now)
+			return err
+		},
+		"platform standing": func() error { _, _, err := store.PlatformRecoveryStanding(ctx, admin.UserID, now); return err },
 		"save assignment": func() error {
 			_, err := store.SaveAssignment(ctx, organization, directory.Assignment{}, record)
 			return err
