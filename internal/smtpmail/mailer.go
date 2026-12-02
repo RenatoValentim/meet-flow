@@ -49,6 +49,13 @@ func (m *Mailer) SendEmailCode(_ context.Context, message directory.EmailCodeMes
 	return m.deliver(message.To, "Your meet-flow verification code", body)
 }
 
+// SendLoginCode emails a login code to its User.
+func (m *Mailer) SendLoginCode(_ context.Context, message identity.LoginCodeMessage) error {
+	body := fmt.Sprintf("Your meet-flow login code is %s.\r\n\r\nIt works once and is valid for %d minutes. "+
+		"If you did not try to log in, change your password.\r\n", message.Code, int(message.ValidFor/time.Minute))
+	return m.deliver(message.To, "Your meet-flow login code", body)
+}
+
 func (m *Mailer) deliver(to identity.Email, subject, body string) error {
 	headers := []string{
 		"From: " + m.config.From, "To: " + string(to), "Subject: " + subject,

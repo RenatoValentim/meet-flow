@@ -116,13 +116,19 @@ func (a *api) setUpAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	proof, _ := bearerToken(r)
-	input := directory.AccountInput{Name: request.Name, JobTitle: request.JobTitle, Password: request.Password}
+	input := directory.AccountInput{
+		Name: request.Name, JobTitle: request.JobTitle, Password: request.Password, SecondFactor: request.SecondFactor,
+	}
 	uri, err := a.journey.SetUpAccount(r.Context(), clientOf(r), r.PathValue(pathToken), proof, input)
 	if err != nil {
 		a.writeFailure(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, authenticatorResponse{AuthenticatorURI: uri})
+	response := authenticatorResponse{SecondFactor: string(identity.SecondFactorAuthenticatorApp), AuthenticatorURI: uri}
+	if uri == "" {
+		response.SecondFactor = string(identity.SecondFactorEmailCode)
+	}
+	writeJSON(w, http.StatusOK, response)
 }
 
 func (a *api) acceptInvitation(w http.ResponseWriter, r *http.Request) {

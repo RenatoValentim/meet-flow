@@ -41,6 +41,9 @@ func (s plainSecrets) Open(sealed, _ []byte) ([]byte, error) { return sealed, s.
 func (s plainSecrets) Seal(plaintext, _ []byte) ([]byte, error) { return plaintext, s.err }
 
 type stubStore struct {
+	attempt     identity.NewLoginAttempt
+	loginCodes  []identity.LoginCodeMessage
+	mailErr     error
 	credentials identity.Credentials
 	findErr     error
 	createErr   error
@@ -67,8 +70,14 @@ func (s *stubStore) FindCredentials(context.Context, identity.Email) (identity.C
 	return s.credentials, s.findErr
 }
 
-func (s *stubStore) CreateLoginAttempt(context.Context, identity.TokenHash, identity.UserID, time.Time) error {
+func (s *stubStore) CreateLoginAttempt(_ context.Context, attempt identity.NewLoginAttempt) error {
+	s.attempt = attempt
 	return s.createErr
+}
+
+func (s *stubStore) SendLoginCode(_ context.Context, message identity.LoginCodeMessage) error {
+	s.loginCodes = append(s.loginCodes, message)
+	return s.mailErr
 }
 
 func (s *stubStore) ClaimSecondFactorTry(context.Context, identity.TokenHash, time.Time, int) (identity.ClaimedTry, error) {
@@ -134,7 +143,7 @@ func newFixture(t *testing.T, randomness io.Reader, secrets plainSecrets) servic
 	}
 	service, err := identity.NewService(context.Background(), identity.Dependencies{
 		Clock: fixedClock{now}, Randomness: randomness, Hasher: hasher, Secrets: secrets,
-		Credentials: store, Attempts: store, Sessions: store, Access: store,
+		Credentials: store, Attempts: store, Sessions: store, Access: store, Mailer: store,
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)

@@ -27,6 +27,7 @@ const (
 	codeInvalidInviteeEmail      errorCode = "invalid_invitee_email"
 	codeInvalidPersonName        errorCode = "invalid_name"
 	codeInvalidJobTitle          errorCode = "invalid_job_title"
+	codeUnknownSecondFactor      errorCode = "unknown_second_factor"
 	codePasswordTooShort         errorCode = "password_too_short"
 	codePasswordTooLong          errorCode = "password_too_long"
 	codePasswordTooWellKnown     errorCode = "password_too_well_known"
@@ -70,6 +71,8 @@ func invitationFailures() []invitationFailure {
 			"The name must have between 1 and 120 characters. Enter your name and try again."}},
 		{directory.ErrInvalidJobTitle, apiError{http.StatusBadRequest, codeInvalidJobTitle,
 			"The job title can have at most 120 characters. Shorten it and try again."}},
+		{identity.ErrInvalidSecondFactor, apiError{http.StatusBadRequest, codeUnknownSecondFactor,
+			"Choose authenticator_app or email_code as your second factor."}},
 		{identity.ErrPasswordTooShort, apiError{http.StatusBadRequest, codePasswordTooShort,
 			"The password needs at least 8 characters."}},
 		{identity.ErrPasswordTooLong, apiError{http.StatusBadRequest, codePasswordTooLong,

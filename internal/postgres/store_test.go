@@ -73,10 +73,12 @@ func TestIntegrationStoreReportsAnUnavailableDatabase(t *testing.T) {
 
 	operations := map[string]func() error{
 		"find credentials": func() error { _, err := store.FindCredentials(ctx, admin.Email); return err },
-		"create attempt":   func() error { return store.CreateLoginAttempt(ctx, hashOf(1), admin.UserID, now) },
-		"claim":            func() error { _, err := store.ClaimSecondFactorTry(ctx, hashOf(1), now, 5); return err },
-		"accept":           func() error { _, err := store.AcceptSecondFactorStep(ctx, admin.UserID, 1); return err },
-		"delete attempt":   func() error { return store.DeleteLoginAttempt(ctx, hashOf(1)) },
+		"create attempt": func() error {
+			return store.CreateLoginAttempt(ctx, identity.NewLoginAttempt{Hash: hashOf(1), User: admin.UserID, ExpiresAt: now})
+		},
+		"claim":          func() error { _, err := store.ClaimSecondFactorTry(ctx, hashOf(1), now, 5); return err },
+		"accept":         func() error { _, err := store.AcceptSecondFactorStep(ctx, admin.UserID, 1); return err },
+		"delete attempt": func() error { return store.DeleteLoginAttempt(ctx, hashOf(1)) },
 		"promote": func() error {
 			_, err := store.PromoteLoginAttempt(ctx, hashOf(1), hashOf(2), now, identity.StartedSession{ExpiresAt: now})
 			return err

@@ -29,4 +29,6 @@ var (
 	ErrPasswordTooWellKnown = errors.New("password too well known")
 	// ErrNotFound means a store holds no matching record.
 	ErrNotFound = errors.New("not found")
+	// ErrInvalidSecondFactor means the second factor is neither authenticator_app nor email_code.
+	ErrInvalidSecondFactor = errors.New("invalid second factor")
 )

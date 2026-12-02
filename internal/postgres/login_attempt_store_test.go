@@ -15,7 +15,7 @@ func TestIntegrationClaimReservesTriesUpToTheLimit(t *testing.T) {
 	ctx := context.Background()
 	store, admin := newStoreWithAdmin(ctx, t)
 	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
-	if err := store.CreateLoginAttempt(ctx, hashOf(1), admin.UserID, now.Add(time.Minute)); err != nil {
+	if err := store.CreateLoginAttempt(ctx, identity.NewLoginAttempt{Hash: hashOf(1), User: admin.UserID, ExpiresAt: now.Add(time.Minute)}); err != nil {
 		t.Fatalf("create attempt: %v", err)
 	}
 
@@ -34,7 +34,7 @@ func TestIntegrationClaimRefusesExpiredAndUnknownAttempts(t *testing.T) {
 	ctx := context.Background()
 	store, admin := newStoreWithAdmin(ctx, t)
 	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
-	if err := store.CreateLoginAttempt(ctx, hashOf(1), admin.UserID, now); err != nil {
+	if err := store.CreateLoginAttempt(ctx, identity.NewLoginAttempt{Hash: hashOf(1), User: admin.UserID, ExpiresAt: now}); err != nil {
 		t.Fatalf("create attempt: %v", err)
 	}
 
@@ -50,7 +50,7 @@ func TestIntegrationConcurrentClaimsNeverExceedTheLimit(t *testing.T) {
 	ctx := context.Background()
 	store, admin := newStoreWithAdmin(ctx, t)
 	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
-	if err := store.CreateLoginAttempt(ctx, hashOf(1), admin.UserID, now.Add(time.Minute)); err != nil {
+	if err := store.CreateLoginAttempt(ctx, identity.NewLoginAttempt{Hash: hashOf(1), User: admin.UserID, ExpiresAt: now.Add(time.Minute)}); err != nil {
 		t.Fatalf("create attempt: %v", err)
 	}
 
@@ -107,7 +107,7 @@ func TestIntegrationDeleteLoginAttemptRemovesIt(t *testing.T) {
 	ctx := context.Background()
 	store, admin := newStoreWithAdmin(ctx, t)
 	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
-	if err := store.CreateLoginAttempt(ctx, hashOf(1), admin.UserID, now.Add(time.Minute)); err != nil {
+	if err := store.CreateLoginAttempt(ctx, identity.NewLoginAttempt{Hash: hashOf(1), User: admin.UserID, ExpiresAt: now.Add(time.Minute)}); err != nil {
 		t.Fatalf("create attempt: %v", err)
 	}
 	if err := store.DeleteLoginAttempt(ctx, hashOf(1)); err != nil {

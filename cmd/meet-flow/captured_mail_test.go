@@ -6,12 +6,27 @@ import (
 	"sync"
 
 	"github.com/RenatoValentim/meet-flow/internal/directory"
+	"github.com/RenatoValentim/meet-flow/internal/identity"
 )
 
 type capturedMail struct {
 	mu          sync.Mutex
 	invitations []directory.InvitationMessage
 	codes       []directory.EmailCodeMessage
+	loginCodes  []identity.LoginCodeMessage
+}
+
+func (c *capturedMail) SendLoginCode(_ context.Context, message identity.LoginCodeMessage) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.loginCodes = append(c.loginCodes, message)
+	return nil
+}
+
+func (c *capturedMail) lastLoginCode() identity.LoginCodeMessage {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.loginCodes[len(c.loginCodes)-1]
 }
 
 func (c *capturedMail) SendInvitation(_ context.Context, message directory.InvitationMessage) error {

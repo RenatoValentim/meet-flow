@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -115,4 +116,41 @@ func (m *member) assignmentRole(t *testing.T, department string) string {
 		t.Fatalf("read assignment: %v", err)
 	}
 	return role
+}
+
+func TestAcceptanceAnInvitedPersonChoosesEmailCodesAsSecondFactor(t *testing.T) {
+	m := newMember(t)
+	admin := m.logIn(t).field(t, "session_token")
+	health := m.departments(http.MethodPost, admin, "", departmentHealth).field(t, "id")
+	m.inviteMember(admin, health, "collaborator")
+	token := tokenFromLink(m.h.mail.lastInvitation().Link)
+	o := &onboarding{h: m.h, organization: m.organization}
+	proof := o.confirmEmail(t, token)
+	body := `{"name":"Ana Souza","job_title":"Secretary","password":"` + strongPassword + `","second_factor":"email_code"}`
+	if res := m.h.request(http.MethodPost, "/invitations/"+token+"/account", proof, body); res.status != http.StatusOK ||
+		res.field(t, "second_factor") != "email_code" || containsField(res.body, "authenticator_uri") {
+		t.Fatalf("set up account: %d %s", res.status, res.body)
+	}
+	if res := m.h.request(http.MethodPost, "/invitations/"+token+"/acceptance", proof, `{"code":""}`); res.status != http.StatusCreated {
+		t.Fatalf("accept: %d %s", res.status, res.body)
+	}
+
+	begin := m.h.request(http.MethodPost, "/login", "", credentialsBody(t, inviteeEmail, strongPassword))
+	if begin.status != http.StatusOK || begin.field(t, "second_factor") != "email_code" {
+		t.Fatalf("login: %d %s", begin.status, begin.body)
+	}
+	attempt, sent := begin.field(t, "login_attempt_token"), m.h.mail.lastLoginCode()
+	if sent.To != inviteeEmail || sent.ValidFor != 10*time.Minute {
+		t.Fatalf("login code mail %+v", sent)
+	}
+	if res := m.h.request(http.MethodPost, "/login/second-factor", attempt, codeBody("000000")); res.status != http.StatusUnauthorized {
+		t.Fatalf("wrong code: %d %s", res.status, res.body)
+	}
+	done := m.h.request(http.MethodPost, "/login/second-factor", attempt, codeBody(sent.Code))
+	if done.status != http.StatusCreated || done.field(t, activeOrgField) != m.organization {
+		t.Fatalf("second factor: %d %s", done.status, done.body)
+	}
+	if res := m.h.request(http.MethodPost, "/login/second-factor", attempt, codeBody(sent.Code)); res.status != http.StatusUnauthorized {
+		t.Fatalf("reused code: %d %s", res.status, res.body)
+	}
 }

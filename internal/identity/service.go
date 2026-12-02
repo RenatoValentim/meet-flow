@@ -44,6 +44,7 @@ type Dependencies struct {
 	Attempts    LoginAttemptStore
 	Sessions    SessionStore
 	Access      OrganizationAccess
+	Mailer      LoginCodeSender
 }
 
 // Service runs login and session operations.
@@ -58,6 +59,7 @@ type IssuedToken struct {
 	Token              Token
 	ExpiresAt          time.Time
 	ActiveOrganization OrganizationID
+	SecondFactor       SecondFactor
 }
 
 // NewService returns a Service, preparing the decoy hash that keeps login time the same for unknown

@@ -33,7 +33,12 @@ type handlerDependencies struct {
 	clock           identity.Clock
 	logger          *slog.Logger
 	baseURL         string
-	mailer          directory.Mailer
+	mailer          mailer
+}
+
+type mailer interface {
+	directory.Mailer
+	identity.LoginCodeSender
 }
 
 func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, error) {
@@ -52,6 +57,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		Attempts:    store,
 		Sessions:    store,
 		Access:      store,
+		Mailer:      deps.mailer,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create identity service: %w", err)

@@ -14,7 +14,7 @@ func TestIntegrationPromoteConsumesTheAttemptOnce(t *testing.T) {
 	store, admin := newStoreWithAdmin(ctx, t)
 	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
 	expires := now.Add(8 * time.Hour)
-	if err := store.CreateLoginAttempt(ctx, hashOf(1), admin.UserID, now.Add(time.Minute)); err != nil {
+	if err := store.CreateLoginAttempt(ctx, identity.NewLoginAttempt{Hash: hashOf(1), User: admin.UserID, ExpiresAt: now.Add(time.Minute)}); err != nil {
 		t.Fatalf("create attempt: %v", err)
 	}
 
@@ -39,7 +39,7 @@ func TestIntegrationPromoteRefusesAnExpiredAttempt(t *testing.T) {
 	ctx := context.Background()
 	store, admin := newStoreWithAdmin(ctx, t)
 	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
-	if err := store.CreateLoginAttempt(ctx, hashOf(1), admin.UserID, now); err != nil {
+	if err := store.CreateLoginAttempt(ctx, identity.NewLoginAttempt{Hash: hashOf(1), User: admin.UserID, ExpiresAt: now}); err != nil {
 		t.Fatalf("create attempt: %v", err)
 	}
 	promoted, err := store.PromoteLoginAttempt(ctx, hashOf(1), hashOf(2), now, identity.StartedSession{ExpiresAt: now.Add(time.Hour)})
@@ -54,7 +54,7 @@ func TestIntegrationSessionEndsAndExpires(t *testing.T) {
 	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
 	expires := now.Add(time.Hour)
 	for _, seed := range []byte{1, 3} {
-		if err := store.CreateLoginAttempt(ctx, hashOf(seed), admin.UserID, now.Add(time.Minute)); err != nil {
+		if err := store.CreateLoginAttempt(ctx, identity.NewLoginAttempt{Hash: hashOf(seed), User: admin.UserID, ExpiresAt: now.Add(time.Minute)}); err != nil {
 			t.Fatalf("create attempt: %v", err)
 		}
 		if _, err := store.PromoteLoginAttempt(ctx, hashOf(seed), hashOf(seed+1), now, identity.StartedSession{ExpiresAt: expires}); err != nil {

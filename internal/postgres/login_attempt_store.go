@@ -12,12 +12,13 @@ import (
 )
 
 const (
-	insertLoginAttempt = `INSERT INTO login_attempts (token_hash, user_id, expires_at) VALUES ($1, $2, $3)`
-	claimTry           = `UPDATE login_attempts a
+	insertLoginAttempt = `INSERT INTO login_attempts (token_hash, user_id, expires_at, email_code_hash)
+		VALUES ($1, $2, $3, $4)`
+	claimTry = `UPDATE login_attempts a
 		SET second_factor_tries = a.second_factor_tries + 1
 		FROM users u
 		WHERE a.token_hash = $1 AND a.expires_at > $2 AND a.second_factor_tries < $3 AND u.id = a.user_id
-		RETURNING a.user_id::text, u.sealed_second_factor_secret,
+		RETURNING a.user_id::text, a.email_code_hash, u.sealed_second_factor_secret,
 			u.last_accepted_second_factor_step, a.second_factor_tries`
 	acceptStep = `UPDATE users SET last_accepted_second_factor_step = $2
 		WHERE id = $1 AND last_accepted_second_factor_step < $2`
@@ -25,10 +26,10 @@ const (
 )
 
 // CreateLoginAttempt stores a login attempt by the hash of its token.
-func (s *Store) CreateLoginAttempt(
-	ctx context.Context, hash identity.TokenHash, user identity.UserID, expiresAt time.Time,
-) error {
-	if _, err := s.pool.Exec(ctx, insertLoginAttempt, hash[:], string(user), expiresAt); err != nil {
+func (s *Store) CreateLoginAttempt(ctx context.Context, attempt identity.NewLoginAttempt) error {
+	_, err := s.pool.Exec(ctx, insertLoginAttempt, attempt.Hash[:], string(attempt.User), attempt.ExpiresAt,
+		attempt.EmailCodeHash)
+	if err != nil {
 		return fmt.Errorf("insert login attempt: %w", err)
 	}
 	return nil
@@ -41,7 +42,7 @@ func (s *Store) ClaimSecondFactorTry(
 ) (identity.ClaimedTry, error) {
 	var claim identity.ClaimedTry
 	err := s.pool.QueryRow(ctx, claimTry, hash[:], now, maxTries).Scan(
-		(*string)(&claim.UserID), &claim.SealedSecret, &claim.LastAcceptedStep, &claim.TriesUsed,
+		(*string)(&claim.UserID), &claim.EmailCodeHash, &claim.SealedSecret, &claim.LastAcceptedStep, &claim.TriesUsed,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return identity.ClaimedTry{}, identity.ErrNotFound

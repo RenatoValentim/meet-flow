@@ -10,7 +10,9 @@ import (
 // Credentials are what login needs to check a User's password.
 type Credentials struct {
 	UserID       UserID
+	Email        Email
 	PasswordHash string
+	SecondFactor SecondFactor
 }
 
 // CredentialStore finds the credentials of Users who may log in.
@@ -36,7 +38,7 @@ func (s *Service) BeginLogin(ctx context.Context, rawEmail, password string) (Is
 	if !matches || !known {
 		return IssuedToken{}, ErrInvalidCredentials
 	}
-	return s.issueLoginAttempt(ctx, credentials.UserID, s.Clock.Now())
+	return s.issueLoginAttempt(ctx, credentials, s.Clock.Now())
 }
 
 func (s *Service) lookUpCredentials(ctx context.Context, rawEmail string) (Credentials, bool, error) {
@@ -55,14 +57,21 @@ func (s *Service) lookUpCredentials(ctx context.Context, rawEmail string) (Crede
 	return credentials, true, nil
 }
 
-func (s *Service) issueLoginAttempt(ctx context.Context, user UserID, now time.Time) (IssuedToken, error) {
+func (s *Service) issueLoginAttempt(ctx context.Context, credentials Credentials, now time.Time) (IssuedToken, error) {
 	token, err := GenerateToken(s.Randomness)
 	if err != nil {
 		return IssuedToken{}, err
 	}
+	var codeHash []byte
+	if credentials.SecondFactor == SecondFactorEmailCode {
+		if codeHash, err = s.emailLoginCode(ctx, credentials.Email); err != nil {
+			return IssuedToken{}, err
+		}
+	}
 	expiresAt := now.Add(loginAttemptLifetime)
-	if err := s.Attempts.CreateLoginAttempt(ctx, token.Hash(), user, expiresAt); err != nil {
+	attempt := NewLoginAttempt{Hash: token.Hash(), User: credentials.UserID, ExpiresAt: expiresAt, EmailCodeHash: codeHash}
+	if err := s.Attempts.CreateLoginAttempt(ctx, attempt); err != nil {
 		return IssuedToken{}, fmt.Errorf("create login attempt: %w", err)
 	}
-	return IssuedToken{Token: token, ExpiresAt: expiresAt}, nil
+	return IssuedToken{Token: token, ExpiresAt: expiresAt, SecondFactor: credentials.SecondFactor}, nil
 }

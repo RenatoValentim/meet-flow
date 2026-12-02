@@ -21,6 +21,7 @@ type tokenResponse struct {
 	SessionToken         string    `json:"session_token,omitempty"`
 	ExpiresAt            time.Time `json:"expires_at"`
 	ActiveOrganizationID string    `json:"active_organization_id,omitempty"`
+	SecondFactor         string    `json:"second_factor,omitempty"`
 }
 
 func (a *api) beginLogin(w http.ResponseWriter, r *http.Request) {
@@ -36,6 +37,7 @@ func (a *api) beginLogin(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, tokenResponse{
 		LoginAttemptToken: string(attempt.Token),
 		ExpiresAt:         attempt.ExpiresAt,
+		SecondFactor:      string(attempt.SecondFactor),
 	})
 }
 

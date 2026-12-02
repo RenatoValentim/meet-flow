@@ -9,9 +9,10 @@ const maxProfileLength = 120
 
 // AccountInput is what an invited person provides to create their login and Membership profile.
 type AccountInput struct {
-	Name     string
-	JobTitle string
-	Password string
+	Name         string
+	JobTitle     string
+	Password     string
+	SecondFactor string
 }
 
 func parseName(raw string) (string, error) {

@@ -28,13 +28,15 @@ type proofResponse struct {
 }
 
 type accountRequest struct {
-	Name     string `json:"name"`
-	JobTitle string `json:"job_title"`
-	Password string `json:"password"`
+	Name         string `json:"name"`
+	JobTitle     string `json:"job_title"`
+	Password     string `json:"password"`
+	SecondFactor string `json:"second_factor"`
 }
 
 type authenticatorResponse struct {
-	AuthenticatorURI string `json:"authenticator_uri"`
+	SecondFactor     string `json:"second_factor"`
+	AuthenticatorURI string `json:"authenticator_uri,omitempty"`
 }
 
 type acceptRequest struct {

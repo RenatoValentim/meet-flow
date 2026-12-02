@@ -9,9 +9,19 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/totp"
 )
 
+// NewLoginAttempt is a login attempt waiting for its second factor. EmailCodeHash is set only for a
+// User who logs in with email codes.
+type NewLoginAttempt struct {
+	Hash          TokenHash
+	User          UserID
+	ExpiresAt     time.Time
+	EmailCodeHash []byte
+}
+
 // ClaimedTry is a login attempt with one second-factor try reserved for the caller.
 type ClaimedTry struct {
 	UserID           UserID
+	EmailCodeHash    []byte
 	SealedSecret     []byte
 	LastAcceptedStep int64
 	TriesUsed        int
@@ -19,7 +29,7 @@ type ClaimedTry struct {
 
 // LoginAttemptStore keeps login attempts between the password and second-factor steps.
 type LoginAttemptStore interface {
-	CreateLoginAttempt(ctx context.Context, hash TokenHash, user UserID, expiresAt time.Time) error
+	CreateLoginAttempt(ctx context.Context, attempt NewLoginAttempt) error
 	// ClaimSecondFactorTry atomically reserves one try. It returns ErrNotFound when the attempt is
 	// unknown, expired, or has already used maxTries.
 	ClaimSecondFactorTry(ctx context.Context, hash TokenHash, now time.Time, maxTries int) (ClaimedTry, error)
@@ -57,6 +67,9 @@ func (s *Service) CompleteLogin(ctx context.Context, rawAttempt, code string) (I
 }
 
 func (s *Service) acceptCode(ctx context.Context, claim ClaimedTry, code string, now time.Time) (bool, error) {
+	if claim.EmailCodeHash != nil {
+		return emailCodeMatches(claim.EmailCodeHash, code), nil
+	}
 	secret, err := s.Secrets.Open(claim.SealedSecret, []byte(claim.UserID))
 	if err != nil {
 		return false, fmt.Errorf("open second factor secret: %w", err)

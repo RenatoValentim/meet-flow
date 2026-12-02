@@ -34,9 +34,10 @@ type CredentialStager interface {
 	StageCredentials(ctx context.Context, id InvitationID, credentials StagedCredentials) error
 }
 
-// SetUpAccount validates the profile and password of an invited person whose email code was
-// confirmed, stages them with a new authenticator secret, and returns the otpauth URI that enrols the
-// authenticator app. It returns ErrInvitationUnavailable, ErrInvitationExpired, ErrProofInvalid,
+// SetUpAccount validates the profile, password, and second factor of an invited person whose email
+// code was confirmed and stages them. For the authenticator app it stages a new secret and returns
+// the otpauth URI that enrols it; for email codes it returns an empty string. It returns
+// identity.ErrInvalidSecondFactor, ErrInvitationUnavailable, ErrInvitationExpired, ErrProofInvalid,
 // ErrInvalidName, ErrInvalidJobTitle, an error matching identity.ErrInvalidPassword,
 // ErrPlatformAdminCannotHoldMembership, ErrAccountExists, or *TooManyAttemptsError.
 func (s *Service) SetUpAccount(
@@ -53,6 +54,10 @@ func (s *Service) SetUpAccount(
 	if err != nil {
 		return "", err
 	}
+	method, err := identity.ParseSecondFactor(input.SecondFactor)
+	if err != nil {
+		return "", err
+	}
 	if err := s.checkNewAccount(ctx, invitation.Email); err != nil {
 		return "", err
 	}
@@ -60,8 +65,14 @@ func (s *Service) SetUpAccount(
 	if err != nil {
 		return "", err
 	}
+	if method == identity.SecondFactorEmailCode {
+		credentials.SealedSecret = nil
+	}
 	if err := s.Stager.StageCredentials(ctx, invitation.ID, credentials); err != nil {
 		return "", fmt.Errorf("stage credentials: %w", err)
+	}
+	if method == identity.SecondFactorEmailCode {
+		return "", nil
 	}
 	return totp.ProvisioningURI(authenticatorIssuer, string(invitation.Email), secret), nil
 }

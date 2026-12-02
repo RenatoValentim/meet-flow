@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/RenatoValentim/meet-flow/internal/directory"
+	"github.com/RenatoValentim/meet-flow/internal/identity"
 	"github.com/RenatoValentim/meet-flow/internal/smtpmail"
 )
 
@@ -100,5 +101,21 @@ func TestComponentMailerReportsDeliveryFailures(t *testing.T) {
 	}
 	if err := mailer.SendEmailCode(context.Background(), directory.EmailCodeMessage{To: "a@example.com"}); !errors.Is(err, failure) {
 		t.Errorf("code: error = %v", err)
+	}
+}
+
+func TestComponentLoginCodeEmailCarriesTheCodeAndItsLifetime(t *testing.T) {
+	sender := &recordingSender{}
+	err := newMailer(sender, "").SendLoginCode(context.Background(), identity.LoginCodeMessage{
+		To: "pessoa@example.com", Code: "730125", ValidFor: 10 * time.Minute,
+	})
+	if err != nil || len(sender.mails) != 1 {
+		t.Fatalf("error %v, mails %d", err, len(sender.mails))
+	}
+	message := sender.mails[0].message
+	for _, want := range []string{"To: pessoa@example.com\r\n", "730125", "10 minutes", "login code"} {
+		if !strings.Contains(message, want) {
+			t.Errorf("message lacks %q:\n%s", want, message)
+		}
 	}
 }

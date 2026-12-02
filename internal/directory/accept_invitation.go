@@ -10,7 +10,8 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/totp"
 )
 
-// Accept finishes an Invitation once the authenticator app shows a valid code: it creates the User
+// Accept finishes an Invitation once the authenticator app shows a valid code, or at once for a
+// person who chose email codes, whose email the proof already confirmed: it creates the User
 // and Membership and activates the Organization. It returns ErrInvitationUnavailable,
 // ErrInvitationExpired, ErrProofInvalid, ErrAccountNotSetUp, ErrAuthenticatorCodeInvalid,
 // ErrAccountExists, ErrPlatformAdminCannotHoldMembership, ErrOrganizationNotPending, or
@@ -26,9 +27,11 @@ func (s *Service) Accept(ctx context.Context, client, rawToken, rawProof, authen
 	if invitation.Staged == nil {
 		return ErrAccountNotSetUp
 	}
-	step, err := s.matchAuthenticator(ctx, client, invitation, authenticatorCode)
-	if err != nil {
-		return err
+	var step int64
+	if invitation.Staged.SealedSecret != nil {
+		if step, err = s.matchAuthenticator(ctx, client, invitation, authenticatorCode); err != nil {
+			return err
+		}
 	}
 	acceptance, err := s.acceptance(invitation, step)
 	if err != nil {
