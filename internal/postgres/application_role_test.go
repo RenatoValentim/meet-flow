@@ -107,17 +107,21 @@ func TestIntegrationApplicationRoleHoldsOnlyTheTablePrivilegesItNeeds(t *testing
 	}
 }
 
-func TestIntegrationApplicationRoleUpdatesOnlyTheSecondFactorStepOfAUser(t *testing.T) {
+func TestIntegrationApplicationRoleNeverChangesAUsersEmailOrIdentifier(t *testing.T) {
 	ctx := context.Background()
 	database := newRestrictedDatabase(ctx, t)
 
-	_, err := database.restricted.Exec(ctx, `UPDATE users SET password_hash = 'x'`)
-	var failure *pgconn.PgError
-	if !errors.As(err, &failure) || failure.Code != insufficientPrivilege {
-		t.Errorf("update of a password hash: error = %v", err)
+	for _, statement := range []string{`UPDATE users SET email = 'x@exemplo.example'`, `UPDATE users SET id = gen_random_uuid()`} {
+		_, err := database.restricted.Exec(ctx, statement)
+		var failure *pgconn.PgError
+		if !errors.As(err, &failure) || failure.Code != insufficientPrivilege {
+			t.Errorf("%s: error = %v", statement, err)
+		}
 	}
-	if _, err := database.restricted.Exec(ctx, `UPDATE users SET last_accepted_second_factor_step = 1`); err != nil {
-		t.Errorf("update of the second factor step: %v", err)
+	for _, statement := range []string{`UPDATE users SET last_accepted_second_factor_step = 1`, `UPDATE users SET password_hash = 'x'`} {
+		if _, err := database.restricted.Exec(ctx, statement); err != nil {
+			t.Errorf("%s: %v", statement, err)
+		}
 	}
 }
 

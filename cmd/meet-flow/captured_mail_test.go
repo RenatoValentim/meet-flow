@@ -15,6 +15,40 @@ type capturedMail struct {
 	codes       []directory.EmailCodeMessage
 	loginCodes  []identity.LoginCodeMessage
 	notices     []directory.AssignmentNoticeMessage
+	recoveries  []identity.RecoveryMessage
+	changes     []identity.PasswordChangedMessage
+}
+
+func (c *capturedMail) SendRecoveryLink(_ context.Context, message identity.RecoveryMessage) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.recoveries = append(c.recoveries, message)
+	return nil
+}
+
+func (c *capturedMail) SendPasswordChanged(_ context.Context, message identity.PasswordChangedMessage) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.changes = append(c.changes, message)
+	return nil
+}
+
+func (c *capturedMail) lastRecovery() identity.RecoveryMessage {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.recoveries[len(c.recoveries)-1]
+}
+
+func (c *capturedMail) recoveryCount() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.recoveries)
+}
+
+func (c *capturedMail) passwordChanges() []identity.PasswordChangedMessage {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]identity.PasswordChangedMessage(nil), c.changes...)
 }
 
 func (c *capturedMail) SendAssignmentNotice(_ context.Context, message directory.AssignmentNoticeMessage) error {
@@ -82,5 +116,5 @@ func (c *capturedMail) codeCount() int {
 }
 
 func tokenFromLink(link string) string {
-	return strings.TrimPrefix(link, testBaseURL+"/invitations/")
+	return link[strings.LastIndex(link, "/")+1:]
 }

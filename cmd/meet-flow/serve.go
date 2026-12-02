@@ -54,7 +54,7 @@ func serve(ctx context.Context, inv invocation) error {
 		clock:           systemClock{},
 		logger:          slog.New(logHandler),
 		baseURL:         baseURL,
-		mailer:          smtpmail.New(mail, smtp.SendMail),
+		mailer:          backgroundMailer{mailer: smtpmail.New(mail, smtp.SendMail), logger: slog.New(logHandler)},
 	})
 	if err != nil {
 		return err

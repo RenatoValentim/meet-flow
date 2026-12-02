@@ -64,6 +64,20 @@ func (m *Mailer) SendAssignmentNotice(_ context.Context, message directory.Assig
 	return m.deliver(message.To, "An Organization Admin joined your Department", body)
 }
 
+// SendRecoveryLink emails a password recovery link.
+func (m *Mailer) SendRecoveryLink(_ context.Context, message identity.RecoveryMessage) error {
+	body := fmt.Sprintf("Someone asked to reset your meet-flow password. To choose a new one, open:\r\n\r\n%s\r\n\r\n"+
+		"The link works once, for %d minutes. If it was not you, ignore this email.\r\n", message.Link, int(message.ValidFor/time.Minute))
+	return m.deliver(message.To, "Reset your meet-flow password", body)
+}
+
+// SendPasswordChanged tells a User their password changed and every session ended.
+func (m *Mailer) SendPasswordChanged(_ context.Context, message identity.PasswordChangedMessage) error {
+	body := "Your meet-flow password was changed, and every open session was ended.\r\n\r\n" +
+		"If it was not you, reset your password now and tell your Organization Admins.\r\n"
+	return m.deliver(message.To, "Your meet-flow password was changed", body)
+}
+
 func (m *Mailer) deliver(to identity.Email, subject, body string) error {
 	headers := []string{
 		"From: " + m.config.From, "To: " + string(to), "Subject: " + subject,

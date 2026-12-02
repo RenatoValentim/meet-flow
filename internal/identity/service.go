@@ -47,6 +47,10 @@ type Dependencies struct {
 	Mailer      LoginCodeSender
 	Sealer      SecretSealer
 	Enrolments  AuthenticatorEnrolments
+
+	BaseURL      string
+	Recoveries   RecoveryStore
+	RecoveryMail RecoveryMailer
 }
 
 // Service runs login and session operations.

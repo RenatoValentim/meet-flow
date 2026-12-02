@@ -42,6 +42,7 @@ type api struct {
 	roles         OrganizationRoleManager
 	enroller      AuthenticatorEnroller
 	lifecycle     MembershipLifecycleManager
+	recoverer     PasswordRecoverer
 	logger        *slog.Logger
 }
 

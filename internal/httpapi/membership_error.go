@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/RenatoValentim/meet-flow/internal/directory"
+	"github.com/RenatoValentim/meet-flow/internal/identity"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
@@ -17,6 +18,7 @@ const (
 	codeDepartmentUnchanged     errorCode = "department_status_unchanged"
 	codeInvalidOrgStatus        errorCode = "invalid_organization_status"
 	codeOrganizationUnchanged   errorCode = "organization_status_unchanged"
+	codeRecoveryUnavailable     errorCode = "recovery_unavailable"
 )
 
 func classifyMembership(err error) (apiError, bool) {
@@ -46,6 +48,9 @@ func classifyOrganizationStatus(err error) (apiError, bool) {
 	switch {
 	case errors.Is(err, organizations.ErrInvalidOrganizationStatus):
 		return apiError{http.StatusBadRequest, codeInvalidOrgStatus, "The status must be suspended or active."}, true
+	case errors.Is(err, identity.ErrRecoveryUnavailable):
+		return apiError{http.StatusGone, codeRecoveryUnavailable,
+			"This recovery link no longer works. Request a new one from the login page."}, true
 	case errors.Is(err, organizations.ErrOrganizationStatusUnchanged):
 		return apiError{http.StatusConflict, codeOrganizationUnchanged,
 			"Only an Active Organization can be suspended, and only a Suspended one reactivated. Check its status."}, true

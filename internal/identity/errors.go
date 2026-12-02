@@ -35,4 +35,6 @@ var (
 	ErrRecentSecondFactorRequired = errors.New("recent second factor required")
 	// ErrNoPendingAuthenticator means no authenticator enrolment was started.
 	ErrNoPendingAuthenticator = errors.New("no pending authenticator")
+	// ErrRecoveryUnavailable means the recovery link is unknown, already used, expired, or out of tries.
+	ErrRecoveryUnavailable = errors.New("recovery unavailable")
 )

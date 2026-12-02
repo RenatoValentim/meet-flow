@@ -39,6 +39,7 @@ type handlerDependencies struct {
 type mailer interface {
 	directory.Mailer
 	identity.LoginCodeSender
+	identity.RecoveryMailer
 }
 
 func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, error) {
@@ -48,19 +49,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 	}
 	store := postgres.NewStore(deps.pool)
 	hasher := passwordhash.New(maxConcurrentPasswordHashes, rand.Reader)
-	service, err := identity.NewService(ctx, identity.Dependencies{
-		Clock:       deps.clock,
-		Randomness:  rand.Reader,
-		Hasher:      hasher,
-		Secrets:     box,
-		Credentials: store,
-		Attempts:    store,
-		Sessions:    store,
-		Access:      store,
-		Mailer:      deps.mailer,
-		Sealer:      box,
-		Enrolments:  store,
-	})
+	service, err := newIdentity(ctx, deps, store, hasher, box)
 	if err != nil {
 		return nil, fmt.Errorf("create identity service: %w", err)
 	}
@@ -75,6 +64,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		httpapi.WithOrganizationRoles(invitations),
 		httpapi.WithMembershipLifecycle(invitations),
 		httpapi.WithAuthenticatorEnrolment(service),
+		httpapi.WithPasswordRecovery(service),
 		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
 		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
 			Clock: deps.clock, Randomness: rand.Reader, Store: store, Statuses: store,
@@ -87,5 +77,15 @@ func newDirectory(deps handlerDependencies, store *postgres.Store, hasher *passw
 		Issuer: store, Finder: store, Limiter: store, Codes: store, Accounts: store, Hasher: hasher,
 		Sealer: box, Opener: box, Stager: store, Acceptor: store, OrganizationAdmins: store, Members: store, Logins: store,
 		Actors: store, Assignments: store, Profiles: store, Roles: store, Lifecycle: store,
+	})
+}
+
+func newIdentity(
+	ctx context.Context, deps handlerDependencies, store *postgres.Store, hasher *passwordhash.Hasher, box *secretbox.Box,
+) (*identity.Service, error) {
+	return identity.NewService(ctx, identity.Dependencies{
+		Clock: deps.clock, Randomness: rand.Reader, Hasher: hasher, Secrets: box, Sealer: box,
+		Credentials: store, Attempts: store, Sessions: store, Access: store, Enrolments: store,
+		Mailer: deps.mailer, BaseURL: deps.baseURL, Recoveries: store, RecoveryMail: deps.mailer,
 	})
 }
