@@ -13,7 +13,9 @@ deploy, release, and post-release. `scripts/gates` runs what it marks as active.
   fails when an active gate is missing from `.github/workflows/ci.yml`.
 - Mutation testing is not in the catalog. On every push to main it mutates, in parallel shards, only
   the product packages changed since the last commit that passed it, so a failed or cancelled run is
-  covered by the next one. With no passing commit yet it mutates every product package. A deploy
+  covered by the next one. With no passing commit yet it mutates every product package.
+  `internal/postgres` gets only its critical catalog mutants: each automatic mutant there runs the
+  database suite, and the whole package took over two hours. A deploy
   calls `.github/workflows/mutation-full.yml` with `deploy: true` and `issues: read` only to check
   that no incident is open; it runs no mutants. Never make it a required check: it must not hold up
   integration. A failure opens a `priority-full-mutation-failure` issue and blocks deploys until a

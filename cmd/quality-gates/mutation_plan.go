@@ -23,7 +23,7 @@ type verdictTally struct {
 func excludedPackages() []string {
 	return []string{
 		"cmd/", "internal/changedpackages", "internal/gorules", "internal/logging",
-		"internal/mutation", "internal/pgtest", "internal/suitereport",
+		"internal/mutation", "internal/pgtest", "internal/postgres", "internal/suitereport",
 	}
 }
 

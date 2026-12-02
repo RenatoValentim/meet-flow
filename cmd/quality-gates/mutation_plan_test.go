@@ -24,7 +24,7 @@ func TestMutationTargetsKeepOnlyProductPackages(t *testing.T) {
 		"./internal/postgres", "./internal/suitereport",
 	})
 
-	want := []string{"./internal/identity", "./internal/postgres"}
+	want := []string{"./internal/identity"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("targets = %v, want %v", got, want)
 	}

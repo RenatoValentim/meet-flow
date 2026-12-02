@@ -67,3 +67,20 @@ func TestChangedPlanNeedsABase(t *testing.T) {
 		t.Fatalf("exit %d, stderr %q", code, stderr)
 	}
 }
+
+func TestFullPlanLeavesPostgresToTheCriticalCatalog(t *testing.T) {
+	root := repository(t)
+	commitChange(t, root, "internal/postgres/store.go", "package postgres\n")
+	plan, err := planMutation(context.Background(), invocation{
+		args: []string{"mutate", "full"}, root: root, getenv: environment(nil),
+	})
+	if err != nil {
+		t.Fatalf("plan: %v", err)
+	}
+
+	mutants := plan.catalogMutants(root, []mutation.Mutant{{ID: "isolation", File: "internal/postgres/store.go"}})
+
+	if slices.Contains(plan.targets, "./internal/postgres") || len(mutants) != 1 {
+		t.Fatalf("targets %v, catalog mutants %+v", plan.targets, mutants)
+	}
+}
