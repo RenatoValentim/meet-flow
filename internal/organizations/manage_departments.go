@@ -31,7 +31,7 @@ func (a *Administration) ChangeDepartment(
 	if err := a.authorize(ctx, member, id); err != nil {
 		return Department{}, err
 	}
-	departmentID, err := parseDepartmentID(department)
+	departmentID, err := ParseDepartmentID(department)
 	if err != nil {
 		return Department{}, err
 	}

@@ -36,3 +36,9 @@ const ActionDepartmentCreated Action = "department_created"
 
 // ActionDepartmentChanged is an Organization Admin changing a Department.
 const ActionDepartmentChanged Action = "department_changed"
+
+// ActionMemberInvited is an Organization Admin inviting a person to a Department.
+const ActionMemberInvited Action = "member_invited"
+
+// ActionInvitationRevoked is an Organization Admin revoking a pending Invitation.
+const ActionInvitationRevoked Action = "invitation_revoked"

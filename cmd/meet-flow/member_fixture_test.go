@@ -30,8 +30,13 @@ func newMember(t *testing.T) *member {
 
 func (m *member) logIn(t *testing.T) apiResponse {
 	t.Helper()
+	return m.logInAs(t, memberEmail)
+}
+
+func (m *member) logInAs(t *testing.T, email string) apiResponse {
+	t.Helper()
 	m.h.clock.advance(totpStep)
-	begin := m.h.request(http.MethodPost, "/login", "", credentialsBody(t, memberEmail, strongPassword))
+	begin := m.h.request(http.MethodPost, "/login", "", credentialsBody(t, email, strongPassword))
 	if begin.status != http.StatusOK {
 		t.Fatalf("login: %d %s", begin.status, begin.body)
 	}

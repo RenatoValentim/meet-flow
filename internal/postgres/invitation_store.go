@@ -24,10 +24,12 @@ const (
 	revokeInvitation = `UPDATE invitations SET revoked_at = now() WHERE id = $1 AND consumed_at IS NULL AND revoked_at IS NULL`
 	selectInvitation = `SELECT i.id::text, i.organization_id::text, o.name, i.email, i.role, i.user_id::text,
 			u.email, i.expires_at, i.consumed_at IS NULL AND i.revoked_at IS NULL, i.proof_hash,
-			COALESCE(i.staged_name, ''), COALESCE(i.staged_job_title, ''), i.staged_password_hash, i.staged_sealed_secret
+			COALESCE(i.staged_name, ''), COALESCE(i.staged_job_title, ''), i.staged_password_hash, i.staged_sealed_secret,
+			COALESCE(d.id::text, ''), COALESCE(d.name, '')
 		FROM invitations i
 		JOIN organizations o ON o.id = i.organization_id
 		JOIN users u ON u.id = i.invited_by
+		LEFT JOIN departments d ON d.id = i.department_id
 		WHERE i.token_hash = $1`
 )
 
@@ -103,7 +105,7 @@ func (s *Store) FindInvitation(ctx context.Context, hash identity.TokenHash) (di
 		return tx.QueryRow(ctx, selectInvitation, hash[:]).Scan(
 			(*string)(&found.ID), (*string)(&found.OrganizationID), &found.OrganizationName, (*string)(&found.Email),
 			(*string)(&found.Role), (*string)(&found.UserID), (*string)(&found.InvitedByEmail), &expiresAt, &found.Usable,
-			&proof, &name, &title, &passwordHash, &sealed)
+			&proof, &name, &title, &passwordHash, &sealed, (*string)(&found.DepartmentID), &found.DepartmentName)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return directory.StoredInvitation{}, identity.ErrNotFound

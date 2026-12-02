@@ -21,6 +21,8 @@ const (
 		VALUES ($1, $2, 'organization_created', $3, $4)`
 	insertForeignDepartment = `INSERT INTO departments (id, organization_id, name, code, created_at)
 		VALUES ($1, $2, 'Foreign', '', $3)`
+	insertForeignAssignment = `INSERT INTO department_assignments (id, membership_id, department_id, role, created_at)
+		VALUES ($1, $2, $3, 'collaborator', $4)`
 )
 
 func TestIntegrationAnActiveOrganizationCannotUpdateAnother(t *testing.T) {
@@ -74,6 +76,10 @@ func TestIntegrationAnActiveOrganizationCannotInsertForAnother(t *testing.T) {
 		},
 		"department": func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, insertForeignDepartment, uuid.NewString(), f.second.organization, now)
+			return err
+		},
+		"department assignment": func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, insertForeignAssignment, uuid.NewString(), f.first.membership, f.second.department, now)
 			return err
 		},
 	}

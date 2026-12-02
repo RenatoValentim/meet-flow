@@ -2,7 +2,6 @@ package directory
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -36,12 +35,7 @@ func (s *Service) InviteFirstAdmin(
 	if err := s.Issuer.CreateFirstAdminInvitation(ctx, invitation, record); err != nil {
 		return InvitationSent{}, fmt.Errorf("store invitation: %w", err)
 	}
-	message := InvitationMessage{To: email, Link: s.BaseURL + invitationLinkPath + string(token), ExpiresAt: invitation.ExpiresAt}
-	if err := s.Mailer.SendInvitation(ctx, message); err != nil {
-		revokeErr := s.Issuer.RevokeInvitation(ctx, invitation.ID)
-		return InvitationSent{}, errors.Join(fmt.Errorf("send invitation: %w", err), revokeErr)
-	}
-	return InvitationSent{ID: invitation.ID, ExpiresAt: invitation.ExpiresAt}, nil
+	return s.deliver(ctx, token, invitation)
 }
 
 func (s *Service) checkInvitee(ctx context.Context, actor identity.UserID, rawEmail string) (identity.Email, error) {

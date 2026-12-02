@@ -105,6 +105,7 @@ type fixture struct {
 	secrets  *plainSecrets
 	stager   *fakeStager
 	acceptor *fakeAcceptor
+	members  *fakeMembers
 }
 
 const testClient = "203.0.113.9"
@@ -148,6 +149,7 @@ func newFixture(t *testing.T) *fixture {
 		secrets:  &plainSecrets{},
 		stager:   &fakeStager{},
 		acceptor: &fakeAcceptor{},
+		members:  &fakeMembers{},
 	}
 	f.rebuild()
 	return f
@@ -174,6 +176,9 @@ func (f *fixture) dependenciesWith(randomness io.Reader) directory.Dependencies 
 		Opener:     f.secrets,
 		Stager:     f.stager,
 		Acceptor:   f.acceptor,
+
+		OrganizationAdmins: f.members,
+		Members:            f.members,
 	}
 }
 

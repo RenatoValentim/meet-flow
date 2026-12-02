@@ -87,3 +87,10 @@ rls-force-departments	internal/postgres/migrations/0012_departments.sql	ALTER TA
 rls-read-departments	internal/postgres/migrations/0012_departments.sql	departments_in_scope ON departments USING (in_platform_scope() OR organization_id = active_organization())	departments_in_scope ON departments USING (true)
 rls-write-departments	internal/postgres/migrations/0012_departments.sql	departments_in_scope ON departments USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (in_platform_scope() OR organization_id = active_organization())	departments_in_scope ON departments USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (true)
 sql-only-organization-admins	internal/postgres/administration_store.go	AND organization_role = 'organization_admin')	)
+rls-enable-department_assignments	internal/postgres/migrations/0013_member_invitations.sql	ALTER TABLE department_assignments ENABLE ROW LEVEL SECURITY	ALTER TABLE department_assignments DISABLE ROW LEVEL SECURITY
+rls-force-department_assignments	internal/postgres/migrations/0013_member_invitations.sql	ALTER TABLE department_assignments FORCE ROW LEVEL SECURITY	ALTER TABLE department_assignments NO FORCE ROW LEVEL SECURITY
+rls-read-department_assignments	internal/postgres/migrations/0013_member_invitations.sql	ON department_assignments USING (EXISTS (SELECT 1 FROM departments d WHERE d.id = department_id))	ON department_assignments USING (true)
+rls-write-department_assignments	internal/postgres/migrations/0013_member_invitations.sql	WITH CHECK (EXISTS (SELECT 1 FROM departments d WHERE d.id = department_id));	WITH CHECK (true);
+sql-member-invitation-columns	internal/postgres/member_invitation_store.go	(id, department_id, organization_id, email,	(id, organization_id, department_id, email,
+sql-member-invitation-department	internal/postgres/member_invitation_store.go	FROM departments d WHERE d.id = $2	FROM departments d WHERE (d.id = $2 OR true)
+sql-member-invitation-revoke-pending	internal/postgres/member_invitation_store.go	WHERE id = $1 AND consumed_at IS NULL AND revoked_at IS NULL`	WHERE id = $1`

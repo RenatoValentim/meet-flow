@@ -36,4 +36,8 @@ var (
 	ErrAuthenticatorCodeInvalid = errors.New("authenticator code invalid")
 	// ErrInvalidInviteeEmail means the invited email is not a single email address.
 	ErrInvalidInviteeEmail = errors.New("invalid invitee email")
+	// ErrInvalidDepartmentRole means the role is not one of the Department roles.
+	ErrInvalidDepartmentRole = errors.New("invalid department role")
+	// ErrInvitationNotFound means no pending Invitation with that identifier is in the Organization.
+	ErrInvitationNotFound = errors.New("invitation not found")
 )

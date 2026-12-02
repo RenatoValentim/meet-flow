@@ -84,7 +84,7 @@ func (a *api) viewInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, invitationViewResponse{
-		OrganizationName: view.OrganizationName, Role: string(view.Role),
+		OrganizationName: view.OrganizationName, DepartmentName: view.DepartmentName, Role: string(view.Role),
 		InvitedBy: string(view.InvitedBy), ExpiresAt: view.ExpiresAt,
 	})
 }

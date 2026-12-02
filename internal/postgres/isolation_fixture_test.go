@@ -31,14 +31,16 @@ const (
 		VALUES ($1, $2, 'organization_created', $3, $4)`
 	seedDepartment = `INSERT INTO departments (id, organization_id, name, code, created_at)
 		VALUES ($1, $2, 'Department', '', $3)`
+	seedAssignment = `INSERT INTO department_assignments (id, membership_id, department_id, role, created_at)
+		VALUES ($1, $2, $3, 'collaborator', $4)`
 )
 
 func organizationOwnedTables() []string {
-	return []string{"organizations", "memberships", "invitations", "audit_records", "departments"}
+	return []string{"organizations", "memberships", "invitations", "audit_records", "departments", "department_assignments"}
 }
 
 type tenant struct {
-	organization, user string
+	organization, user, membership, department string
 }
 
 type isolationFixture struct {
@@ -64,7 +66,8 @@ func requireExec(t *testing.T, _ pgconn.CommandTag, err error) {
 
 func (f isolationFixture) seedTenant(ctx context.Context, t *testing.T, seed byte) tenant {
 	t.Helper()
-	seeded := tenant{organization: uuid.NewString(), user: uuid.NewString()}
+	seeded := tenant{organization: uuid.NewString(), user: uuid.NewString(), membership: uuid.NewString(),
+		department: uuid.NewString()}
 	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
 	email := fmt.Sprintf("person%d@exemplo.example", seed)
 	owner := f.database.owner
@@ -72,14 +75,16 @@ func (f isolationFixture) seedTenant(ctx context.Context, t *testing.T, seed byt
 	requireExec(t, tag, err)
 	tag, err = owner.Exec(ctx, seedUser, seeded.user, email)
 	requireExec(t, tag, err)
-	tag, err = owner.Exec(ctx, seedMembership, uuid.NewString(), seeded.user, seeded.organization, now)
+	tag, err = owner.Exec(ctx, seedMembership, seeded.membership, seeded.user, seeded.organization, now)
 	requireExec(t, tag, err)
 	tag, err = owner.Exec(ctx, seedInvitation, uuid.NewString(), seeded.organization, email, []byte{seed},
 		uuid.NewString(), seeded.user, now)
 	requireExec(t, tag, err)
 	tag, err = owner.Exec(ctx, seedAuditRecord, uuid.NewString(), seeded.user, seeded.organization, now)
 	requireExec(t, tag, err)
-	tag, err = owner.Exec(ctx, seedDepartment, uuid.NewString(), seeded.organization, now)
+	tag, err = owner.Exec(ctx, seedDepartment, seeded.department, seeded.organization, now)
+	requireExec(t, tag, err)
+	tag, err = owner.Exec(ctx, seedAssignment, uuid.NewString(), seeded.membership, seeded.department, now)
 	requireExec(t, tag, err)
 	return seeded
 }

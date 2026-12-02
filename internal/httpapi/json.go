@@ -15,7 +15,8 @@ const (
 
 type requestBody interface {
 	*credentialsRequest | *secondFactorRequest | *organizationRequest | *inviteRequest | *confirmCodeRequest |
-		*accountRequest | *acceptRequest | *chooseOrganizationRequest | *settingsRequest | *departmentRequest
+		*accountRequest | *acceptRequest | *chooseOrganizationRequest | *settingsRequest | *departmentRequest |
+		*memberInvitationRequest
 }
 
 func decodeStrict[T requestBody](w http.ResponseWriter, r *http.Request, target T) bool {

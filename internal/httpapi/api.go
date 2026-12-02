@@ -35,6 +35,7 @@ type api struct {
 	chooser       OrganizationChooser
 	viewer        OrganizationViewer
 	administrator OrganizationAdministrator
+	members       MemberInviter
 	logger        *slog.Logger
 }
 

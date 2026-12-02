@@ -36,13 +36,15 @@ type Acceptance struct {
 	AcceptedAt     time.Time
 	User           NewUser
 	Membership     NewMembership
+	Assignment     *NewAssignment
 	Record         audit.Record
 }
 
 // InvitationAcceptor stores an acceptance.
 type InvitationAcceptor interface {
-	// AcceptInvitation atomically consumes the Invitation, creates the User and Membership, activates
-	// the Organization, and stores the Audit Record. It returns identity.ErrNotFound when the
+	// AcceptInvitation atomically consumes the Invitation, creates the User and Membership, and stores
+	// the Audit Record. Without an Assignment it activates the Organization; with one it creates the
+	// Department Assignment. It returns identity.ErrNotFound when the
 	// Invitation is no longer usable, ErrAccountExists, ErrPlatformAdminCannotHoldMembership, or
 	// ErrOrganizationNotPending.
 	AcceptInvitation(ctx context.Context, acceptance Acceptance) error

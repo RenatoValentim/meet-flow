@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
@@ -12,6 +13,8 @@ const (
 	codeInvalidDepartmentCode errorCode = "invalid_department_code"
 	codeDepartmentNameTaken   errorCode = "department_name_taken"
 	codeDepartmentNotFound    errorCode = "department_not_found"
+	codeInvalidDepartmentRole errorCode = "invalid_department_role"
+	codeInvitationNotFound    errorCode = "invitation_not_found"
 )
 
 func classifyDepartment(err error) (apiError, bool) {
@@ -31,6 +34,12 @@ func classifyDepartment(err error) (apiError, bool) {
 	case errors.Is(err, organizations.ErrDepartmentNotFound):
 		return apiError{http.StatusNotFound, codeDepartmentNotFound,
 			"We could not find that Department in your Organization. Check the link, or pick it from the list."}, true
+	case errors.Is(err, directory.ErrInvalidDepartmentRole):
+		return apiError{http.StatusBadRequest, codeInvalidDepartmentRole,
+			"The role must be department_manager, collaborator, or department_reader. Choose one and try again."}, true
+	case errors.Is(err, directory.ErrInvitationNotFound):
+		return apiError{http.StatusNotFound, codeInvitationNotFound,
+			"There is no pending Invitation with that identifier in your Organization. It may have been accepted or revoked already."}, true
 	default:
 		return apiError{}, false
 	}

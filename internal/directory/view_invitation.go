@@ -10,6 +10,7 @@ import (
 // InvitationView is what an invited person sees before accepting.
 type InvitationView struct {
 	OrganizationName string
+	DepartmentName   string
 	Role             Role
 	InvitedBy        identity.Email
 	ExpiresAt        time.Time
@@ -23,7 +24,7 @@ func (s *Service) ViewInvitation(ctx context.Context, client, rawToken string) (
 		return InvitationView{}, err
 	}
 	return InvitationView{
-		OrganizationName: invitation.OrganizationName, Role: invitation.Role,
+		OrganizationName: invitation.OrganizationName, DepartmentName: invitation.DepartmentName, Role: invitation.Role,
 		InvitedBy: invitation.InvitedByEmail, ExpiresAt: invitation.ExpiresAt,
 	}, nil
 }

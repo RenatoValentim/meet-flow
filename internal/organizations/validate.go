@@ -50,7 +50,9 @@ func parseDepartment(input DepartmentInput) (DepartmentInput, error) {
 	return DepartmentInput{Name: name, Code: code}, nil
 }
 
-func parseDepartmentID(raw string) (DepartmentID, error) {
+// ParseDepartmentID returns raw as a DepartmentID, or ErrDepartmentNotFound unless it is a
+// canonical identifier.
+func ParseDepartmentID(raw string) (DepartmentID, error) {
 	parsed, err := uuid.Parse(raw)
 	if err != nil || parsed.String() != raw {
 		return "", ErrDepartmentNotFound

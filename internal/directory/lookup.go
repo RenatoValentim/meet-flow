@@ -15,6 +15,8 @@ type StoredInvitation struct {
 	ID               InvitationID
 	OrganizationID   organizations.ID
 	OrganizationName string
+	DepartmentID     organizations.DepartmentID
+	DepartmentName   string
 	Email            identity.Email
 	Role             Role
 	UserID           identity.UserID

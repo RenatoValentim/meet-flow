@@ -13,6 +13,7 @@ type invitationSentResponse struct {
 
 type invitationViewResponse struct {
 	OrganizationName string    `json:"organization_name"`
+	DepartmentName   string    `json:"department_name,omitempty"`
 	Role             string    `json:"role"`
 	InvitedBy        string    `json:"invited_by"`
 	ExpiresAt        time.Time `json:"expires_at"`

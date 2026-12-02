@@ -21,9 +21,7 @@ type Member struct {
 // AdministrationStore persists the settings and Departments of the active Organization. Each
 // change is stored atomically with its Audit Record.
 type AdministrationStore interface {
-	// IsOrganizationAdmin reports whether member holds an active Organization Admin Membership in
-	// member's Organization.
-	IsOrganizationAdmin(ctx context.Context, member Member) (bool, error)
+	OrganizationAdmins
 	// ChangeSettings stores settings of Organization id and returns the changed Organization.
 	ChangeSettings(ctx context.Context, id ID, settings Settings, record audit.Record) (Organization, error)
 	// CreateDepartment returns ErrDepartmentNameTaken when the name is already in use.
@@ -53,20 +51,7 @@ func NewAdministration(dependencies AdministrationDependencies) *Administration 
 }
 
 func (a *Administration) authorize(ctx context.Context, member Member, id ID) error {
-	if member.Organization == "" {
-		return ErrActiveOrganizationRequired
-	}
-	if id != member.Organization {
-		return ErrNotFound
-	}
-	allowed, err := a.Store.IsOrganizationAdmin(ctx, member)
-	if err != nil {
-		return fmt.Errorf("check organization admin: %w", err)
-	}
-	if !allowed {
-		return ErrOrganizationAdminRequired
-	}
-	return nil
+	return RequireOrganizationAdmin(ctx, a.Store, member, id)
 }
 
 func (a *Administration) newID() (string, error) {

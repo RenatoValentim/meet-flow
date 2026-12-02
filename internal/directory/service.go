@@ -7,6 +7,7 @@ import (
 
 	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/identity"
+	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
 // Clock tells the current time.
@@ -59,6 +60,9 @@ type Dependencies struct {
 	Opener     identity.SecretOpener
 	Stager     CredentialStager
 	Acceptor   InvitationAcceptor
+
+	OrganizationAdmins organizations.OrganizationAdmins
+	Members            MemberInvitations
 }
 
 // Service runs Invitation operations.

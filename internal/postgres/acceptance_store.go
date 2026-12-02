@@ -26,7 +26,9 @@ const (
 		VALUES ($1, $2, $3, $4, $5)`
 	insertMembership = `INSERT INTO memberships
 		(id, user_id, organization_id, name, job_title, organization_role, status, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`
+		VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), $7, $8)`
+	insertAssignment = `INSERT INTO department_assignments (id, membership_id, department_id, role, created_at)
+		VALUES ($1, $2, $3, $4, $5)`
 	membershipActive = "active"
 )
 
@@ -38,10 +40,10 @@ func (s *Store) AcceptInvitation(ctx context.Context, acceptance directory.Accep
 		if err := consume(ctx, tx, acceptance); err != nil {
 			return err
 		}
-		if err := activate(ctx, tx, acceptance.OrganizationID); err != nil {
+		if err := insertAccepted(ctx, tx, acceptance); err != nil {
 			return err
 		}
-		if err := insertAccepted(ctx, tx, acceptance); err != nil {
+		if err := place(ctx, tx, acceptance); err != nil {
 			return err
 		}
 		record := acceptance.Record
@@ -68,6 +70,16 @@ func consume(ctx context.Context, tx pgx.Tx, acceptance directory.Acceptance) er
 		return identity.ErrNotFound
 	}
 	return nil
+}
+
+func place(ctx context.Context, tx pgx.Tx, acceptance directory.Acceptance) error {
+	assignment := acceptance.Assignment
+	if assignment == nil {
+		return activate(ctx, tx, acceptance.OrganizationID)
+	}
+	_, err := tx.Exec(ctx, insertAssignment, assignment.ID, string(acceptance.Membership.ID),
+		string(assignment.Department), string(assignment.Role), acceptance.AcceptedAt)
+	return err
 }
 
 func activate(ctx context.Context, tx pgx.Tx, id organizations.ID) error {

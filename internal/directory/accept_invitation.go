@@ -59,12 +59,17 @@ func (s *Service) matchAuthenticator(
 }
 
 func (s *Service) acceptance(invitation StoredInvitation, step int64) (Acceptance, error) {
-	ids, err := s.newIDs(2)
+	ids, err := s.newIDs(3)
 	if err != nil {
 		return Acceptance{}, err
 	}
 	now := s.Clock.Now()
 	staged := invitation.Staged
+	membershipRole, assignment := invitation.Role, (*NewAssignment)(nil)
+	if invitation.DepartmentID != "" {
+		membershipRole = ""
+		assignment = &NewAssignment{ID: ids[2], Department: invitation.DepartmentID, Role: invitation.Role}
+	}
 	return Acceptance{
 		InvitationID:   invitation.ID,
 		OrganizationID: invitation.OrganizationID,
@@ -74,8 +79,9 @@ func (s *Service) acceptance(invitation StoredInvitation, step int64) (Acceptanc
 			SealedSecret: staged.SealedSecret, LastSecondFactorStep: step,
 		},
 		Membership: NewMembership{
-			ID: MembershipID(ids[0]), Role: invitation.Role, Name: staged.Name, JobTitle: staged.JobTitle,
+			ID: MembershipID(ids[0]), Role: membershipRole, Name: staged.Name, JobTitle: staged.JobTitle,
 		},
+		Assignment: assignment,
 		Record: audit.Record{
 			ID: ids[1], Actor: invitation.UserID, Action: audit.ActionInvitationAccepted,
 			OrganizationID: string(invitation.OrganizationID), OccurredAt: now,
