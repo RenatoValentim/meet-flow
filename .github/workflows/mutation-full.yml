@@ -36,11 +36,11 @@ jobs:
     needs: deploy-clearance
     if: ${{ !cancelled() && (needs.deploy-clearance.result == 'success' || needs.deploy-clearance.result == 'skipped') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
@@ -50,7 +50,7 @@ jobs:
       - run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
       - run: make mutation-full
         env:
-          MUTATION_SHARD: ${{ matrix.shard }}/3
+          MUTATION_SHARD: ${{ matrix.shard }}/6
 
   report-failure:
     needs: full-mutation
