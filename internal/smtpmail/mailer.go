@@ -87,6 +87,30 @@ func (m *Mailer) SendHoldNotice(_ context.Context, message identity.HoldNoticeMe
 	return m.deliver(message.To, "An Organization Admin recovered their login", body)
 }
 
+// SendVacancyNotice tells the Organization Contact or nicfilms that an Organization has no
+// Organization Admin left.
+func (m *Mailer) SendVacancyNotice(_ context.Context, message directory.VacancyMessage) error {
+	body := fmt.Sprintf("%s has no Organization Admin now. Everyone keeps working, but admin-only actions wait.\r\n\r\n"+
+		"The Organization Contact can ask nicfilms to appoint a new Organization Admin.\r\n", message.Organization)
+	return m.deliver(message.To, "An Organization has no Organization Admin", body)
+}
+
+// SendAppointmentConfirmation asks the Organization Contact to confirm a new Organization Admin.
+func (m *Mailer) SendAppointmentConfirmation(_ context.Context, message directory.AppointmentMessage) error {
+	body := fmt.Sprintf("nicfilms was asked to make %s an Organization Admin of %s.\r\n\r\n"+
+		"Nothing happens until you confirm here:\r\n\r\n%s\r\n\r\nIf you did not ask for this, ignore this email.\r\n",
+		message.Appointee, message.Organization, message.Link)
+	return m.deliver(message.To, "Confirm a new Organization Admin", body)
+}
+
+// SendContactChange tells the current Organization Contact who replaces them and when.
+func (m *Mailer) SendContactChange(_ context.Context, message directory.ContactChangeMessage) error {
+	body := fmt.Sprintf("%s will become the Organization Contact of %s on %s.\r\n\r\n"+
+		"If you did not expect this, contact nicfilms before then.\r\n",
+		message.NewContact, message.Organization, message.EffectiveAt.UTC().Format("2 January 2006 15:04 UTC"))
+	return m.deliver(message.To, "The Organization Contact is changing", body)
+}
+
 func (m *Mailer) deliver(to identity.Email, subject, body string) error {
 	headers := []string{
 		"From: " + m.config.From, "To: " + string(to), "Subject: " + subject,

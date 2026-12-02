@@ -71,6 +71,8 @@ type Dependencies struct {
 	Roles              OrganizationRoles
 	Lifecycle          MembershipLifecycle
 	Holds              HoldCancellations
+	Governance         Governance
+	Notices            GovernanceMailer
 }
 
 // Service runs Invitation operations.

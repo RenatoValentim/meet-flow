@@ -45,6 +45,7 @@ type api struct {
 	recoverer     PasswordRecoverer
 	replacer      LostFactorReplacer
 	canceller     HoldCanceller
+	governance    GovernanceManager
 	logger        *slog.Logger
 }
 

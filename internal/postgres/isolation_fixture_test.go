@@ -33,11 +33,13 @@ const (
 		VALUES ($1, $2, 'Department', '', $3)`
 	seedAssignment = `INSERT INTO department_assignments (id, membership_id, department_id, role, created_at)
 		VALUES ($1, $2, $3, 'collaborator', $4)`
-	seedHold = `INSERT INTO admin_recovery_holds (token_hash, membership_id, until) VALUES ($1, $2, $3)`
+	seedHold        = `INSERT INTO admin_recovery_holds (token_hash, membership_id, until) VALUES ($1, $2, $3)`
+	seedAppointment = `INSERT INTO admin_appointments (token_hash, organization_id, email, requested_by, expires_at)
+		VALUES ($1, $2, 'nova@exemplo.example', $3, $4)`
 )
 
 func organizationOwnedTables() []string {
-	return []string{"organizations", "memberships", "invitations", "audit_records", "departments", "department_assignments", "admin_recovery_holds"}
+	return []string{"organizations", "memberships", "invitations", "audit_records", "departments", "department_assignments", "admin_recovery_holds", "admin_appointments"}
 }
 
 type tenant struct {
@@ -88,6 +90,8 @@ func (f isolationFixture) seedTenant(ctx context.Context, t *testing.T, seed byt
 	tag, err = owner.Exec(ctx, seedAssignment, uuid.NewString(), seeded.membership, seeded.department, now)
 	requireExec(t, tag, err)
 	tag, err = owner.Exec(ctx, seedHold, []byte{seed, 1}, seeded.membership, now)
+	requireExec(t, tag, err)
+	tag, err = owner.Exec(ctx, seedAppointment, []byte{seed, 2}, seeded.organization, seeded.user, now)
 	requireExec(t, tag, err)
 	return seeded
 }

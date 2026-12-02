@@ -53,6 +53,7 @@ type NewInvitation struct {
 	InvitedBy      identity.UserID
 	CreatedAt      time.Time
 	ExpiresAt      time.Time
+	Appointment    bool
 }
 
 // InvitationSent is the result of sending an Invitation.

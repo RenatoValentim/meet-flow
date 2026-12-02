@@ -83,3 +83,13 @@ const ActionAdminRecoveryHoldStarted Action = "admin_recovery_hold_started"
 // ActionAdminRecoveryHoldCancelled is an Admin Recovery Hold cancelled through its link, which
 // suspends the held Membership. Its actor is the held User.
 const ActionAdminRecoveryHoldCancelled Action = "admin_recovery_hold_cancelled"
+
+// ActionOrganizationAdminLeft is an Organization Admin giving up the role.
+const ActionOrganizationAdminLeft Action = "organization_admin_left"
+
+// ActionAdminAppointmentRequested is a Platform Admin recording an Organization Contact's request for
+// a new Organization Admin.
+const ActionAdminAppointmentRequested Action = "admin_appointment_requested"
+
+// ActionOrganizationContactChangeRequested is a Platform Admin scheduling a new Organization Contact.
+const ActionOrganizationContactChangeRequested Action = "organization_contact_change_requested"

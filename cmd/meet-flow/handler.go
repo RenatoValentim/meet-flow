@@ -40,6 +40,7 @@ type mailer interface {
 	directory.Mailer
 	identity.LoginCodeSender
 	identity.RecoveryMailer
+	directory.GovernanceMailer
 }
 
 func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, error) {
@@ -66,6 +67,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		httpapi.WithAuthenticatorEnrolment(service),
 		httpapi.WithPasswordRecovery(service),
 		httpapi.WithLostFactorRecovery(service, invitations),
+		httpapi.WithGovernance(invitations),
 		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
 		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
 			Clock: deps.clock, Randomness: rand.Reader, Store: store, Statuses: store,
@@ -78,6 +80,7 @@ func newDirectory(deps handlerDependencies, store *postgres.Store, hasher *passw
 		Issuer: store, Finder: store, Limiter: store, Codes: store, Accounts: store, Hasher: hasher,
 		Sealer: box, Opener: box, Stager: store, Acceptor: store, OrganizationAdmins: store, Members: store, Logins: store,
 		Actors: store, Assignments: store, Profiles: store, Roles: store, Lifecycle: store, Holds: store,
+		Governance: store, Notices: deps.mailer,
 	})
 }
 

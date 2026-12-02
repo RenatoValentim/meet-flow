@@ -151,3 +151,41 @@ func TestComponentAccountEmailsCarryTheirMessage(t *testing.T) {
 		}
 	}
 }
+
+func TestComponentGovernanceEmailsCarryTheirMessage(t *testing.T) {
+	effective := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+	cases := map[string]struct {
+		send  func(m *smtpmail.Mailer) error
+		wants []string
+	}{
+		"vacancy": {func(m *smtpmail.Mailer) error {
+			return m.SendVacancyNotice(context.Background(), directory.VacancyMessage{To: "a@example.com", Organization: "Prefeitura"})
+		}, []string{"Prefeitura has no Organization Admin"}},
+		"appointment": {func(m *smtpmail.Mailer) error {
+			return m.SendAppointmentConfirmation(context.Background(), directory.AppointmentMessage{
+				To: "a@example.com", Organization: "Prefeitura", Appointee: "nova@example.com", Link: "https://meet.example/admin-appointments/x",
+			})
+		}, []string{"nova@example.com", "https://meet.example/admin-appointments/x"}},
+		"contact": {func(m *smtpmail.Mailer) error {
+			return m.SendContactChange(context.Background(), directory.ContactChangeMessage{
+				To: "a@example.com", Organization: "Prefeitura", NewContact: "novo@example.com", EffectiveAt: effective,
+			})
+		}, []string{"novo@example.com", "5 December 2026 12:00 UTC"}},
+		"hold": {func(m *smtpmail.Mailer) error {
+			return m.SendHoldNotice(context.Background(), identity.HoldNoticeMessage{
+				To: "a@example.com", Organization: "Prefeitura", CancelLink: "https://meet.example/admin-recovery-holds/x",
+			})
+		}, []string{"Prefeitura", "https://meet.example/admin-recovery-holds/x"}},
+	}
+	for name, c := range cases {
+		sender := &recordingSender{}
+		if err := c.send(newMailer(sender, "")); err != nil || len(sender.mails) != 1 {
+			t.Fatalf("%s: %v", name, err)
+		}
+		for _, want := range c.wants {
+			if !strings.Contains(sender.mails[0].message, want) {
+				t.Errorf("%s lacks %q", name, want)
+			}
+		}
+	}
+}

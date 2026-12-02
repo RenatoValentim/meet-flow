@@ -39,6 +39,7 @@ type Acceptance struct {
 	User           NewUser
 	Membership     NewMembership
 	Assignment     *NewAssignment
+	Appointment    bool
 	Record         audit.Record
 }
 

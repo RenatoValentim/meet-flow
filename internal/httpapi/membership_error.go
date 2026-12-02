@@ -20,6 +20,8 @@ const (
 	codeOrganizationUnchanged   errorCode = "organization_status_unchanged"
 	codeRecoveryUnavailable     errorCode = "recovery_unavailable"
 	codeHoldUnavailable         errorCode = "admin_recovery_hold_unavailable"
+	codeAppointmentUnavailable  errorCode = "admin_appointment_unavailable"
+	codeOrganizationNotActive   errorCode = "organization_not_active"
 )
 
 func classifyMembership(err error) (apiError, bool) {
@@ -52,6 +54,12 @@ func classifyOrganizationStatus(err error) (apiError, bool) {
 	case errors.Is(err, identity.ErrRecoveryUnavailable):
 		return apiError{http.StatusGone, codeRecoveryUnavailable,
 			"This recovery link no longer works. Request a new one from the login page."}, true
+	case errors.Is(err, directory.ErrAppointmentUnavailable):
+		return apiError{http.StatusGone, codeAppointmentUnavailable,
+			"This confirmation link no longer works: it was used or expired. Ask nicfilms for a new one."}, true
+	case errors.Is(err, directory.ErrOrganizationNotActive):
+		return apiError{http.StatusConflict, codeOrganizationNotActive,
+			"This Organization is not active. Reactivate it, or invite its first admin instead."}, true
 	case errors.Is(err, directory.ErrHoldUnavailable):
 		return apiError{http.StatusGone, codeHoldUnavailable,
 			"This link no longer works: the hold was already cancelled or has ended. Contact your Organization Admins."}, true

@@ -101,12 +101,26 @@ func insertOrProveUser(ctx context.Context, tx pgx.Tx, user directory.NewUser) e
 
 func place(ctx context.Context, tx pgx.Tx, acceptance directory.Acceptance) error {
 	assignment := acceptance.Assignment
+	if acceptance.Appointment {
+		return requireActive(ctx, tx, acceptance.OrganizationID)
+	}
 	if assignment == nil {
 		return activate(ctx, tx, acceptance.OrganizationID)
 	}
 	_, err := tx.Exec(ctx, insertAssignment, assignment.ID, string(acceptance.Membership.ID),
 		string(assignment.Department), string(assignment.Role), acceptance.AcceptedAt)
 	return err
+}
+
+func requireActive(ctx context.Context, tx pgx.Tx, id organizations.ID) error {
+	var status string
+	if err := tx.QueryRow(ctx, lockOrganization, string(id)).Scan(&status); err != nil {
+		return err
+	}
+	if organizations.Status(status) != organizations.StatusActive {
+		return directory.ErrOrganizationNotActive
+	}
+	return nil
 }
 
 func activate(ctx context.Context, tx pgx.Tx, id organizations.ID) error {

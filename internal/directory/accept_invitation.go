@@ -88,7 +88,8 @@ func (s *Service) acceptance(invitation StoredInvitation, step int64) (Acceptanc
 		Membership: NewMembership{
 			ID: MembershipID(ids[0]), Role: membershipRole, Name: staged.Name, JobTitle: staged.JobTitle,
 		},
-		Assignment: assignment,
+		Assignment:  assignment,
+		Appointment: invitation.Appointment,
 		Record: audit.Record{
 			ID: ids[1], Actor: invitation.UserID, Action: audit.ActionInvitationAccepted,
 			OrganizationID: string(invitation.OrganizationID), OccurredAt: now,

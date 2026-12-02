@@ -25,7 +25,7 @@ const (
 	selectInvitation = `SELECT i.id::text, i.organization_id::text, o.name, i.email, i.role, i.user_id::text,
 			u.email, i.expires_at, i.consumed_at IS NULL AND i.revoked_at IS NULL, i.proof_hash,
 			COALESCE(i.staged_name, ''), COALESCE(i.staged_job_title, ''), i.staged_password_hash, i.staged_sealed_secret,
-			COALESCE(d.id::text, ''), COALESCE(d.name, '')
+			COALESCE(d.id::text, ''), COALESCE(d.name, ''), i.appointment
 		FROM invitations i
 		JOIN organizations o ON o.id = i.organization_id
 		JOIN users u ON u.id = i.invited_by
@@ -105,7 +105,8 @@ func (s *Store) FindInvitation(ctx context.Context, hash identity.TokenHash) (di
 		return tx.QueryRow(ctx, selectInvitation, hash[:]).Scan(
 			(*string)(&found.ID), (*string)(&found.OrganizationID), &found.OrganizationName, (*string)(&found.Email),
 			(*string)(&found.Role), (*string)(&found.UserID), (*string)(&found.InvitedByEmail), &expiresAt, &found.Usable,
-			&proof, &name, &title, &passwordHash, &sealed, (*string)(&found.DepartmentID), &found.DepartmentName)
+			&proof, &name, &title, &passwordHash, &sealed, (*string)(&found.DepartmentID), &found.DepartmentName,
+			&found.Appointment)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return directory.StoredInvitation{}, identity.ErrNotFound

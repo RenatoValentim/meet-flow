@@ -66,4 +66,8 @@ var (
 	ErrMembershipStatusUnchanged = errors.New("membership status unchanged")
 	// ErrHoldUnavailable means the Admin Recovery Hold link is unknown, used, or its hold ended.
 	ErrHoldUnavailable = errors.New("admin recovery hold unavailable")
+	// ErrAppointmentUnavailable means the appointment link is unknown, used, or expired.
+	ErrAppointmentUnavailable = errors.New("admin appointment unavailable")
+	// ErrOrganizationNotActive means the Organization is not Active.
+	ErrOrganizationNotActive = errors.New("organization not active")
 )

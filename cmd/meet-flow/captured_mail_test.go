@@ -18,6 +18,48 @@ type capturedMail struct {
 	recoveries  []identity.RecoveryMessage
 	changes     []identity.PasswordChangedMessage
 	holds       []identity.HoldNoticeMessage
+	vacancies   []directory.VacancyMessage
+	appointment []directory.AppointmentMessage
+	contacts    []directory.ContactChangeMessage
+}
+
+func (c *capturedMail) SendVacancyNotice(_ context.Context, message directory.VacancyMessage) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.vacancies = append(c.vacancies, message)
+	return nil
+}
+
+func (c *capturedMail) SendAppointmentConfirmation(_ context.Context, message directory.AppointmentMessage) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.appointment = append(c.appointment, message)
+	return nil
+}
+
+func (c *capturedMail) SendContactChange(_ context.Context, message directory.ContactChangeMessage) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.contacts = append(c.contacts, message)
+	return nil
+}
+
+func (c *capturedMail) vacancyNotices() []directory.VacancyMessage {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]directory.VacancyMessage(nil), c.vacancies...)
+}
+
+func (c *capturedMail) lastAppointment() directory.AppointmentMessage {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.appointment[len(c.appointment)-1]
+}
+
+func (c *capturedMail) contactChanges() []directory.ContactChangeMessage {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]directory.ContactChangeMessage(nil), c.contacts...)
 }
 
 func (c *capturedMail) SendHoldNotice(_ context.Context, message identity.HoldNoticeMessage) error {

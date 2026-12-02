@@ -23,6 +23,7 @@ type StoredInvitation struct {
 	InvitedByEmail   identity.Email
 	ExpiresAt        time.Time
 	Usable           bool
+	Appointment      bool
 	HasProof         bool
 	ProofHash        identity.TokenHash
 	Staged           *StagedCredentials
