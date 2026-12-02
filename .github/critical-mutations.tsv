@@ -1,0 +1,132 @@
+id	file	original	mutated
+nc-body-limit	internal/httpapi/json.go	maxBodyBytes      = 4 << 10	maxBodyBytes      = 4 >> 10
+nc-session-life	internal/identity/service.go	8 * time.Hour	8 / time.Hour
+nc-attempt-life	internal/identity/service.go	10 * time.Minute	10 / time.Minute
+nc-max-memory	internal/passwordhash/encoding.go	1 << 21	1 >> 21
+nc-slot-wait	internal/passwordhash/hasher.go	5 * time.Second	5 / time.Second
+sql-only-admins	internal/postgres/credential_store.go	(EXISTS (SELECT 1 FROM platform_admins a WHERE a.user_id = u.id)	(EXISTS (SELECT 1 FROM platform_admins a)
+sql-claim-expiry	internal/postgres/login_attempt_store.go	a.expires_at > $2	a.expires_at >= $2
+sql-claim-limit	internal/postgres/login_attempt_store.go	a.second_factor_tries < $3	a.second_factor_tries <= $3
+sql-claim-scope	internal/postgres/login_attempt_store.go	WHERE a.token_hash = $1 AND	WHERE (a.token_hash = $1 OR true) AND
+sql-step-replay	internal/postgres/login_attempt_store.go	last_accepted_second_factor_step < $2	last_accepted_second_factor_step <= $2
+sql-step-scope	internal/postgres/login_attempt_store.go	WHERE id = $1 AND last_accepted	WHERE (id = $1 OR true) AND last_accepted
+sql-delete-attempt-scope	internal/postgres/login_attempt_store.go	DELETE FROM login_attempts WHERE token_hash = $1`	DELETE FROM login_attempts WHERE token_hash = $1 OR true`
+sql-promote-expiry	internal/postgres/session_store.go	token_hash = $1 AND expires_at > $3	token_hash = $1 AND expires_at >= $3
+sql-promote-scope	internal/postgres/session_store.go	WHERE token_hash = $1 AND expires_at > $3	WHERE (token_hash = $1 OR true) AND expires_at > $3
+sql-read-expiry	internal/postgres/session_store.go	WHERE s.token_hash = $1 AND s.expires_at > $2	WHERE s.token_hash = $1 AND s.expires_at >= $2
+sql-read-scope	internal/postgres/session_store.go	WHERE s.token_hash = $1 AND	WHERE (s.token_hash = $1 OR true) AND
+sql-end-expiry	internal/postgres/session_store.go	DELETE FROM sessions WHERE token_hash = $1 AND expires_at > $2	DELETE FROM sessions WHERE token_hash = $1 AND expires_at >= $2
+sql-end-scope	internal/postgres/session_store.go	DELETE FROM sessions WHERE token_hash = $1 AND	DELETE FROM sessions WHERE (token_hash = $1 OR true) AND
+sql-bootstrap-lock	internal/postgres/first_platform_admin_store.go	`LOCK TABLE platform_admins IN SHARE ROW EXCLUSIVE MODE`	`SELECT 1`
+http-log-status	internal/httpapi/observe.go	s.status = status	_ = status
+http-unknown-fields	internal/httpapi/json.go	decoder.DisallowUnknownFields()	_ = decoder
+http-no-store	internal/httpapi/observe.go	w.Header().Set(cacheControlHeader, noStore)	_ = noStore
+id-seal-owner	internal/identity/first_platform_admin.go	deps.Secrets.Seal(secret, []byte(admin.UserID))	deps.Secrets.Seal(secret, nil)
+id-open-owner	internal/identity/complete_login.go	s.Secrets.Open(claim.SealedSecret, []byte(claim.UserID))	s.Secrets.Open(claim.SealedSecret, nil)
+g-email-boundary	internal/identity/email.go	len(normalized) > maxEmailLength	len(normalized) >= maxEmailLength
+g-memory-boundary	internal/passwordhash/encoding.go	p.memoryKiB <= maxMemoryKiB	p.memoryKiB < maxMemoryKiB
+g-iterations-boundary	internal/passwordhash/encoding.go	p.iterations <= maxIterations	p.iterations < maxIterations
+g-threads-boundary	internal/passwordhash/encoding.go	p.threads <= maxThreads	p.threads < maxThreads
+dos-header-timeout	cmd/meet-flow/serve.go	ReadHeaderTimeout: readHeaderTimeout,	ReadHeaderTimeout: 0,
+dos-read-timeout	cmd/meet-flow/serve.go	ReadTimeout:       readTimeout,	ReadTimeout:       0,
+dos-write-timeout	cmd/meet-flow/serve.go	WriteTimeout:      writeTimeout,	WriteTimeout:      0,
+dos-idle-timeout	cmd/meet-flow/serve.go	IdleTimeout:       idleTimeout,	IdleTimeout:       0,
+dos-max-header	cmd/meet-flow/serve.go	MaxHeaderBytes:    maxHeaderBytes,	MaxHeaderBytes:    0,
+sql-audit-columns	internal/postgres/organization_store.go	(id, actor_user_id, action, organization_id, occurred_at)	(id, organization_id, action, actor_user_id, occurred_at)
+sql-audit-actor-scope	internal/postgres/organization_store.go	WHERE actor_user_id = $1	WHERE (actor_user_id = $1 OR true)
+nc-invite-life	internal/directory/invitation.go	7 * 24 * time.Hour	7 * 24 / time.Hour
+nc-code-life	internal/directory/email_code.go	= 10 * time.Minute	= 10 / time.Minute
+nc-code-tries	internal/directory/email_code.go	emailCodeMaxTries         = 5	emailCodeMaxTries         = 6
+nc-code-send-limit	internal/directory/email_code.go	emailCodeSendLimit        = 3	emailCodeSendLimit        = 4
+nc-code-send-window	internal/directory/email_code.go	= 15 * time.Minute	= 15 / time.Minute
+nc-failure-limit	internal/directory/attempts.go	invitationFailureLimit  = 20	invitationFailureLimit  = 21
+nc-failure-window	internal/directory/attempts.go	invitationFailureWindow = time.Hour	invitationFailureWindow = time.Minute
+sql-live-invitation-scope	internal/postgres/invitation_store.go	WHERE organization_id = $1 AND consumed_at IS NULL	WHERE (organization_id = $1 OR true) AND consumed_at IS NULL
+sql-live-invitation-expiry	internal/postgres/invitation_store.go	expires_at > $2)	expires_at >= $2)
+sql-invitation-columns	internal/postgres/invitation_store.go	(id, organization_id, email, role, token_hash, user_id, invited_by, created_at, expires_at)	(organization_id, id, email, role, token_hash, user_id, invited_by, created_at, expires_at)
+sql-invitation-read-org	internal/postgres/invitation_store.go	i.organization_id::text, o.name	i.user_id::text, o.name
+sql-invitation-read-join	internal/postgres/invitation_store.go	JOIN organizations o ON o.id = i.organization_id	JOIN organizations o ON o.id <> i.organization_id
+sql-consume-expiry	internal/postgres/acceptance_store.go	expires_at > $2	expires_at >= $2
+sql-consume-scope	internal/postgres/acceptance_store.go	WHERE id = $1 AND consumed_at IS NULL	WHERE (id = $1 OR true) AND consumed_at IS NULL
+sql-activate-scope	internal/postgres/acceptance_store.go	WHERE id = $1 AND status = $3	WHERE (id = $1 OR true) AND status = $3
+sql-membership-columns	internal/postgres/acceptance_store.go	(id, user_id, organization_id, name, job_title, organization_role, status, created_at)	(id, organization_id, user_id, name, job_title, organization_role, status, created_at)
+sql-code-expiry	internal/postgres/email_code_store.go	code_expires_at > $2	code_expires_at >= $2
+sql-code-limit	internal/postgres/email_code_store.go	code_tries < $3	code_tries <= $3
+sql-code-scope	internal/postgres/email_code_store.go	WHERE id = $1 AND code_hash IS NOT NULL	WHERE (id = $1 OR true) AND code_hash IS NOT NULL
+sql-code-confirm-hash	internal/postgres/email_code_store.go	WHERE id = $1 AND code_hash = $2	WHERE id = $1 AND (code_hash = $2 OR true)
+rls-enable-organizations	internal/postgres/migrations/0010_organization_isolation.sql	ALTER TABLE organizations ENABLE ROW LEVEL SECURITY	ALTER TABLE organizations DISABLE ROW LEVEL SECURITY
+rls-force-organizations	internal/postgres/migrations/0010_organization_isolation.sql	ALTER TABLE organizations FORCE ROW LEVEL SECURITY	ALTER TABLE organizations NO FORCE ROW LEVEL SECURITY
+rls-enable-memberships	internal/postgres/migrations/0010_organization_isolation.sql	ALTER TABLE memberships ENABLE ROW LEVEL SECURITY	ALTER TABLE memberships DISABLE ROW LEVEL SECURITY
+rls-force-memberships	internal/postgres/migrations/0010_organization_isolation.sql	ALTER TABLE memberships FORCE ROW LEVEL SECURITY	ALTER TABLE memberships NO FORCE ROW LEVEL SECURITY
+rls-enable-invitations	internal/postgres/migrations/0010_organization_isolation.sql	ALTER TABLE invitations ENABLE ROW LEVEL SECURITY	ALTER TABLE invitations DISABLE ROW LEVEL SECURITY
+rls-force-invitations	internal/postgres/migrations/0010_organization_isolation.sql	ALTER TABLE invitations FORCE ROW LEVEL SECURITY	ALTER TABLE invitations NO FORCE ROW LEVEL SECURITY
+rls-enable-audit_records	internal/postgres/migrations/0010_organization_isolation.sql	ALTER TABLE audit_records ENABLE ROW LEVEL SECURITY	ALTER TABLE audit_records DISABLE ROW LEVEL SECURITY
+rls-force-audit_records	internal/postgres/migrations/0010_organization_isolation.sql	ALTER TABLE audit_records FORCE ROW LEVEL SECURITY	ALTER TABLE audit_records NO FORCE ROW LEVEL SECURITY
+rls-read-organizations	internal/postgres/migrations/0010_organization_isolation.sql	organizations_in_scope ON organizations USING (in_platform_scope() OR id = active_organization())	organizations_in_scope ON organizations USING (true)
+rls-write-organizations	internal/postgres/migrations/0010_organization_isolation.sql	organizations_in_scope ON organizations USING (in_platform_scope() OR id = active_organization()) WITH CHECK (in_platform_scope() OR id = active_organization())	organizations_in_scope ON organizations USING (in_platform_scope() OR id = active_organization()) WITH CHECK (true)
+rls-read-memberships	internal/postgres/migrations/0010_organization_isolation.sql	memberships_in_scope ON memberships USING (in_platform_scope() OR organization_id = active_organization())	memberships_in_scope ON memberships USING (true)
+rls-write-memberships	internal/postgres/migrations/0010_organization_isolation.sql	memberships_in_scope ON memberships USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (in_platform_scope() OR organization_id = active_organization())	memberships_in_scope ON memberships USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (true)
+rls-read-invitations	internal/postgres/migrations/0010_organization_isolation.sql	invitations_in_scope ON invitations USING (in_platform_scope() OR organization_id = active_organization())	invitations_in_scope ON invitations USING (true)
+rls-write-invitations	internal/postgres/migrations/0010_organization_isolation.sql	invitations_in_scope ON invitations USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (in_platform_scope() OR organization_id = active_organization())	invitations_in_scope ON invitations USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (true)
+rls-read-audit_records	internal/postgres/migrations/0010_organization_isolation.sql	audit_records_in_scope ON audit_records USING (in_platform_scope() OR organization_id = active_organization())	audit_records_in_scope ON audit_records USING (true)
+rls-write-audit_records	internal/postgres/migrations/0010_organization_isolation.sql	audit_records_in_scope ON audit_records USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (in_platform_scope() OR organization_id = active_organization())	audit_records_in_scope ON audit_records USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (true)
+rls-acting-memberships	internal/postgres/migrations/0010_organization_isolation.sql	FOR SELECT USING (user_id = acting_user())	FOR SELECT USING (true)
+rls-acting-organizations	internal/postgres/migrations/0010_organization_isolation.sql	FOR SELECT USING (id IN	FOR SELECT USING (true OR id IN
+sql-usable-organization-names	internal/postgres/organization_access_store.go	SELECT organization_id::text, name FROM usable_memberships	SELECT organization_id::text, name FROM memberships
+sql-usable-organization-order	internal/postgres/organization_access_store.go	ORDER BY name, organization_id	ORDER BY name DESC, organization_id
+sql-choose-sets-organization	internal/postgres/organization_access_store.go	SET active_organization_id = $3	SET active_organization_id = NULL
+sql-choose-only-usable	internal/postgres/organization_access_store.go	AND EXISTS (SELECT 1 FROM usable_memberships WHERE user_id = $2 AND organization_id = $3)	AND true
+sql-session-starts-in-organization	internal/postgres/session_store.go	NULLIF($5, '')::uuid	NULL::uuid
+sql-session-drops-unusable-organization	internal/postgres/session_store.go	COALESCE(m.organization_id::text, '')	COALESCE(s.active_organization_id::text, '')
+sql-session-without-organization	internal/postgres/session_store.go	LEFT JOIN usable_memberships m	JOIN usable_memberships m
+sql-only-usable-members	internal/postgres/credential_store.go	OR EXISTS (SELECT 1 FROM usable_memberships m WHERE m.user_id = u.id)	OR EXISTS (SELECT 1 FROM usable_memberships m)
+sql-session-admin-still-admin	internal/postgres/session_store.go	(EXISTS (SELECT 1 FROM platform_admins a WHERE a.user_id = s.user_id)	(EXISTS (SELECT 1 FROM platform_admins a)
+sql-session-member-still-usable	internal/postgres/session_store.go	OR EXISTS (SELECT 1 FROM usable_memberships u WHERE u.user_id = s.user_id)	OR EXISTS (SELECT 1 FROM usable_memberships u)
+rls-enable-departments	internal/postgres/migrations/0012_departments.sql	ALTER TABLE departments ENABLE ROW LEVEL SECURITY	ALTER TABLE departments DISABLE ROW LEVEL SECURITY
+rls-force-departments	internal/postgres/migrations/0012_departments.sql	ALTER TABLE departments FORCE ROW LEVEL SECURITY	ALTER TABLE departments NO FORCE ROW LEVEL SECURITY
+rls-read-departments	internal/postgres/migrations/0012_departments.sql	departments_in_scope ON departments USING (in_platform_scope() OR organization_id = active_organization())	departments_in_scope ON departments USING (true)
+rls-write-departments	internal/postgres/migrations/0012_departments.sql	departments_in_scope ON departments USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (in_platform_scope() OR organization_id = active_organization())	departments_in_scope ON departments USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (true)
+sql-only-organization-admins	internal/postgres/administration_store.go	AND organization_role = 'organization_admin')	)
+rls-enable-department_assignments	internal/postgres/migrations/0013_member_invitations.sql	ALTER TABLE department_assignments ENABLE ROW LEVEL SECURITY	ALTER TABLE department_assignments DISABLE ROW LEVEL SECURITY
+rls-force-department_assignments	internal/postgres/migrations/0013_member_invitations.sql	ALTER TABLE department_assignments FORCE ROW LEVEL SECURITY	ALTER TABLE department_assignments NO FORCE ROW LEVEL SECURITY
+rls-read-department_assignments	internal/postgres/migrations/0013_member_invitations.sql	ON department_assignments USING (EXISTS (SELECT 1 FROM departments d WHERE d.id = department_id))	ON department_assignments USING (true)
+rls-write-department_assignments	internal/postgres/migrations/0013_member_invitations.sql	WITH CHECK (EXISTS (SELECT 1 FROM departments d WHERE d.id = department_id));	WITH CHECK (true);
+sql-member-invitation-columns	internal/postgres/member_invitation_store.go	(id, department_id, organization_id, email,	(id, organization_id, department_id, email,
+sql-member-invitation-department	internal/postgres/member_invitation_store.go	FROM departments d WHERE d.id = $2	FROM departments d WHERE (d.id = $2 OR true)
+sql-member-invitation-revoke-pending	internal/postgres/member_invitation_store.go	WHERE id = $1 AND consumed_at IS NULL AND revoked_at IS NULL`	WHERE id = $1`
+sql-actor-own-role	internal/postgres/actor_store.go	WHERE m.status = 'active' AND m.user_id = $1`	WHERE m.status = 'active'`
+sql-actor-own-departments	internal/postgres/actor_store.go	WHERE m.user_id = $1 AND m.status = 'active'`	WHERE m.status = 'active'`
+sql-unassign-one-membership	internal/postgres/assignment_store.go	DELETE FROM department_assignments WHERE department_id = $1 AND membership_id = $2	DELETE FROM department_assignments WHERE department_id = $1
+sql-session-columns	internal/postgres/session_store.go	expires_at, active_organization_id, second_factor_at)	expires_at, second_factor_at, active_organization_id)
+sql-session-end-date-due	internal/postgres/session_store.go	AND ends_at <= $2 AND status <> 'ended'`	AND ends_at < $2 AND status <> 'ended'`
+sql-membership-status-from	internal/postgres/membership_lifecycle_store.go	WHERE id = $1 AND status = ANY($3::text[])`	WHERE id = $1 AND $3::text[] IS NOT NULL`
+sql-inactivate-one-department	internal/postgres/department_status_store.go	DELETE FROM department_assignments WHERE department_id = $1`	DELETE FROM department_assignments`
+sql-invite-active-department	internal/postgres/member_invitation_store.go	d.id = $2 AND d.status = 'active'`	d.id = $2`
+sql-assign-active-department	internal/postgres/assignment_store.go	JOIN departments d ON d.id = $3 AND d.status = 'active'	JOIN departments d ON d.id = $3
+sql-organization-status-from	internal/postgres/organization_status_store.go	WHERE id = $1 AND status = $2`	WHERE id = $1 AND $2::text IS NOT NULL`
+sql-recovery-single-use	internal/postgres/recovery_store.go	WHERE token_hash = $1 AND user_id = $3 AND consumed_at IS NULL AND expires_at > $2`	WHERE token_hash = $1 AND user_id = $3 AND expires_at > $2`
+sql-recovery-read-unused	internal/postgres/recovery_store.go	r.consumed_at IS NULL AND r.expires_at > $2	r.expires_at > $2
+sql-recovery-own-sessions	internal/postgres/recovery_store.go	DELETE FROM sessions WHERE user_id = $1`	DELETE FROM sessions`
+sql-recovery-expiry	internal/postgres/recovery_store.go	r.expires_at > $2 AND r.tries < $3	r.expires_at >= $2 AND r.tries < $3
+rls-enable-admin_recovery_holds	internal/postgres/migrations/0021_admin_recovery_hold.sql	ALTER TABLE admin_recovery_holds ENABLE ROW LEVEL SECURITY	ALTER TABLE admin_recovery_holds DISABLE ROW LEVEL SECURITY
+rls-force-admin_recovery_holds	internal/postgres/migrations/0021_admin_recovery_hold.sql	ALTER TABLE admin_recovery_holds FORCE ROW LEVEL SECURITY	ALTER TABLE admin_recovery_holds NO FORCE ROW LEVEL SECURITY
+rls-read-admin_recovery_holds	internal/postgres/migrations/0021_admin_recovery_hold.sql	ON admin_recovery_holds USING (EXISTS (SELECT 1 FROM memberships m WHERE m.id = membership_id))	ON admin_recovery_holds USING (true)
+rls-write-admin_recovery_holds	internal/postgres/migrations/0021_admin_recovery_hold.sql	WITH CHECK (EXISTS (SELECT 1 FROM memberships m WHERE m.id = membership_id));	WITH CHECK (true);
+sql-hold-organization	internal/postgres/admin_hold_store.go	JOIN organizations o ON o.id = m.organization_id	JOIN organizations o ON o.id <> m.organization_id
+sql-hold-peers-same-organization	internal/postgres/admin_hold_store.go	ON peer.organization_id = m.organization_id AND peer.id <> m.id	ON peer.id <> m.id
+sql-hold-cancel-audit-columns	internal/postgres/hold_cancel_store.go	(id, actor_user_id, action, organization_id, occurred_at)	(id, organization_id, action, actor_user_id, occurred_at)
+sql-hold-cancel-audit-organization	internal/postgres/hold_cancel_store.go	'admin_recovery_hold_cancelled', organization_id, $3	'admin_recovery_hold_cancelled', user_id, $3
+sql-hold-withholds-admin	internal/postgres/administration_store.go	h.cancelled_at IS NULL AND h.until > $2)`	h.cancelled_at IS NULL AND h.until < $2)`
+rls-enable-admin_appointments	internal/postgres/migrations/0022_admin_vacancy.sql	ALTER TABLE admin_appointments ENABLE ROW LEVEL SECURITY	ALTER TABLE admin_appointments DISABLE ROW LEVEL SECURITY
+rls-force-admin_appointments	internal/postgres/migrations/0022_admin_vacancy.sql	ALTER TABLE admin_appointments FORCE ROW LEVEL SECURITY	ALTER TABLE admin_appointments NO FORCE ROW LEVEL SECURITY
+rls-read-admin_appointments	internal/postgres/migrations/0022_admin_vacancy.sql	admin_appointments_in_scope ON admin_appointments USING (in_platform_scope() OR organization_id = active_organization())	admin_appointments_in_scope ON admin_appointments USING (true)
+rls-write-admin_appointments	internal/postgres/migrations/0022_admin_vacancy.sql	admin_appointments_in_scope ON admin_appointments USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (in_platform_scope() OR organization_id = active_organization())	admin_appointments_in_scope ON admin_appointments USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (true)
+sql-appointment-columns	internal/postgres/appointment_store.go	admin_appointments (token_hash, organization_id, email, requested_by, expires_at)	admin_appointments (token_hash, requested_by, email, organization_id, expires_at)
+sql-appointment-organization	internal/postgres/appointment_store.go	JOIN organizations o ON o.id = a.organization_id	JOIN organizations o ON o.id <> a.organization_id
+sql-appointment-returns-organization	internal/postgres/appointment_store.go	RETURNING organization_id::text, email, requested_by::text	RETURNING requested_by::text, email, requested_by::text
+sql-appointed-invitation-columns	internal/postgres/appointment_store.go	(id, organization_id, email, role, token_hash, user_id, invited_by, created_at, expires_at, appointment)	(organization_id, id, email, role, token_hash, user_id, invited_by, created_at, expires_at, appointment)
+sql-appointment-single-use	internal/postgres/appointment_store.go	WHERE token_hash = $1 AND confirmed_at IS NULL AND expires_at > $2	WHERE token_hash = $1 AND expires_at > $2
+sql-leave-only-own-role	internal/postgres/governance_store.go	WHERE user_id = $1 AND status = 'active' AND organization_role = 'organization_admin'`	WHERE status = 'active' AND organization_role = 'organization_admin'`
+sql-platform-recovery-authorized	internal/postgres/platform_recovery_store.go	WHERE user_id = $1 AND recovery_authorized_until > $2	WHERE user_id = $1 AND $2::timestamptz IS NOT NULL
+sql-blocked-cannot-log-in	internal/postgres/credential_store.go	WHERE u.email = $1 AND u.blocked_at IS NULL AND	WHERE u.email = $1 AND
+sql-block-ends-own-sessions	internal/postgres/user_block_store.go	SELECT id::text FROM users WHERE email = $1`	SELECT id::text FROM users WHERE email <> $1 LIMIT 1`

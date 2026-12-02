@@ -1,0 +1,100 @@
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/RenatoValentim/meet-flow/internal/directory"
+	"github.com/RenatoValentim/meet-flow/internal/httpapi"
+	"github.com/RenatoValentim/meet-flow/internal/identity"
+	"github.com/RenatoValentim/meet-flow/internal/organizations"
+	"github.com/RenatoValentim/meet-flow/internal/passwordhash"
+	"github.com/RenatoValentim/meet-flow/internal/postgres"
+	"github.com/RenatoValentim/meet-flow/internal/secretbox"
+)
+
+const maxConcurrentPasswordHashes = 2
+
+type systemClock struct{}
+
+func (systemClock) Now() time.Time {
+	return time.Now()
+}
+
+type handlerDependencies struct {
+	pool            *pgxpool.Pool
+	secondFactorKey []byte
+	clock           identity.Clock
+	logger          *slog.Logger
+	baseURL         string
+	mailer          mailer
+	trustedProxy    string
+}
+
+type mailer interface {
+	directory.Mailer
+	identity.LoginCodeSender
+	identity.RecoveryMailer
+	directory.GovernanceMailer
+}
+
+func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, error) {
+	box, err := secretbox.New(deps.secondFactorKey, rand.Reader)
+	if err != nil {
+		return nil, fmt.Errorf("create secret box: %w", err)
+	}
+	store := postgres.NewStore(deps.pool)
+	hasher := passwordhash.New(maxConcurrentPasswordHashes, rand.Reader)
+	service, err := newIdentity(ctx, deps, store, hasher, box)
+	if err != nil {
+		return nil, fmt.Errorf("create identity service: %w", err)
+	}
+	organizationService := organizations.NewService(organizations.Dependencies{
+		Clock: deps.clock, Randomness: rand.Reader, Admins: store, Store: store, Statuses: store,
+	})
+	invitations := newDirectory(deps, store, hasher, box)
+	return httpapi.NewHandler(service, organizationService, deps.logger,
+		httpapi.WithInvitations(invitations, invitations, invitations),
+		httpapi.WithMemberInvitations(invitations),
+		httpapi.WithDepartmentPeople(invitations),
+		httpapi.WithOrganizationRoles(invitations),
+		httpapi.WithMembershipLifecycle(invitations),
+		httpapi.WithAuthenticatorEnrolment(service),
+		httpapi.WithPasswordRecovery(service),
+		httpapi.WithLostFactorRecovery(service, invitations),
+		httpapi.WithGovernance(invitations),
+		httpapi.WithPlatformAdmins(service),
+		httpapi.WithUserBlocks(service),
+		httpapi.WithTrustedProxy(deps.trustedProxy),
+		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
+		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
+			Clock: deps.clock, Randomness: rand.Reader, Store: store, Statuses: store,
+		}))), nil
+}
+
+func newDirectory(deps handlerDependencies, store *postgres.Store, hasher *passwordhash.Hasher, box *secretbox.Box) *directory.Service {
+	return directory.NewService(directory.Dependencies{
+		Clock: deps.clock, Randomness: rand.Reader, BaseURL: deps.baseURL, Admins: store, Mailer: deps.mailer,
+		Issuer: store, Finder: store, Limiter: store, Codes: store, Accounts: store, Hasher: hasher,
+		Sealer: box, Opener: box, Stager: store, Acceptor: store, OrganizationAdmins: store, Members: store, Logins: store,
+		Actors: store, Assignments: store, Profiles: store, Roles: store, Lifecycle: store, Holds: store,
+		Governance: store, Notices: deps.mailer,
+	})
+}
+
+func newIdentity(
+	ctx context.Context, deps handlerDependencies, store *postgres.Store, hasher *passwordhash.Hasher, box *secretbox.Box,
+) (*identity.Service, error) {
+	return identity.NewService(ctx, identity.Dependencies{
+		Clock: deps.clock, Randomness: rand.Reader, Hasher: hasher, Secrets: box, Sealer: box,
+		Credentials: store, Attempts: store, Sessions: store, Access: store, Enrolments: store,
+		Mailer: deps.mailer, BaseURL: deps.baseURL, Recoveries: store, RecoveryMail: deps.mailer, Holds: store,
+		LostFactors: store, Platform: store, PlatformRecovery: store, Blocks: store, Limits: store,
+	})
+}

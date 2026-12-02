@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality-gates:
+  test-suite:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -21,5 +21,22 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version-file: go.mod
-          cache-dependency-path: go.mod
-      - run: scripts/gates run push
+          cache-dependency-path: go.sum
+      - run: scripts/gates run ci suite-tests coverage-tests
+
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [lint-tests, static-analysis, config-tests, fuzz-tests]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - run: scripts/gates run ci "$GATE"
+        env:
+          GATE: ${{ matrix.gate }}

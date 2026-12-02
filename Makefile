@@ -1,10 +1,28 @@
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GOVULNCHECK := go run golang.org/x/vuln/cmd/govulncheck@v1.10.0
 ACTIONLINT := go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+QUALITY_GATES := go run ./cmd/quality-gates
 COVERAGE_MIN := 90
+FUZZ_TIME := 10s
 PACKAGES := $(shell go list ./... 2>/dev/null)
+CHECK_PACKAGES ?= ./...
+SUITE_REPORT := .gates/suite.json
+SUITE_STATUS := .gates/suite.status
+MUTATION_RUNNER := .gates/quality-gates
+SLOW_TESTS := ^TestFunctionalSlow
 
-.PHONY: hooks config threat-model lint test regression static coverage
+ifdef GATES_RUN_SLOW_TESTS
+SKIP_SLOW :=
+else
+SKIP_SLOW := -skip '$(SLOW_TESTS)'
+endif
+
+define run_level
+	@go test -list '^Test$(1)' ./... | grep -q '^Test$(1)' || { echo "no $(1) tests found"; exit 1; }
+	go test -race -shuffle=on -count=1 $(SKIP_SLOW) -run '^Test$(1)' ./...
+endef
+
+.PHONY: hooks config lint test suite static coverage acceptance functional component integration fuzz mutation-full
 
 hooks:
 	git config core.hooksPath .githooks
@@ -13,30 +31,65 @@ config:
 	scripts/gates validate
 	$(ACTIONLINT)
 	$(GOLANGCI_LINT) config verify
-
-threat-model:
-	@grep -q '^- \*\*Status:\*\* Approved' docs/security/threat-model-increment-1.md
+	$(QUALITY_GATES) catalog-verify
 
 ifeq ($(strip $(PACKAGES)),)
-lint test regression static coverage:
+lint test suite static coverage acceptance functional component integration fuzz mutation-full:
 	@echo "$@: no Go packages to check"
 else
 lint:
-	@test -z "$$(gofmt -l .)" || { gofmt -l .; exit 1; }
+	@test -z "$$(gofmt -l $(subst /...,,$(CHECK_PACKAGES)))" || { gofmt -l $(subst /...,,$(CHECK_PACKAGES)); exit 1; }
 	@! grep -rnE --include='*.go' '//[[:space:]]*nolint' .
-	$(GOLANGCI_LINT) run
+	$(GOLANGCI_LINT) run $(CHECK_PACKAGES)
 
 test:
-	go test -short -race -shuffle=on ./...
+	@if [ -n "$(GATES_SUITE_RECORDED)" ]; then \
+		test "$$(cat $(SUITE_STATUS))" = 0; \
+	else \
+		go test -short -race -shuffle=on $(CHECK_PACKAGES); \
+	fi
 
-regression:
-	go test -race -shuffle=on -count=1 ./...
+suite:
+	@mkdir -p $(dir $(SUITE_REPORT))
+	@rm -f $(SUITE_STATUS) coverage.out
+	@status=0; go test -json -race -shuffle=on -count=1 -covermode=atomic -coverpkg=./... -coverprofile=coverage.out $(SKIP_SLOW) ./... >$(SUITE_REPORT) || status=$$?; \
+		echo $$status >$(SUITE_STATUS); \
+		if [ $$status -ne 0 ]; then $(QUALITY_GATES) suite-failures $(SUITE_REPORT); fi
+
+acceptance:
+	$(call run_level,Acceptance)
+
+functional:
+	$(call run_level,Functional)
+
+component:
+	$(call run_level,Component)
+
+integration:
+	$(call run_level,Integration)
+
+fuzz:
+	@found=0; for package in $(PACKAGES); do \
+		for target in $$(go test -list '^Fuzz' $$package | grep '^Fuzz'); do \
+			found=1; \
+			echo "fuzz $$package $$target"; \
+			go test -run '^$$' -fuzz "^$$target$$" -fuzztime $(FUZZ_TIME) $$package || exit 1; \
+		done; \
+	done; \
+	test $$found -eq 1 || { echo "no fuzz targets found"; exit 1; }
 
 static:
 	go vet ./...
 	$(GOVULNCHECK) ./...
 
 coverage:
-	go test -race -covermode=atomic -coverpkg=./... -coverprofile=coverage.out ./...
+	@if [ -z "$(GATES_SUITE_RECORDED)" ]; then \
+		go test -race -covermode=atomic -coverpkg=./... -coverprofile=coverage.out $(SKIP_SLOW) ./...; \
+	fi
 	@go tool cover -func=coverage.out | LC_ALL=C awk -v min=$(COVERAGE_MIN) '/^total:/ { value = $$NF + 0; printf "coverage: %.1f%% (minimum %s%%)\n", value, min; exit (value < min) }'
+
+mutation-full:
+	@mkdir -p $(dir $(MUTATION_RUNNER))
+	go build -o $(MUTATION_RUNNER) ./cmd/quality-gates
+	$(MUTATION_RUNNER) mutate full
 endif

@@ -8,6 +8,13 @@ This project follows Extreme Programming (XP) with strict TDD and YAGNI.
 - Take the smallest step that makes the current test pass; refactor only on green.
 - Design emerges from tests and refactoring, not from upfront diagrams.
 
+## Bugs
+
+- For each bug found, write one regression test that fails because of that bug, then make it pass.
+- While fixing, run only that test: `go test -run '^TestName$' ./path/to/package`. Then move on.
+- Name the test by the behavior, with the prefix of the level where the bug is cheapest to reproduce.
+- There is no regression gate. The test joins the suite the push hook and CI already run.
+
 ## YAGNI
 
 - Build only what the current requirement needs. No speculative abstractions, layers,
@@ -30,4 +37,6 @@ This project follows Extreme Programming (XP) with strict TDD and YAGNI.
 
 - Brainstorm the next slice with the user, agree on the smallest valuable behavior, then
   drive it test-first.
+- Each ticket gets a short-lived branch from `main` and its own small pull request into `main`. No
+  long-lived integration branch.
 - Prefer vertical slices that deliver observable behavior over building horizontal layers.

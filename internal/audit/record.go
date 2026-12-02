@@ -1,0 +1,110 @@
+// Package audit defines Audit Records: who performed an administrative action, on what, and when.
+package audit
+
+import (
+	"time"
+
+	"github.com/RenatoValentim/meet-flow/internal/identity"
+)
+
+// Action names an administrative action that leaves an Audit Record.
+type Action string
+
+// ActionOrganizationCreated is a Platform Admin creating an Organization.
+const ActionOrganizationCreated Action = "organization_created"
+
+// ActionOrganizationAdminInvited is a Platform Admin inviting an Organization Admin.
+const ActionOrganizationAdminInvited Action = "organization_admin_invited"
+
+// ActionInvitationAccepted is an invited person accepting an Invitation.
+const ActionInvitationAccepted Action = "invitation_accepted"
+
+// Record is an immutable entry made of structured fields only, never of free text.
+type Record struct {
+	ID             string
+	Actor          identity.UserID
+	Action         Action
+	OrganizationID string
+	OccurredAt     time.Time
+}
+
+// ActionOrganizationSettingsChanged is an Organization Admin changing the Organization's settings.
+const ActionOrganizationSettingsChanged Action = "organization_settings_changed"
+
+// ActionDepartmentCreated is an Organization Admin creating a Department.
+const ActionDepartmentCreated Action = "department_created"
+
+// ActionDepartmentChanged is an Organization Admin changing a Department.
+const ActionDepartmentChanged Action = "department_changed"
+
+// ActionMemberInvited is an Organization Admin inviting a person to a Department.
+const ActionMemberInvited Action = "member_invited"
+
+// ActionInvitationRevoked is an Organization Admin revoking a pending Invitation.
+const ActionInvitationRevoked Action = "invitation_revoked"
+
+// ActionDepartmentAssignmentChanged is a Membership placed in a Department or given another role there.
+const ActionDepartmentAssignmentChanged Action = "department_assignment_changed"
+
+// ActionDepartmentAssignmentRemoved is a Membership removed from a Department.
+const ActionDepartmentAssignmentRemoved Action = "department_assignment_removed"
+
+// ActionOrganizationRoleChanged is an Organization Admin granting or removing an Organization role.
+const ActionOrganizationRoleChanged Action = "organization_role_changed"
+
+// ActionMembershipSuspended is an Organization Admin suspending a Membership.
+const ActionMembershipSuspended Action = "membership_suspended"
+
+// ActionMembershipReactivated is an Organization Admin reactivating a Suspended Membership.
+const ActionMembershipReactivated Action = "membership_reactivated"
+
+// ActionMembershipEnded is an Organization Admin ending a Membership.
+const ActionMembershipEnded Action = "membership_ended"
+
+// ActionMembershipEndDateSet is an Organization Admin setting or clearing a Membership's end date.
+const ActionMembershipEndDateSet Action = "membership_end_date_set"
+
+// ActionDepartmentInactivated is an Organization Admin inactivating a Department.
+const ActionDepartmentInactivated Action = "department_inactivated"
+
+// ActionDepartmentReactivated is an Organization Admin reactivating a Department.
+const ActionDepartmentReactivated Action = "department_reactivated"
+
+// ActionOrganizationSuspended is a Platform Admin suspending an Organization.
+const ActionOrganizationSuspended Action = "organization_suspended"
+
+// ActionOrganizationReactivated is a Platform Admin reactivating a Suspended Organization.
+const ActionOrganizationReactivated Action = "organization_reactivated"
+
+// ActionAdminRecoveryHoldStarted is an Organization Admin's powers being withheld after they replaced a
+// lost second factor.
+const ActionAdminRecoveryHoldStarted Action = "admin_recovery_hold_started"
+
+// ActionAdminRecoveryHoldCancelled is an Admin Recovery Hold cancelled through its link, which
+// suspends the held Membership. Its actor is the held User.
+const ActionAdminRecoveryHoldCancelled Action = "admin_recovery_hold_cancelled"
+
+// ActionOrganizationAdminLeft is an Organization Admin giving up the role.
+const ActionOrganizationAdminLeft Action = "organization_admin_left"
+
+// ActionAdminAppointmentRequested is a Platform Admin recording an Organization Contact's request for
+// a new Organization Admin.
+const ActionAdminAppointmentRequested Action = "admin_appointment_requested"
+
+// ActionOrganizationContactChangeRequested is a Platform Admin scheduling a new Organization Contact.
+const ActionOrganizationContactChangeRequested Action = "organization_contact_change_requested"
+
+// ActionPlatformAdminInvited is a Platform Admin inviting another Platform Admin.
+const ActionPlatformAdminInvited Action = "platform_admin_invited"
+
+// ActionPlatformAdminCreated is an invited person becoming a Platform Admin.
+const ActionPlatformAdminCreated Action = "platform_admin_created"
+
+// ActionPlatformRecoveryAuthorized is a Platform Admin authorizing another one's lost-factor recovery.
+const ActionPlatformRecoveryAuthorized Action = "platform_recovery_authorized"
+
+// ActionUserBlocked is a Platform Admin blocking a User across the platform.
+const ActionUserBlocked Action = "user_blocked"
+
+// ActionUserUnblocked is a Platform Admin lifting a User's block.
+const ActionUserUnblocked Action = "user_unblocked"
