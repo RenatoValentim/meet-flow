@@ -25,7 +25,11 @@ const (
 func (s *Store) StoreEmailCode(
 	ctx context.Context, id directory.InvitationID, hash directory.CodeHash, expiresAt time.Time,
 ) error {
-	if _, err := s.pool.Exec(ctx, storeEmailCode, string(id), hash[:], expiresAt); err != nil {
+	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, storeEmailCode, string(id), hash[:], expiresAt)
+		return err
+	})
+	if err != nil {
 		return fmt.Errorf("store email code: %w", err)
 	}
 	return nil
@@ -37,7 +41,9 @@ func (s *Store) ClaimEmailCodeTry(
 	ctx context.Context, id directory.InvitationID, now time.Time, maxTries int,
 ) (directory.CodeHash, error) {
 	var raw []byte
-	err := s.pool.QueryRow(ctx, claimCodeTry, string(id), now, maxTries).Scan(&raw)
+	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, claimCodeTry, string(id), now, maxTries).Scan(&raw)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return directory.CodeHash{}, identity.ErrNotFound
 	}
@@ -54,9 +60,14 @@ func (s *Store) ClaimEmailCodeTry(
 func (s *Store) ConfirmEmailCode(
 	ctx context.Context, id directory.InvitationID, hash directory.CodeHash, proof identity.TokenHash,
 ) (bool, error) {
-	tag, err := s.pool.Exec(ctx, confirmEmailCode, string(id), hash[:], proof[:])
+	var confirmed bool
+	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, confirmEmailCode, string(id), hash[:], proof[:])
+		confirmed = tag.RowsAffected() == 1
+		return err
+	})
 	if err != nil {
 		return false, fmt.Errorf("confirm email code: %w", err)
 	}
-	return tag.RowsAffected() == 1, nil
+	return confirmed, nil
 }

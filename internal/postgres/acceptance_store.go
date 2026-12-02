@@ -34,7 +34,7 @@ const (
 // Organization, and stores the Audit Record in one transaction. It returns identity.ErrNotFound when
 // the Invitation is not usable, directory.ErrOrganizationNotPending, or directory.ErrAccountExists.
 func (s *Store) AcceptInvitation(ctx context.Context, acceptance directory.Acceptance) error {
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
 		if err := consume(ctx, tx, acceptance); err != nil {
 			return err
 		}

@@ -38,7 +38,7 @@ const (
 func (s *Store) CreateFirstAdminInvitation(
 	ctx context.Context, invitation directory.NewInvitation, record audit.Record,
 ) error {
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
 		if err := requirePendingOrganization(ctx, tx, invitation.OrganizationID); err != nil {
 			return err
 		}
@@ -82,7 +82,11 @@ func requirePendingOrganization(ctx context.Context, tx pgx.Tx, id organizations
 
 // RevokeInvitation ends an Invitation that was never accepted.
 func (s *Store) RevokeInvitation(ctx context.Context, id directory.InvitationID) error {
-	if _, err := s.pool.Exec(ctx, revokeInvitation, string(id)); err != nil {
+	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, revokeInvitation, string(id))
+		return err
+	})
+	if err != nil {
 		return fmt.Errorf("revoke invitation: %w", err)
 	}
 	return nil
@@ -95,10 +99,12 @@ func (s *Store) FindInvitation(ctx context.Context, hash identity.TokenHash) (di
 	var proof, sealed []byte
 	var name, title string
 	var passwordHash *string
-	err := s.pool.QueryRow(ctx, selectInvitation, hash[:]).Scan(
-		(*string)(&found.ID), (*string)(&found.OrganizationID), &found.OrganizationName, (*string)(&found.Email),
-		(*string)(&found.Role), (*string)(&found.UserID), (*string)(&found.InvitedByEmail), &expiresAt, &found.Usable, &proof,
-		&name, &title, &passwordHash, &sealed)
+	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, selectInvitation, hash[:]).Scan(
+			(*string)(&found.ID), (*string)(&found.OrganizationID), &found.OrganizationName, (*string)(&found.Email),
+			(*string)(&found.Role), (*string)(&found.UserID), (*string)(&found.InvitedByEmail), &expiresAt, &found.Usable,
+			&proof, &name, &title, &passwordHash, &sealed)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return directory.StoredInvitation{}, identity.ErrNotFound
 	}

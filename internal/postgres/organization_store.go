@@ -23,7 +23,7 @@ const (
 func (s *Store) CreateOrganization(
 	ctx context.Context, organization organizations.Organization, record audit.Record,
 ) error {
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, insertOrganization, string(organization.ID), organization.Name,
 			organization.TimeZone, string(organization.ContactEmail), string(organization.Status),
 			organization.CreatedAt)
@@ -42,15 +42,19 @@ func (s *Store) CreateOrganization(
 
 // PlatformAuditRecords returns the Audit Records whose actor is actor, oldest first.
 func (s *Store) PlatformAuditRecords(ctx context.Context, actor identity.UserID) ([]audit.Record, error) {
-	rows, err := s.pool.Query(ctx, selectActorAuditRecords, string(actor))
-	if err != nil {
-		return nil, fmt.Errorf("select audit records: %w", err)
-	}
-	records, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (audit.Record, error) {
-		var record audit.Record
-		err := row.Scan(&record.ID, (*string)(&record.Actor), (*string)(&record.Action),
-			&record.OrganizationID, &record.OccurredAt)
-		return record, err
+	var records []audit.Record
+	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, selectActorAuditRecords, string(actor))
+		if err != nil {
+			return err
+		}
+		records, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (audit.Record, error) {
+			var record audit.Record
+			err := row.Scan(&record.ID, (*string)(&record.Actor), (*string)(&record.Action),
+				&record.OrganizationID, &record.OccurredAt)
+			return record, err
+		})
+		return err
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read audit records: %w", err)

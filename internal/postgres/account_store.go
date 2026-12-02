@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/identity"
@@ -39,8 +40,11 @@ func (s *Store) IsPlatformAdminEmail(ctx context.Context, email identity.Email) 
 func (s *Store) StageCredentials(
 	ctx context.Context, id directory.InvitationID, credentials directory.StagedCredentials,
 ) error {
-	_, err := s.pool.Exec(ctx, stageCredentials, string(id), credentials.Name, credentials.JobTitle,
-		credentials.PasswordHash, credentials.SealedSecret)
+	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, stageCredentials, string(id), credentials.Name, credentials.JobTitle,
+			credentials.PasswordHash, credentials.SealedSecret)
+		return err
+	})
 	if err != nil {
 		return fmt.Errorf("stage credentials: %w", err)
 	}
