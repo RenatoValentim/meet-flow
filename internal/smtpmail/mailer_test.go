@@ -119,3 +119,35 @@ func TestComponentLoginCodeEmailCarriesTheCodeAndItsLifetime(t *testing.T) {
 		}
 	}
 }
+
+func TestComponentAccountEmailsCarryTheirMessage(t *testing.T) {
+	cases := map[string]func(m *smtpmail.Mailer) error{
+		"assignment notice": func(m *smtpmail.Mailer) error {
+			return m.SendAssignmentNotice(context.Background(), directory.AssignmentNoticeMessage{To: "a@example.com", Department: "Saúde"})
+		},
+		"recovery link": func(m *smtpmail.Mailer) error {
+			return m.SendRecoveryLink(context.Background(), identity.RecoveryMessage{
+				To: "a@example.com", Link: "https://meet.example/password-recovery/abc", ValidFor: 30 * time.Minute,
+			})
+		},
+		"password changed": func(m *smtpmail.Mailer) error {
+			return m.SendPasswordChanged(context.Background(), identity.PasswordChangedMessage{To: "a@example.com"})
+		},
+	}
+	wants := map[string][]string{
+		"assignment notice": {"Saúde", "Organization Admin"},
+		"recovery link":     {"https://meet.example/password-recovery/abc", "30 minutes"},
+		"password changed":  {"password was changed", "every open session"},
+	}
+	for name, send := range cases {
+		sender := &recordingSender{}
+		if err := send(newMailer(sender, "")); err != nil || len(sender.mails) != 1 {
+			t.Fatalf("%s: error %v", name, err)
+		}
+		for _, want := range append(wants[name], "To: a@example.com\r\n") {
+			if !strings.Contains(sender.mails[0].message, want) {
+				t.Errorf("%s lacks %q", name, want)
+			}
+		}
+	}
+}

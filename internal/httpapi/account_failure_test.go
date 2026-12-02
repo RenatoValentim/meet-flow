@@ -1,0 +1,124 @@
+package httpapi_test
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/RenatoValentim/meet-flow/internal/directory"
+	"github.com/RenatoValentim/meet-flow/internal/httpapi"
+	"github.com/RenatoValentim/meet-flow/internal/identity"
+	"github.com/RenatoValentim/meet-flow/internal/organizations"
+)
+
+type failingAccounts struct{ err error }
+
+func (f failingAccounts) RequestRecovery(context.Context, string) error { return f.err }
+
+func (f failingAccounts) ViewRecovery(context.Context, string) (identity.Recovery, identity.SecondFactor, error) {
+	return identity.Recovery{}, "", f.err
+}
+
+func (f failingAccounts) CompleteRecovery(context.Context, string, string, string) error {
+	return f.err
+}
+
+func (f failingAccounts) StartAuthenticatorEnrolment(context.Context, identity.CurrentSession) (string, error) {
+	return "", f.err
+}
+
+func (f failingAccounts) ConfirmAuthenticatorEnrolment(context.Context, identity.CurrentSession, string) error {
+	return f.err
+}
+
+func (f failingAccounts) ChangeMembershipStatus(
+	context.Context, organizations.Member, organizations.ID, string, string,
+) (directory.MembershipStatus, error) {
+	return "", f.err
+}
+
+func (f failingAccounts) SetMembershipEndDate(context.Context, organizations.Member, organizations.ID, string, *time.Time) error {
+	return f.err
+}
+
+func accountHandler(err error) http.Handler {
+	fake := failingAccounts{err: err}
+	return httpapi.NewHandler(sessionAuthenticator{}, failingOrganizations{}, slog.New(slog.DiscardHandler),
+		httpapi.WithPasswordRecovery(fake), httpapi.WithAuthenticatorEnrolment(fake), httpapi.WithMembershipLifecycle(fake))
+}
+
+func TestFunctionalAccountFailuresExplainTheNextStep(t *testing.T) {
+	cases := map[error]struct {
+		status int
+		code   string
+	}{
+		identity.ErrRecoveryUnavailable:              {http.StatusGone, "recovery_unavailable"},
+		identity.ErrRecentSecondFactorRequired:       {http.StatusForbidden, "recent_second_factor_required"},
+		identity.ErrNoPendingAuthenticator:           {http.StatusConflict, "no_pending_authenticator"},
+		organizations.ErrAuthenticatorRequired:       {http.StatusForbidden, "authenticator_required"},
+		directory.ErrInvalidOrganizationRole:         {http.StatusBadRequest, "invalid_organization_role"},
+		directory.ErrAuditorHoldsNoDepartment:        {http.StatusConflict, "auditor_holds_no_department"},
+		directory.ErrInvalidMembershipStatus:         {http.StatusBadRequest, "invalid_membership_status"},
+		directory.ErrMembershipEnded:                 {http.StatusConflict, "membership_ended"},
+		directory.ErrInvalidEndDate:                  {http.StatusBadRequest, "invalid_end_date"},
+		directory.ErrMembershipStatusUnchanged:       {http.StatusConflict, "membership_status_unchanged"},
+		organizations.ErrInvalidDepartmentStatus:     {http.StatusBadRequest, "invalid_department_status"},
+		organizations.ErrDepartmentStatusUnchanged:   {http.StatusConflict, "department_status_unchanged"},
+		organizations.ErrInvalidOrganizationStatus:   {http.StatusBadRequest, "invalid_organization_status"},
+		organizations.ErrOrganizationStatusUnchanged: {http.StatusConflict, "organization_status_unchanged"},
+	}
+	requests := []struct{ method, path, body string }{
+		{http.MethodPost, "/password-recovery", `{"email":"a@example.com"}`},
+		{http.MethodGet, "/password-recovery/token", ""},
+		{http.MethodPost, "/password-recovery/token", `{"password":"p","code":"1"}`},
+		{http.MethodPost, "/session/authenticator", ""},
+		{http.MethodPost, "/session/authenticator/confirmation", `{"code":"1"}`},
+		{http.MethodPut, "/organizations/o/memberships/m/status", `{"status":"ended"}`},
+		{http.MethodPut, "/organizations/o/memberships/m/end-date", `{"ends_at":null}`},
+	}
+	for err, want := range cases {
+		handler := accountHandler(err)
+		for _, request := range requests {
+			res := do(handler, request.method, request.path, request.body, "session-token")
+			if res.Code != want.status || jsonErrorCode(t, res) != want.code {
+				t.Errorf("%s %s with %v: %d %s", request.method, request.path, err, res.Code, res.Body.String())
+			}
+		}
+	}
+}
+
+func TestFunctionalAccountRoutesAnswerOnSuccess(t *testing.T) {
+	handler := accountHandler(nil)
+	cases := []struct {
+		method, path, body string
+		status             int
+	}{
+		{http.MethodPost, "/password-recovery", `{"email":"a@example.com"}`, http.StatusAccepted},
+		{http.MethodGet, "/password-recovery/token", "", http.StatusOK},
+		{http.MethodPost, "/password-recovery/token", `{"password":"p","code":"1"}`, http.StatusNoContent},
+		{http.MethodPost, "/session/authenticator/confirmation", `{"code":"1"}`, http.StatusNoContent},
+		{http.MethodPut, "/organizations/o/memberships/m/end-date", `{"ends_at":"2027-01-01T00:00:00Z"}`, http.StatusOK},
+	}
+	for _, c := range cases {
+		if res := do(handler, c.method, c.path, c.body, "session-token"); res.Code != c.status {
+			t.Errorf("%s %s: %d %s", c.method, c.path, res.Code, res.Body.String())
+		}
+	}
+}
+
+func jsonErrorCode(t *testing.T, recorder *httptest.ResponseRecorder) string {
+	t.Helper()
+	var body struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode %q: %v", recorder.Body.String(), err)
+	}
+	return body.Error.Code
+}

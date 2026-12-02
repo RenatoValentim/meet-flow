@@ -60,6 +60,9 @@ func TestAcceptanceAnInactiveDepartmentLosesItsPeopleAndIsNotOfferedForWork(t *t
 	if res := m.h.request(http.MethodGet, "/invitations/"+token, "", ""); res.status < http.StatusBadRequest || pending.status != http.StatusCreated {
 		t.Fatalf("a pending Invitation to the Department survived: %d", res.status)
 	}
+	if res := m.setDepartmentStatus(s.admin, s.health, "inactive"); res.status != http.StatusConflict {
+		t.Fatalf("inactivate twice: %d %s", res.status, res.body)
+	}
 	if m.adminAuditCount(t, "department_inactivated") != 1 {
 		t.Fatal("inactivation left no Audit Record")
 	}
