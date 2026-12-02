@@ -57,11 +57,29 @@ func (f failingAccounts) ViewHold(context.Context, string) (time.Time, error) {
 
 func (f failingAccounts) CancelHold(context.Context, string) error { return f.err }
 
+func (f failingAccounts) LeaveAdmin(context.Context, organizations.Member, organizations.ID, string) error {
+	return f.err
+}
+
+func (f failingAccounts) RequestAppointment(context.Context, identity.UserID, organizations.ID, string) error {
+	return f.err
+}
+
+func (f failingAccounts) ViewAppointment(context.Context, string) (directory.AppointmentView, error) {
+	return directory.AppointmentView{}, f.err
+}
+
+func (f failingAccounts) ConfirmAppointment(context.Context, string) error { return f.err }
+
+func (f failingAccounts) ChangeContact(context.Context, identity.UserID, organizations.ID, string) error {
+	return f.err
+}
+
 func accountHandler(err error) http.Handler {
 	fake := failingAccounts{err: err}
 	return httpapi.NewHandler(sessionAuthenticator{}, failingOrganizations{}, slog.New(slog.DiscardHandler),
 		httpapi.WithPasswordRecovery(fake), httpapi.WithAuthenticatorEnrolment(fake), httpapi.WithMembershipLifecycle(fake),
-		httpapi.WithLostFactorRecovery(fake, fake))
+		httpapi.WithLostFactorRecovery(fake, fake), httpapi.WithGovernance(fake))
 }
 
 func TestFunctionalAccountFailuresExplainTheNextStep(t *testing.T) {
@@ -83,6 +101,11 @@ func TestFunctionalAccountFailuresExplainTheNextStep(t *testing.T) {
 		organizations.ErrDepartmentStatusUnchanged:   {http.StatusConflict, "department_status_unchanged"},
 		organizations.ErrInvalidOrganizationStatus:   {http.StatusBadRequest, "invalid_organization_status"},
 		organizations.ErrOrganizationStatusUnchanged: {http.StatusConflict, "organization_status_unchanged"},
+		organizations.ErrAdminRecoveryHold:           {http.StatusForbidden, "admin_recovery_hold"},
+		identity.ErrAdminNeedsAuthenticator:          {http.StatusConflict, "admin_needs_authenticator"},
+		directory.ErrHoldUnavailable:                 {http.StatusGone, "admin_recovery_hold_unavailable"},
+		directory.ErrAppointmentUnavailable:          {http.StatusGone, "admin_appointment_unavailable"},
+		directory.ErrOrganizationNotActive:           {http.StatusConflict, "organization_not_active"},
 	}
 	requests := []struct{ method, path, body string }{
 		{http.MethodPost, "/password-recovery", `{"email":"a@example.com"}`},
@@ -96,6 +119,11 @@ func TestFunctionalAccountFailuresExplainTheNextStep(t *testing.T) {
 		{http.MethodPost, "/password-recovery/token/new-second-factor/confirmation", `{"code":"1"}`},
 		{http.MethodGet, "/admin-recovery-holds/token", ""},
 		{http.MethodPost, "/admin-recovery-holds/token/cancellation", ""},
+		{http.MethodPost, "/organizations/o/admin-departure", `{}`},
+		{http.MethodPost, "/organizations/o/admin-appointments", `{"email":"a@example.com"}`},
+		{http.MethodGet, "/admin-appointments/token", ""},
+		{http.MethodPost, "/admin-appointments/token/confirmation", ""},
+		{http.MethodPut, "/organizations/o/contact", `{"email":"a@example.com"}`},
 	}
 	for err, want := range cases {
 		handler := accountHandler(err)
@@ -119,6 +147,15 @@ func TestFunctionalAccountRoutesAnswerOnSuccess(t *testing.T) {
 		{http.MethodPost, "/password-recovery/token", `{"password":"p","code":"1"}`, http.StatusNoContent},
 		{http.MethodPost, "/session/authenticator/confirmation", `{"code":"1"}`, http.StatusNoContent},
 		{http.MethodPut, "/organizations/o/memberships/m/end-date", `{"ends_at":"2027-01-01T00:00:00Z"}`, http.StatusOK},
+		{http.MethodPost, "/password-recovery/token/new-second-factor", `{"password":"p","second_factor":"x"}`, http.StatusOK},
+		{http.MethodPost, "/password-recovery/token/new-second-factor/confirmation", `{"code":"1"}`, http.StatusNoContent},
+		{http.MethodGet, "/admin-recovery-holds/token", "", http.StatusOK},
+		{http.MethodPost, "/admin-recovery-holds/token/cancellation", "", http.StatusNoContent},
+		{http.MethodPost, "/organizations/o/admin-departure", `{}`, http.StatusNoContent},
+		{http.MethodPost, "/organizations/o/admin-appointments", `{"email":"a@example.com"}`, http.StatusAccepted},
+		{http.MethodGet, "/admin-appointments/token", "", http.StatusOK},
+		{http.MethodPost, "/admin-appointments/token/confirmation", "", http.StatusNoContent},
+		{http.MethodPut, "/organizations/o/contact", `{"email":"a@example.com"}`, http.StatusAccepted},
 	}
 	for _, c := range cases {
 		if res := do(handler, c.method, c.path, c.body, "session-token"); res.Code != c.status {
