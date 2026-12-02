@@ -11,12 +11,14 @@ deploy, release, and post-release. `scripts/gates` runs what it marks as active.
   (`TestFunctionalSlow*`) and fuzz tests stay out of local hooks.
 - CI runs every active gate in parallel jobs and is the final authority. `scripts/gates validate`
   fails when an active gate is missing from `.github/workflows/ci.yml`.
-- Mutation testing is not in the catalog. It covers every product package, in parallel shards, on
-  every push to main and before a deploy (call `.github/workflows/mutation-full.yml` from the deploy
-  workflow with `issues: write`). Never make
-  it a required check: it must not hold up integration. A failure opens a
-  `priority-full-mutation-failure` issue and blocks deploys until a later push to main passes.
-- A surviving mutant fails the full run and opens that incident. Add a test that detects it. Only a
+- Mutation testing is not in the catalog. On every push to main it mutates, in parallel shards, only
+  the product packages changed since the last commit that passed it, so a failed or cancelled run is
+  covered by the next one. With no passing commit yet it mutates every product package. A deploy
+  calls `.github/workflows/mutation-full.yml` with `deploy: true` and `issues: read` only to check
+  that no incident is open; it runs no mutants. Never make it a required check: it must not hold up
+  integration. A failure opens a `priority-full-mutation-failure` issue and blocks deploys until a
+  later push to main passes.
+- A surviving mutant fails the run and opens that incident. Add a test that detects it. Only a
   mutant no test can ever detect goes in `.github/accepted-mutants.tsv`, with the reason. Each entry
   must match exactly one source line; the `config` gate fails otherwise.
 - Mutation testing never runs on pull requests, local hooks, or a schedule.
