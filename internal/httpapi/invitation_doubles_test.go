@@ -70,9 +70,20 @@ func (s *stubInvitations) Accept(_ context.Context, client, token, proof, code s
 	return s.err
 }
 
+func (s *stubInvitations) InvitedEmailHasLogin(context.Context, string, string) (bool, error) {
+	return false, nil
+}
+
+func (s *stubInvitations) AcceptWithLogin(
+	_ context.Context, client, token, proof string, input directory.LoginAcceptanceInput,
+) error {
+	s.calls = append(s.calls, invitationCall{client: client, token: token, proof: proof, text: input.Code})
+	return s.err
+}
+
 func invitationHandler(stub *stubInvitations) http.Handler {
 	return httpapi.NewHandler(sessionAuthenticator{}, failingOrganizations{}, slog.New(slog.DiscardHandler),
-		httpapi.WithInvitations(stub, stub))
+		httpapi.WithInvitations(stub, stub, stub))
 }
 
 func do(handler http.Handler, method, path, body, bearer string) *httptest.ResponseRecorder {
@@ -87,9 +98,13 @@ func do(handler http.Handler, method, path, body, bearer string) *httptest.Respo
 
 func jsonField(t *testing.T, recorder *httptest.ResponseRecorder, name string) string {
 	t.Helper()
-	var fields map[string]string
+	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(recorder.Body.Bytes(), &fields); err != nil {
 		t.Fatalf("decode %q: %v", recorder.Body.String(), err)
 	}
-	return fields[name]
+	var text string
+	if err := json.Unmarshal(fields[name], &text); err != nil {
+		return string(fields[name])
+	}
+	return text
 }

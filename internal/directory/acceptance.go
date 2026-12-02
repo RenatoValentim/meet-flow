@@ -12,8 +12,10 @@ import (
 // MembershipID identifies a Membership.
 type MembershipID string
 
-// NewUser is the login created when an Invitation is accepted.
+// NewUser is the login created when an Invitation is accepted. When Existing is set, the login
+// already exists and only its LastSecondFactorStep, if any, is recorded.
 type NewUser struct {
+	Existing             bool
 	ID                   identity.UserID
 	Email                identity.Email
 	PasswordHash         string
@@ -46,6 +48,7 @@ type InvitationAcceptor interface {
 	// the Audit Record. Without an Assignment it activates the Organization; with one it creates the
 	// Department Assignment. It returns identity.ErrNotFound when the
 	// Invitation is no longer usable, ErrAccountExists, ErrPlatformAdminCannotHoldMembership, or
-	// ErrOrganizationNotPending.
+	// ErrOrganizationNotPending, ErrAlreadyMember, or ErrAuthenticatorCodeInvalid when an existing
+	// login's step was already used.
 	AcceptInvitation(ctx context.Context, acceptance Acceptance) error
 }

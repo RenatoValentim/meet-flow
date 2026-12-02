@@ -30,6 +30,7 @@ const (
 	insertAssignment = `INSERT INTO department_assignments (id, membership_id, department_id, role, created_at)
 		VALUES ($1, $2, $3, $4, $5)`
 	membershipActive = "active"
+	openMembership   = "memberships_one_open_per_user_organization"
 )
 
 // AcceptInvitation consumes the Invitation, creates the User and Membership, activates the
@@ -51,9 +52,16 @@ func (s *Store) AcceptInvitation(ctx context.Context, acceptance directory.Accep
 			record.OrganizationID, record.OccurredAt)
 		return err
 	})
+	return acceptanceFailure(err)
+}
+
+func acceptanceFailure(err error) error {
 	var failure *pgconn.PgError
 	if errors.As(err, &failure) && failure.Code == uniqueViolation && failure.TableName == usersTable {
 		return directory.ErrAccountExists
+	}
+	if errors.As(err, &failure) && failure.Code == uniqueViolation && failure.ConstraintName == openMembership {
+		return directory.ErrAlreadyMember
 	}
 	if err != nil {
 		return fmt.Errorf("accept invitation: %w", err)
@@ -68,6 +76,25 @@ func consume(ctx context.Context, tx pgx.Tx, acceptance directory.Acceptance) er
 	}
 	if tag.RowsAffected() != 1 {
 		return identity.ErrNotFound
+	}
+	return nil
+}
+
+func insertOrProveUser(ctx context.Context, tx pgx.Tx, user directory.NewUser) error {
+	if !user.Existing {
+		_, err := tx.Exec(ctx, insertAcceptedUser, string(user.ID), string(user.Email), user.PasswordHash,
+			user.SealedSecret, user.LastSecondFactorStep)
+		return err
+	}
+	if user.LastSecondFactorStep == 0 {
+		return nil
+	}
+	tag, err := tx.Exec(ctx, acceptStep, string(user.ID), user.LastSecondFactorStep)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return directory.ErrAuthenticatorCodeInvalid
 	}
 	return nil
 }
@@ -96,12 +123,10 @@ func activate(ctx context.Context, tx pgx.Tx, id organizations.ID) error {
 
 func insertAccepted(ctx context.Context, tx pgx.Tx, acceptance directory.Acceptance) error {
 	user, membership := acceptance.User, acceptance.Membership
-	_, err := tx.Exec(ctx, insertAcceptedUser, string(user.ID), string(user.Email), user.PasswordHash,
-		user.SealedSecret, user.LastSecondFactorStep)
-	if err != nil {
+	if err := insertOrProveUser(ctx, tx, user); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, insertMembership, string(membership.ID), string(user.ID), string(acceptance.OrganizationID),
+	_, err := tx.Exec(ctx, insertMembership, string(membership.ID), string(user.ID), string(acceptance.OrganizationID),
 		membership.Name, membership.JobTitle, string(membership.Role), membershipActive, acceptance.AcceptedAt)
 	return err
 }

@@ -79,5 +79,6 @@ func (s *Service) countFailure(ctx context.Context, client string, cause error) 
 
 func isClientFailure(err error) bool {
 	return errors.Is(err, ErrInvitationUnavailable) || errors.Is(err, ErrEmailCodeInvalid) ||
-		errors.Is(err, ErrProofInvalid) || errors.Is(err, ErrAuthenticatorCodeInvalid)
+		errors.Is(err, ErrProofInvalid) || errors.Is(err, ErrAuthenticatorCodeInvalid) ||
+		errors.Is(err, ErrExistingLoginRefused)
 }

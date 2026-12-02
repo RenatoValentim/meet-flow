@@ -22,7 +22,9 @@ func (h *stubHasher) Hash(_ context.Context, password string) (string, error) {
 	return "hash:" + password, h.err
 }
 
-func (h *stubHasher) Verify(context.Context, string, string) (bool, error) { return true, nil }
+func (h *stubHasher) Verify(_ context.Context, encoded, password string) (bool, error) {
+	return encoded == "hash:"+password, h.err
+}
 
 type plainSecrets struct {
 	sealErr error

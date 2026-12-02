@@ -25,6 +25,14 @@ type confirmCodeRequest struct {
 
 type proofResponse struct {
 	ProofToken string `json:"proof_token"`
+	HasLogin   bool   `json:"has_login"`
+}
+
+type loginAcceptanceRequest struct {
+	Name     string `json:"name"`
+	JobTitle string `json:"job_title"`
+	Password string `json:"password"`
+	Code     string `json:"code"`
 }
 
 type accountRequest struct {

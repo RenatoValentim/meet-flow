@@ -37,7 +37,11 @@ func (s *Service) Accept(ctx context.Context, client, rawToken, rawProof, authen
 	if err != nil {
 		return err
 	}
-	err = s.Acceptor.AcceptInvitation(ctx, acceptance)
+	return s.store(ctx, acceptance)
+}
+
+func (s *Service) store(ctx context.Context, acceptance Acceptance) error {
+	err := s.Acceptor.AcceptInvitation(ctx, acceptance)
 	if errors.Is(err, identity.ErrNotFound) {
 		return ErrInvitationUnavailable
 	}

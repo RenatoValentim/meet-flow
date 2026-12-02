@@ -40,4 +40,8 @@ var (
 	ErrInvalidDepartmentRole = errors.New("invalid department role")
 	// ErrInvitationNotFound means no pending Invitation with that identifier is in the Organization.
 	ErrInvitationNotFound = errors.New("invitation not found")
+	// ErrExistingLoginRefused means the password or second factor of the existing login was refused.
+	ErrExistingLoginRefused = errors.New("existing login refused")
+	// ErrAlreadyMember means the User already holds an open Membership in the Organization.
+	ErrAlreadyMember = errors.New("already a member")
 )

@@ -32,6 +32,7 @@ type api struct {
 	organizations OrganizationManager
 	inviter       FirstAdminInviter
 	journey       InvitationJourney
+	logins        LoginJourney
 	chooser       OrganizationChooser
 	viewer        OrganizationViewer
 	administrator OrganizationAdministrator

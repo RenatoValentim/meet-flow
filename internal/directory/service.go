@@ -63,6 +63,7 @@ type Dependencies struct {
 
 	OrganizationAdmins organizations.OrganizationAdmins
 	Members            MemberInvitations
+	Logins             LoginFinder
 }
 
 // Service runs Invitation operations.

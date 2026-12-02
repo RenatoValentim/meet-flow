@@ -28,6 +28,8 @@ const (
 	codeInvalidPersonName        errorCode = "invalid_name"
 	codeInvalidJobTitle          errorCode = "invalid_job_title"
 	codeUnknownSecondFactor      errorCode = "unknown_second_factor"
+	codeExistingLoginRefused     errorCode = "existing_login_refused"
+	codeAlreadyMember            errorCode = "already_member"
 	codePasswordTooShort         errorCode = "password_too_short"
 	codePasswordTooLong          errorCode = "password_too_long"
 	codePasswordTooWellKnown     errorCode = "password_too_well_known"
@@ -39,8 +41,19 @@ type invitationFailure struct {
 	failure apiError
 }
 
-func invitationFailures() []invitationFailure {
+func loginAcceptanceFailures() []invitationFailure {
 	return []invitationFailure{
+		{directory.ErrAccountExists, apiError{http.StatusConflict, codeAccountExists,
+			"This email already has a login. Accept with your current password and second factor instead."}},
+		{directory.ErrExistingLoginRefused, apiError{http.StatusUnauthorized, codeExistingLoginRefused,
+			"The password or code is incorrect. Use the password and second factor you already log in with."}},
+		{directory.ErrAlreadyMember, apiError{http.StatusConflict, codeAlreadyMember,
+			"You already belong to this Organization. Log in and choose it to work there."}},
+	}
+}
+
+func invitationFailures() []invitationFailure {
+	return append(loginAcceptanceFailures(), []invitationFailure{
 		{directory.ErrInvitationUnavailable, apiError{http.StatusGone, codeInvitationUnavailable,
 			"This Invitation can no longer be used. Ask the person who invited you to send a new one."}},
 		{directory.ErrInvitationExpired, apiError{http.StatusGone, codeInvitationExpired,
@@ -55,8 +68,6 @@ func invitationFailures() []invitationFailure {
 			"Create your password and add the authenticator app before confirming it."}},
 		{directory.ErrAuthenticatorCodeInvalid, apiError{http.StatusUnauthorized, codeAuthenticatorCodeInvalid,
 			messageAuthenticatorCodeRefused}},
-		{directory.ErrAccountExists, apiError{http.StatusConflict, codeAccountExists,
-			"This email already has a login. Accepting with an existing login is not available yet; ask nicfilms for help."}},
 		{directory.ErrPlatformAdminCannotHoldMembership, apiError{http.StatusConflict, codePlatformAdminNotMember,
 			"A Platform Admin cannot join an Organization. Invite a different email address."}},
 		{directory.ErrOrganizationNotFound, apiError{http.StatusNotFound, codeOrganizationNotFound,
@@ -79,7 +90,7 @@ func invitationFailures() []invitationFailure {
 			"The password can have at most 128 characters."}},
 		{identity.ErrPasswordTooWellKnown, apiError{http.StatusBadRequest, codePasswordTooWellKnown,
 			"That password is too well known. Choose a different one."}},
-	}
+	}...)
 }
 
 func classifyInvitation(err error) (apiError, bool) {

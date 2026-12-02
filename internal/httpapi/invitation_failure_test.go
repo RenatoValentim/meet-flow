@@ -27,7 +27,7 @@ func TestFunctionalInvitationFailuresExplainTheNextStep(t *testing.T) {
 		"proof":           {directory.ErrProofInvalid, http.StatusForbidden, "email_proof_invalid", "Confirm the code"},
 		"not set up":      {directory.ErrAccountNotSetUp, http.StatusConflict, "account_not_set_up", "password"},
 		"authenticator":   {directory.ErrAuthenticatorCodeInvalid, http.StatusUnauthorized, "authenticator_code_invalid", "authenticator app"},
-		"account exists":  {directory.ErrAccountExists, http.StatusConflict, "account_exists", "existing login"},
+		"account exists":  {directory.ErrAccountExists, http.StatusConflict, "account_exists", "current password"},
 		"platform admin":  {directory.ErrPlatformAdminCannotHoldMembership, http.StatusConflict, "platform_admin_cannot_be_member", "different email"},
 		"no org":          {directory.ErrOrganizationNotFound, http.StatusNotFound, "organization_not_found", "identifier"},
 		"not pending":     {directory.ErrOrganizationNotPending, http.StatusConflict, "organization_not_pending", "already active"},
