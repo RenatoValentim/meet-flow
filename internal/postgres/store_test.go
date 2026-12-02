@@ -41,11 +41,11 @@ func TestIntegrationFindCredentialsReturnsOnlyPlatformAdmins(t *testing.T) {
 	ctx := context.Background()
 	store, admin := newStoreWithAdmin(ctx, t)
 
-	found, err := store.FindCredentials(ctx, admin.Email)
+	found, err := store.FindCredentials(ctx, admin.Email, time.Now())
 	if err != nil || found.UserID != admin.UserID || found.PasswordHash != admin.PasswordHash {
 		t.Fatalf("found %+v, error %v", found, err)
 	}
-	if _, err := store.FindCredentials(ctx, "nobody@nicfilms.example"); !errors.Is(err, identity.ErrNotFound) {
+	if _, err := store.FindCredentials(ctx, "nobody@nicfilms.example", time.Now()); !errors.Is(err, identity.ErrNotFound) {
 		t.Errorf("unknown email: error = %v", err)
 	}
 }
@@ -60,7 +60,7 @@ func TestIntegrationSecondPlatformAdminIsRefused(t *testing.T) {
 	if err := store.CreateFirstPlatformAdmin(ctx, second); !errors.Is(err, identity.ErrPlatformAdminExists) {
 		t.Fatalf("error = %v", err)
 	}
-	if _, err := store.FindCredentials(ctx, second.Email); !errors.Is(err, identity.ErrNotFound) {
+	if _, err := store.FindCredentials(ctx, second.Email, time.Now()); !errors.Is(err, identity.ErrNotFound) {
 		t.Errorf("refused admin was stored: %v", err)
 	}
 }
@@ -72,7 +72,7 @@ func TestIntegrationStoreReportsAnUnavailableDatabase(t *testing.T) {
 	now := time.Now()
 
 	operations := map[string]func() error{
-		"find credentials": func() error { _, err := store.FindCredentials(ctx, admin.Email); return err },
+		"find credentials": func() error { _, err := store.FindCredentials(ctx, admin.Email, time.Now()); return err },
 		"create attempt": func() error {
 			return store.CreateLoginAttempt(ctx, identity.NewLoginAttempt{Hash: hashOf(1), User: admin.UserID, ExpiresAt: now})
 		},

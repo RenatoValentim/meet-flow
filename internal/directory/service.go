@@ -69,6 +69,7 @@ type Dependencies struct {
 	Assignments        AssignmentStore
 	Profiles           ProfileReader
 	Roles              OrganizationRoles
+	Lifecycle          MembershipLifecycle
 }
 
 // Service runs Invitation operations.

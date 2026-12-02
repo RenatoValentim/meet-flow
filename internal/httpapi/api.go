@@ -40,6 +40,7 @@ type api struct {
 	people        DepartmentPeopleManager
 	roles         OrganizationRoleManager
 	enroller      AuthenticatorEnroller
+	lifecycle     MembershipLifecycleManager
 	logger        *slog.Logger
 }
 

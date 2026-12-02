@@ -98,3 +98,5 @@ sql-actor-own-role	internal/postgres/actor_store.go	WHERE m.status = 'active' AN
 sql-actor-own-departments	internal/postgres/actor_store.go	WHERE m.user_id = $1 AND m.status = 'active'`	WHERE m.status = 'active'`
 sql-unassign-one-membership	internal/postgres/assignment_store.go	DELETE FROM department_assignments WHERE department_id = $1 AND membership_id = $2	DELETE FROM department_assignments WHERE department_id = $1
 sql-session-columns	internal/postgres/session_store.go	expires_at, active_organization_id, second_factor_at)	expires_at, second_factor_at, active_organization_id)
+sql-session-end-date-due	internal/postgres/session_store.go	AND ends_at <= $2 AND status <> 'ended'`	AND ends_at < $2 AND status <> 'ended'`
+sql-membership-status-from	internal/postgres/membership_lifecycle_store.go	WHERE id = $1 AND status = ANY($3::text[])`	WHERE id = $1 AND $3::text[] IS NOT NULL`

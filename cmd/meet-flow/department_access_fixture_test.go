@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"net/http"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 )
@@ -46,7 +45,7 @@ func (m *member) sessionFor(t *testing.T, user string) string {
 	token := base64.RawURLEncoding.EncodeToString(raw)
 	hash := sha256.Sum256([]byte(token))
 	if _, err := m.h.pool.Exec(context.Background(), `INSERT INTO sessions (token_hash, user_id, expires_at, active_organization_id)
-		VALUES ($1, $2, $3, $4)`, hash[:], user, m.h.clock.Now().Add(time.Hour), m.organization); err != nil {
+		VALUES ($1, $2, $3, $4)`, hash[:], user, m.h.clock.Now().Add(memberLifetime), m.organization); err != nil {
 		t.Fatalf("insert session: %v", err)
 	}
 	return token
@@ -74,4 +73,14 @@ func (m *member) useEmailCodes(t *testing.T, email string) {
 	if _, err := m.h.pool.Exec(context.Background(), `UPDATE users SET sealed_second_factor_secret = NULL WHERE email = $1`, email); err != nil {
 		t.Fatalf("switch to email codes: %v", err)
 	}
+}
+
+func (m *member) membershipIn(t *testing.T, organization string) string {
+	t.Helper()
+	var id string
+	if err := m.h.pool.QueryRow(context.Background(), `SELECT ms.id::text FROM memberships ms JOIN users u ON u.id = ms.user_id
+		WHERE u.email = $1 AND ms.organization_id = $2`, memberEmail, organization).Scan(&id); err != nil {
+		t.Fatalf("membership in %s: %v", organization, err)
+	}
+	return id
 }

@@ -194,6 +194,7 @@ func (f *fixture) dependenciesWith(randomness io.Reader) directory.Dependencies 
 		Assignments:        f.people,
 		Profiles:           f.people,
 		Roles:              f.people,
+		Lifecycle:          f.people,
 	}
 }
 

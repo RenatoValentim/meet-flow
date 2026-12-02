@@ -56,4 +56,12 @@ var (
 	ErrInvalidOrganizationRole = errors.New("invalid organization role")
 	// ErrAuditorHoldsNoDepartment means an Organization Auditor would hold a Department Assignment.
 	ErrAuditorHoldsNoDepartment = errors.New("an organization auditor holds no department assignment")
+	// ErrInvalidMembershipStatus means the status is not active, suspended, or ended.
+	ErrInvalidMembershipStatus = errors.New("invalid membership status")
+	// ErrMembershipEnded means the Membership ended, which is permanent.
+	ErrMembershipEnded = errors.New("membership ended")
+	// ErrInvalidEndDate means the end date is not in the future.
+	ErrInvalidEndDate = errors.New("invalid end date")
+	// ErrMembershipStatusUnchanged means the Membership is already in that status.
+	ErrMembershipStatusUnchanged = errors.New("membership status unchanged")
 )

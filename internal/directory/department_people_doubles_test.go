@@ -2,6 +2,7 @@ package directory_test
 
 import (
 	"context"
+	"time"
 
 	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/directory"
@@ -21,6 +22,9 @@ type fakePeople struct {
 	notice   directory.ManagerNotice
 	people   []directory.Person
 	profile  directory.Profile
+	status   directory.MembershipStatus
+	from     []directory.MembershipStatus
+	endsAt   *time.Time
 }
 
 func (f *fakePeople) ActorOf(context.Context, organizations.Member) (directory.Actor, error) {
@@ -69,4 +73,21 @@ func (f *fakePeople) SetOrganizationRole(
 
 func (f *fakePeople) OrganizationAuditRecords(context.Context, organizations.ID) ([]audit.Record, error) {
 	return f.records, f.err
+}
+
+func (f *fakePeople) SetMembershipStatus(
+	_ context.Context, _ organizations.ID, _ directory.MembershipID, status directory.MembershipStatus,
+	from []directory.MembershipStatus, record audit.Record,
+) error {
+	f.status, f.from = status, from
+	f.records = append(f.records, record)
+	return f.err
+}
+
+func (f *fakePeople) SetMembershipEndDate(
+	_ context.Context, _ organizations.ID, _ directory.MembershipID, endsAt *time.Time, record audit.Record,
+) error {
+	f.endsAt = endsAt
+	f.records = append(f.records, record)
+	return f.err
 }

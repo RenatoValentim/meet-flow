@@ -17,8 +17,9 @@ type Credentials struct {
 
 // CredentialStore finds the credentials of Users who may log in.
 type CredentialStore interface {
-	// FindCredentials returns ErrNotFound when no such User may log in.
-	FindCredentials(ctx context.Context, email Email) (Credentials, error)
+	// FindCredentials first ends the User's Memberships whose end date is due at now. It returns
+	// ErrNotFound when no such User may log in.
+	FindCredentials(ctx context.Context, email Email, now time.Time) (Credentials, error)
 }
 
 // BeginLogin checks an email and password and returns a short-lived login attempt token that can
@@ -47,7 +48,7 @@ func (s *Service) lookUpCredentials(ctx context.Context, rawEmail string) (Crede
 	if err != nil {
 		return decoy, false, nil
 	}
-	credentials, err := s.Credentials.FindCredentials(ctx, email)
+	credentials, err := s.Credentials.FindCredentials(ctx, email, s.Clock.Now())
 	if errors.Is(err, ErrNotFound) {
 		return decoy, false, nil
 	}

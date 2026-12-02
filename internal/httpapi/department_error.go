@@ -88,6 +88,6 @@ func classifyRoles(err error) (apiError, bool) {
 		return apiError{http.StatusConflict, codeNoPendingEnrolment,
 			"Start the authenticator enrolment first, then confirm it with a code from the app."}, true
 	default:
-		return apiError{}, false
+		return classifyMembership(err)
 	}
 }

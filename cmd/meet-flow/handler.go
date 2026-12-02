@@ -76,6 +76,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		httpapi.WithMemberInvitations(invitations),
 		httpapi.WithDepartmentPeople(invitations),
 		httpapi.WithOrganizationRoles(invitations),
+		httpapi.WithMembershipLifecycle(invitations),
 		httpapi.WithAuthenticatorEnrolment(service),
 		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
 		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
@@ -88,6 +89,6 @@ func newDirectory(deps handlerDependencies, store *postgres.Store, hasher *passw
 		Clock: deps.clock, Randomness: rand.Reader, BaseURL: deps.baseURL, Admins: store, Mailer: deps.mailer,
 		Issuer: store, Finder: store, Limiter: store, Codes: store, Accounts: store, Hasher: hasher,
 		Sealer: box, Opener: box, Stager: store, Acceptor: store, OrganizationAdmins: store, Members: store, Logins: store,
-		Actors: store, Assignments: store, Profiles: store, Roles: store,
+		Actors: store, Assignments: store, Profiles: store, Roles: store, Lifecycle: store,
 	})
 }

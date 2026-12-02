@@ -23,7 +23,9 @@ const (
 		WHERE s.token_hash = $1 AND s.expires_at > $2
 			AND (EXISTS (SELECT 1 FROM platform_admins a WHERE a.user_id = s.user_id)
 				OR EXISTS (SELECT 1 FROM usable_memberships u WHERE u.user_id = s.user_id))`
-	deleteSession = `DELETE FROM sessions WHERE token_hash = $1 AND expires_at > $2`
+	deleteSession   = `DELETE FROM sessions WHERE token_hash = $1 AND expires_at > $2`
+	endDueOfSession = `UPDATE memberships SET status = 'ended'
+		WHERE user_id = (SELECT user_id FROM sessions WHERE token_hash = $1) AND ends_at <= $2 AND status <> 'ended'`
 )
 
 // PromoteLoginAttempt atomically consumes a live attempt and creates a session from it, reporting
@@ -46,6 +48,9 @@ func (s *Store) FindActiveSession(
 ) (identity.CurrentSession, error) {
 	var session identity.CurrentSession
 	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, endDueOfSession, hash[:], now); err != nil {
+			return err
+		}
 		return tx.QueryRow(ctx, selectSession, hash[:], now).
 			Scan((*string)(&session.UserID), &session.ExpiresAt, (*string)(&session.ActiveOrganization),
 				&session.SecondFactorAt)

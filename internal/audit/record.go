@@ -51,3 +51,15 @@ const ActionDepartmentAssignmentRemoved Action = "department_assignment_removed"
 
 // ActionOrganizationRoleChanged is an Organization Admin granting or removing an Organization role.
 const ActionOrganizationRoleChanged Action = "organization_role_changed"
+
+// ActionMembershipSuspended is an Organization Admin suspending a Membership.
+const ActionMembershipSuspended Action = "membership_suspended"
+
+// ActionMembershipReactivated is an Organization Admin reactivating a Suspended Membership.
+const ActionMembershipReactivated Action = "membership_reactivated"
+
+// ActionMembershipEnded is an Organization Admin ending a Membership.
+const ActionMembershipEnded Action = "membership_ended"
+
+// ActionMembershipEndDateSet is an Organization Admin setting or clearing a Membership's end date.
+const ActionMembershipEndDateSet Action = "membership_end_date_set"

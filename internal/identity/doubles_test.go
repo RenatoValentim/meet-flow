@@ -66,7 +66,7 @@ type stubStore struct {
 	chooseErr   error
 }
 
-func (s *stubStore) FindCredentials(context.Context, identity.Email) (identity.Credentials, error) {
+func (s *stubStore) FindCredentials(context.Context, identity.Email, time.Time) (identity.Credentials, error) {
 	return s.credentials, s.findErr
 }
 
