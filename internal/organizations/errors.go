@@ -13,4 +13,14 @@ var (
 	ErrNotFound = errors.New("organization not found")
 	// ErrActiveOrganizationRequired means the session has not chosen an Organization to work in.
 	ErrActiveOrganizationRequired = errors.New("active organization required")
+	// ErrOrganizationAdminRequired means the actor is not an Organization Admin of the active Organization.
+	ErrOrganizationAdminRequired = errors.New("organization admin required")
+	// ErrInvalidDepartmentName means the Department name is empty or longer than 120 characters.
+	ErrInvalidDepartmentName = errors.New("invalid department name")
+	// ErrInvalidDepartmentCode means the Department code is longer than 20 characters.
+	ErrInvalidDepartmentCode = errors.New("invalid department code")
+	// ErrDepartmentNameTaken means another Department of the Organization already has the name.
+	ErrDepartmentNameTaken = errors.New("department name taken")
+	// ErrDepartmentNotFound means the Department does not exist or is outside the caller's reach.
+	ErrDepartmentNotFound = errors.New("department not found")
 )

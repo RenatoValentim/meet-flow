@@ -14,6 +14,7 @@ const (
 	codeInvalidTimeZone       errorCode = "invalid_time_zone"
 	codeInvalidContactEmail   errorCode = "invalid_contact_email"
 	codeChooseOrganization    errorCode = "active_organization_required"
+	codeOrganizationAdmin     errorCode = "organization_admin_required"
 )
 
 func classifyOrganization(err error) (apiError, bool) {
@@ -37,6 +38,6 @@ func classifyOrganization(err error) (apiError, bool) {
 		return apiError{http.StatusConflict, codeChooseOrganization,
 			"Choose which of your Organizations to work in first, then try again."}, true
 	default:
-		return apiError{}, false
+		return classifyDepartment(err)
 	}
 }

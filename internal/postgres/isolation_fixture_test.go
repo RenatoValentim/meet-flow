@@ -29,10 +29,12 @@ const (
 		VALUES ($1, $2, $3, 'organization_admin', $4, $5, $6, $7, $7)`
 	seedAuditRecord = `INSERT INTO audit_records (id, actor_user_id, action, organization_id, occurred_at)
 		VALUES ($1, $2, 'organization_created', $3, $4)`
+	seedDepartment = `INSERT INTO departments (id, organization_id, name, code, created_at)
+		VALUES ($1, $2, 'Department', '', $3)`
 )
 
 func organizationOwnedTables() []string {
-	return []string{"organizations", "memberships", "invitations", "audit_records"}
+	return []string{"organizations", "memberships", "invitations", "audit_records", "departments"}
 }
 
 type tenant struct {
@@ -76,6 +78,8 @@ func (f isolationFixture) seedTenant(ctx context.Context, t *testing.T, seed byt
 		uuid.NewString(), seeded.user, now)
 	requireExec(t, tag, err)
 	tag, err = owner.Exec(ctx, seedAuditRecord, uuid.NewString(), seeded.user, seeded.organization, now)
+	requireExec(t, tag, err)
+	tag, err = owner.Exec(ctx, seedDepartment, uuid.NewString(), seeded.organization, now)
 	requireExec(t, tag, err)
 	return seeded
 }

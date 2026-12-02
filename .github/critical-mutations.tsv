@@ -82,3 +82,8 @@ sql-session-without-organization	internal/postgres/session_store.go	LEFT JOIN us
 sql-only-usable-members	internal/postgres/credential_store.go	OR EXISTS (SELECT 1 FROM usable_memberships m WHERE m.user_id = u.id)	OR EXISTS (SELECT 1 FROM usable_memberships m)
 sql-session-admin-still-admin	internal/postgres/session_store.go	(EXISTS (SELECT 1 FROM platform_admins a WHERE a.user_id = s.user_id)	(EXISTS (SELECT 1 FROM platform_admins a)
 sql-session-member-still-usable	internal/postgres/session_store.go	OR EXISTS (SELECT 1 FROM usable_memberships u WHERE u.user_id = s.user_id)	OR EXISTS (SELECT 1 FROM usable_memberships u)
+rls-enable-departments	internal/postgres/migrations/0012_departments.sql	ALTER TABLE departments ENABLE ROW LEVEL SECURITY	ALTER TABLE departments DISABLE ROW LEVEL SECURITY
+rls-force-departments	internal/postgres/migrations/0012_departments.sql	ALTER TABLE departments FORCE ROW LEVEL SECURITY	ALTER TABLE departments NO FORCE ROW LEVEL SECURITY
+rls-read-departments	internal/postgres/migrations/0012_departments.sql	departments_in_scope ON departments USING (in_platform_scope() OR organization_id = active_organization())	departments_in_scope ON departments USING (true)
+rls-write-departments	internal/postgres/migrations/0012_departments.sql	departments_in_scope ON departments USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (in_platform_scope() OR organization_id = active_organization())	departments_in_scope ON departments USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (true)
+sql-only-organization-admins	internal/postgres/administration_store.go	AND organization_role = 'organization_admin')	)

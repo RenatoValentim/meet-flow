@@ -27,3 +27,12 @@ type Record struct {
 	OrganizationID string
 	OccurredAt     time.Time
 }
+
+// ActionOrganizationSettingsChanged is an Organization Admin changing the Organization's settings.
+const ActionOrganizationSettingsChanged Action = "organization_settings_changed"
+
+// ActionDepartmentCreated is an Organization Admin creating a Department.
+const ActionDepartmentCreated Action = "department_created"
+
+// ActionDepartmentChanged is an Organization Admin changing a Department.
+const ActionDepartmentChanged Action = "department_changed"

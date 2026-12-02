@@ -13,6 +13,7 @@ type member struct {
 	h            *harness
 	organization string
 	secret       []byte
+	platform     string
 }
 
 func newMember(t *testing.T) *member {
@@ -24,7 +25,7 @@ func newMember(t *testing.T) *member {
 	if res := o.h.request(http.MethodPost, "/invitations/"+token+"/acceptance", proof, codeBody(o.h.code(secret))); res.status != http.StatusCreated {
 		t.Fatalf("accept: %d %s", res.status, res.body)
 	}
-	return &member{h: o.h, organization: o.organization, secret: secret}
+	return &member{h: o.h, organization: o.organization, secret: secret, platform: o.session}
 }
 
 func (m *member) logIn(t *testing.T) apiResponse {

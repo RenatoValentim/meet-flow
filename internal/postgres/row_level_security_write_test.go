@@ -19,6 +19,8 @@ const (
 		VALUES ($1, $2, 'x@exemplo.example', 'organization_admin', 'x', $3, $4, $5, $5)`
 	insertForeignAuditRecord = `INSERT INTO audit_records (id, actor_user_id, action, organization_id, occurred_at)
 		VALUES ($1, $2, 'organization_created', $3, $4)`
+	insertForeignDepartment = `INSERT INTO departments (id, organization_id, name, code, created_at)
+		VALUES ($1, $2, 'Foreign', '', $3)`
 )
 
 func TestIntegrationAnActiveOrganizationCannotUpdateAnother(t *testing.T) {
@@ -27,6 +29,7 @@ func TestIntegrationAnActiveOrganizationCannotUpdateAnother(t *testing.T) {
 	statements := map[string]string{
 		"organization": `UPDATE organizations SET name = 'Changed' WHERE id = $1`,
 		"invitation":   `UPDATE invitations SET revoked_at = now() WHERE organization_id = $1`,
+		"department":   `UPDATE departments SET name = 'Changed' WHERE organization_id = $1`,
 	}
 	for name, statement := range statements {
 		f.inScope(ctx, t, activeOrganization, f.first.organization, func(tx pgx.Tx) {
@@ -67,6 +70,10 @@ func TestIntegrationAnActiveOrganizationCannotInsertForAnother(t *testing.T) {
 		},
 		"audit record": func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, insertForeignAuditRecord, uuid.NewString(), f.first.user, f.second.organization, now)
+			return err
+		},
+		"department": func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, insertForeignDepartment, uuid.NewString(), f.second.organization, now)
 			return err
 		},
 	}

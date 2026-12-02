@@ -34,6 +34,7 @@ type api struct {
 	journey       InvitationJourney
 	chooser       OrganizationChooser
 	viewer        OrganizationViewer
+	administrator OrganizationAdministrator
 	logger        *slog.Logger
 }
 

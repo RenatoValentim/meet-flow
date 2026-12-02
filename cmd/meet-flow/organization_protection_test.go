@@ -68,14 +68,21 @@ func TestIntegrationOtherOrganizationFieldsStillChange(t *testing.T) {
 	}
 }
 
-func TestAcceptanceNoOperationChangesAnOrganizationAfterCreation(t *testing.T) {
-	h := newHarness(t)
-	id, session := h.createOrganization()
+func TestAcceptanceNoOperationChangesAnOrganizationContact(t *testing.T) {
+	m := newMember(t)
+	member := m.logIn(t).field(t, "session_token")
+	body := `{"name":"Prefeitura","time_zone":"UTC","contact_email":"x@y.example"}`
 
-	for _, method := range []string{http.MethodPut, http.MethodPatch, http.MethodPost, http.MethodDelete} {
-		res := h.request(method, "/organizations/"+id, session, `{"contact_email":"x@y.example"}`)
-		if res.status != http.StatusNotFound && res.status != http.StatusMethodNotAllowed {
-			t.Errorf("%s status %d", method, res.status)
+	for _, session := range []string{member, m.platform} {
+		for _, method := range []string{http.MethodPut, http.MethodPatch, http.MethodPost, http.MethodDelete} {
+			if res := m.h.request(method, organizationURL+m.organization, session, body); res.status < http.StatusBadRequest {
+				t.Errorf("%s status %d", method, res.status)
+			}
 		}
+	}
+	var contact string
+	if err := m.h.pool.QueryRow(context.Background(), `SELECT contact_email FROM organizations WHERE id = $1`,
+		m.organization).Scan(&contact); err != nil || contact == "x@y.example" {
+		t.Fatalf("contact %q, error %v", contact, err)
 	}
 }

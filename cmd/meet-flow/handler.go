@@ -69,5 +69,8 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 	})
 	return httpapi.NewHandler(service, organizationService, deps.logger,
 		httpapi.WithInvitations(invitations, invitations),
-		httpapi.WithOrganizationAccess(service, organizations.NewReader(store))), nil
+		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
+		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
+			Clock: deps.clock, Randomness: rand.Reader, Store: store,
+		}))), nil
 }

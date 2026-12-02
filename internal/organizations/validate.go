@@ -5,20 +5,27 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/google/uuid"
+
 	_ "time/tzdata"
 )
 
 const (
 	maxNameCharacters = 120
+	maxCodeCharacters = 20
 	localTimeZone     = "Local"
 )
 
 func parseName(raw string) (string, error) {
-	name := strings.TrimSpace(raw)
-	if name == "" || utf8.RuneCountInString(name) > maxNameCharacters {
-		return "", ErrInvalidName
+	return parseText(raw, maxNameCharacters, ErrInvalidName)
+}
+
+func parseText(raw string, longest int, invalid error) (string, error) {
+	text := strings.TrimSpace(raw)
+	if text == "" || utf8.RuneCountInString(text) > longest {
+		return "", invalid
 	}
-	return name, nil
+	return text, nil
 }
 
 func parseTimeZone(raw string) (string, error) {
@@ -29,4 +36,24 @@ func parseTimeZone(raw string) (string, error) {
 		return "", ErrInvalidTimeZone
 	}
 	return raw, nil
+}
+
+func parseDepartment(input DepartmentInput) (DepartmentInput, error) {
+	name, err := parseText(input.Name, maxNameCharacters, ErrInvalidDepartmentName)
+	if err != nil {
+		return DepartmentInput{}, err
+	}
+	code := strings.TrimSpace(input.Code)
+	if utf8.RuneCountInString(code) > maxCodeCharacters {
+		return DepartmentInput{}, ErrInvalidDepartmentCode
+	}
+	return DepartmentInput{Name: name, Code: code}, nil
+}
+
+func parseDepartmentID(raw string) (DepartmentID, error) {
+	parsed, err := uuid.Parse(raw)
+	if err != nil || parsed.String() != raw {
+		return "", ErrDepartmentNotFound
+	}
+	return DepartmentID(raw), nil
 }
