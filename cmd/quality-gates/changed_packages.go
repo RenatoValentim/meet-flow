@@ -20,20 +20,31 @@ func changedPackages(ctx context.Context, inv invocation) error {
 	if len(inv.args) != 2 {
 		return errUsage
 	}
-	files, err := changedFiles(ctx, inv.root, inv.args[1])
+	selected, err := selectChangedPackages(ctx, inv.root, inv.args[1])
 	if err != nil {
 		return err
 	}
-	selected := changedpackages.Select(files, func(directory string) bool {
-		matches, err := filepath.Glob(filepath.Join(inv.root, directory, goFilePattern))
-		return err == nil && len(matches) > 0
-	})
 	for _, pattern := range selected {
 		if _, err := fmt.Fprintln(inv.stdout, pattern); err != nil {
 			return fmt.Errorf("write package: %w", err)
 		}
 	}
 	return nil
+}
+
+func selectChangedPackages(ctx context.Context, root, reference string) ([]string, error) {
+	files, err := changedFiles(ctx, root, reference)
+	if err != nil {
+		return nil, err
+	}
+	return changedpackages.Select(files, holdsGoFiles(root)), nil
+}
+
+func holdsGoFiles(root string) func(directory string) bool {
+	return func(directory string) bool {
+		matches, err := filepath.Glob(filepath.Join(root, directory, goFilePattern))
+		return err == nil && len(matches) > 0
+	}
 }
 
 func changedFiles(ctx context.Context, root, reference string) ([]string, error) {

@@ -23,7 +23,7 @@ const (
 
 	catalogPath = ".github/critical-mutations.tsv"
 	usage       = "usage: quality-gates changed-packages <--staged|base> | " +
-		"suite-failures <report> | catalog-verify | mutate full | " +
+		"suite-failures <report> | catalog-verify | mutate <full|changed <base>> | " +
 		"mutation-incident <report <sha>|resolve <sha>|assert-clear>"
 )
 

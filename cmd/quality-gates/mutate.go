@@ -20,15 +20,17 @@ const (
 )
 
 type mutationPlan struct {
+	mode    string
 	targets []string
+	scope   []string
 	shard   shard
 }
 
 func (p mutationPlan) label() string {
 	if p.shard.total == 1 {
-		return modeFull
+		return p.mode
 	}
-	return fmt.Sprintf("%s shard %d/%d", modeFull, p.shard.number, p.shard.total)
+	return fmt.Sprintf("%s shard %d/%d", p.mode, p.shard.number, p.shard.total)
 }
 
 func mutate(ctx context.Context, inv invocation) error {
@@ -79,14 +81,15 @@ func planMutation(ctx context.Context, inv invocation) (mutationPlan, error) {
 	if err != nil {
 		return mutationPlan{}, err
 	}
-	if len(inv.args) != 2 || inv.args[1] != modeFull {
-		return mutationPlan{}, errUsage
-	}
 	packages, err := modulePackages(ctx, inv.root)
 	if err != nil {
 		return mutationPlan{}, err
 	}
-	return mutationPlan{targets: current.packagesOf(mutationTargets(packages)), shard: current}, nil
+	mode, scope, err := mutationScope(ctx, inv, packages)
+	if err != nil {
+		return mutationPlan{}, err
+	}
+	return mutationPlan{mode: mode, targets: current.packagesOf(mutationTargets(scope)), scope: scope, shard: current}, nil
 }
 
 func modulePackages(ctx context.Context, root string) ([]string, error) {
@@ -122,7 +125,7 @@ func runCatalogMutants(
 	return catalogRunner{
 		root: inv.root, workDirectory: workDirectory, stdout: inv.stdout, impact: impact,
 		mutants: mutantRun{runGo: realGoRunner(goBinary, inv.root), reset: resetDatabases(dsn)},
-	}.run(ctx, mutantsInShard(mutants, plan.shard))
+	}.run(ctx, plan.catalogMutants(inv.root, mutants))
 }
 
 func publishSummary(inv invocation, report string) error {

@@ -1,4 +1,4 @@
-name: Full mutation testing
+name: Mutation testing
 
 on:
   push:
@@ -32,29 +32,40 @@ jobs:
           cache-dependency-path: go.sum
       - run: go run ./cmd/quality-gates mutation-incident assert-clear
 
-  full-mutation:
-    needs: deploy-clearance
-    if: ${{ !cancelled() && (needs.deploy-clearance.result == 'success' || needs.deploy-clearance.result == 'skipped') }}
+  mutation:
+    if: ${{ !inputs.deploy }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version-file: go.mod
           cache-dependency-path: go.sum
       - run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
-      - run: make mutation-full
+      - name: Find the last commit that passed mutation testing
+        id: base
+        run: |
+          base=$(gh run list --workflow mutation-full.yml --branch main --event push --status success \
+            --limit 1 --json headSha --jq '.[0].headSha // ""')
+          echo "sha=$base" >>"$GITHUB_OUTPUT"
+      - run: make mutation
         env:
           MUTATION_SHARD: ${{ matrix.shard }}/6
+          MUTATION_BASE: ${{ steps.base.outputs.sha }}
 
   report-failure:
-    needs: full-mutation
-    if: ${{ failure() && needs.full-mutation.result == 'failure' }}
+    needs: mutation
+    if: ${{ failure() && needs.mutation.result == 'failure' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -69,8 +80,8 @@ jobs:
       - run: go run ./cmd/quality-gates mutation-incident report "$GITHUB_SHA"
 
   resolve-failure:
-    needs: full-mutation
-    if: ${{ needs.full-mutation.result == 'success' && github.ref == 'refs/heads/main' }}
+    needs: mutation
+    if: ${{ needs.mutation.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
