@@ -51,6 +51,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		Credentials: store,
 		Attempts:    store,
 		Sessions:    store,
+		Access:      store,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create identity service: %w", err)
@@ -67,5 +68,6 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		Sealer: box, Opener: box, Stager: store, Acceptor: store,
 	})
 	return httpapi.NewHandler(service, organizationService, deps.logger,
-		httpapi.WithInvitations(invitations, invitations)), nil
+		httpapi.WithInvitations(invitations, invitations),
+		httpapi.WithOrganizationAccess(service, organizations.NewReader(store))), nil
 }

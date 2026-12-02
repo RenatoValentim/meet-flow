@@ -4,7 +4,7 @@ nc-session-life	internal/identity/service.go	8 * time.Hour	8 / time.Hour
 nc-attempt-life	internal/identity/service.go	10 * time.Minute	10 / time.Minute
 nc-max-memory	internal/passwordhash/encoding.go	1 << 21	1 >> 21
 nc-slot-wait	internal/passwordhash/hasher.go	5 * time.Second	5 / time.Second
-sql-only-admins	internal/postgres/credential_store.go	FROM users u JOIN platform_admins a ON a.user_id = u.id	FROM users u
+sql-only-admins	internal/postgres/credential_store.go	(EXISTS (SELECT 1 FROM platform_admins a WHERE a.user_id = u.id)	(EXISTS (SELECT 1 FROM platform_admins a)
 sql-claim-expiry	internal/postgres/login_attempt_store.go	a.expires_at > $2	a.expires_at >= $2
 sql-claim-limit	internal/postgres/login_attempt_store.go	a.second_factor_tries < $3	a.second_factor_tries <= $3
 sql-claim-scope	internal/postgres/login_attempt_store.go	WHERE a.token_hash = $1 AND	WHERE (a.token_hash = $1 OR true) AND
@@ -13,8 +13,8 @@ sql-step-scope	internal/postgres/login_attempt_store.go	WHERE id = $1 AND last_a
 sql-delete-attempt-scope	internal/postgres/login_attempt_store.go	DELETE FROM login_attempts WHERE token_hash = $1`	DELETE FROM login_attempts WHERE token_hash = $1 OR true`
 sql-promote-expiry	internal/postgres/session_store.go	token_hash = $1 AND expires_at > $3	token_hash = $1 AND expires_at >= $3
 sql-promote-scope	internal/postgres/session_store.go	WHERE token_hash = $1 AND expires_at > $3	WHERE (token_hash = $1 OR true) AND expires_at > $3
-sql-read-expiry	internal/postgres/session_store.go	expires_at FROM sessions WHERE token_hash = $1 AND expires_at > $2	expires_at FROM sessions WHERE token_hash = $1 AND expires_at >= $2
-sql-read-scope	internal/postgres/session_store.go	expires_at FROM sessions WHERE token_hash = $1 AND	expires_at FROM sessions WHERE (token_hash = $1 OR true) AND
+sql-read-expiry	internal/postgres/session_store.go	WHERE s.token_hash = $1 AND s.expires_at > $2	WHERE s.token_hash = $1 AND s.expires_at >= $2
+sql-read-scope	internal/postgres/session_store.go	WHERE s.token_hash = $1 AND	WHERE (s.token_hash = $1 OR true) AND
 sql-end-expiry	internal/postgres/session_store.go	DELETE FROM sessions WHERE token_hash = $1 AND expires_at > $2	DELETE FROM sessions WHERE token_hash = $1 AND expires_at >= $2
 sql-end-scope	internal/postgres/session_store.go	DELETE FROM sessions WHERE token_hash = $1 AND	DELETE FROM sessions WHERE (token_hash = $1 OR true) AND
 sql-bootstrap-lock	internal/postgres/first_platform_admin_store.go	`LOCK TABLE platform_admins IN SHARE ROW EXCLUSIVE MODE`	`SELECT 1`
@@ -72,3 +72,13 @@ rls-read-audit_records	internal/postgres/migrations/0010_organization_isolation.
 rls-write-audit_records	internal/postgres/migrations/0010_organization_isolation.sql	audit_records_in_scope ON audit_records USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (in_platform_scope() OR organization_id = active_organization())	audit_records_in_scope ON audit_records USING (in_platform_scope() OR organization_id = active_organization()) WITH CHECK (true)
 rls-acting-memberships	internal/postgres/migrations/0010_organization_isolation.sql	FOR SELECT USING (user_id = acting_user())	FOR SELECT USING (true)
 rls-acting-organizations	internal/postgres/migrations/0010_organization_isolation.sql	FOR SELECT USING (id IN	FOR SELECT USING (true OR id IN
+sql-usable-organization-names	internal/postgres/organization_access_store.go	SELECT organization_id::text, name FROM usable_memberships	SELECT organization_id::text, name FROM memberships
+sql-usable-organization-order	internal/postgres/organization_access_store.go	ORDER BY name, organization_id	ORDER BY name DESC, organization_id
+sql-choose-sets-organization	internal/postgres/organization_access_store.go	SET active_organization_id = $3	SET active_organization_id = NULL
+sql-choose-only-usable	internal/postgres/organization_access_store.go	AND EXISTS (SELECT 1 FROM usable_memberships WHERE user_id = $2 AND organization_id = $3)	AND true
+sql-session-starts-in-organization	internal/postgres/session_store.go	NULLIF($5, '')::uuid	NULL::uuid
+sql-session-drops-unusable-organization	internal/postgres/session_store.go	COALESCE(m.organization_id::text, '')	COALESCE(s.active_organization_id::text, '')
+sql-session-without-organization	internal/postgres/session_store.go	LEFT JOIN usable_memberships m	JOIN usable_memberships m
+sql-only-usable-members	internal/postgres/credential_store.go	OR EXISTS (SELECT 1 FROM usable_memberships m WHERE m.user_id = u.id)	OR EXISTS (SELECT 1 FROM usable_memberships m)
+sql-session-admin-still-admin	internal/postgres/session_store.go	(EXISTS (SELECT 1 FROM platform_admins a WHERE a.user_id = s.user_id)	(EXISTS (SELECT 1 FROM platform_admins a)
+sql-session-member-still-usable	internal/postgres/session_store.go	OR EXISTS (SELECT 1 FROM usable_memberships u WHERE u.user_id = s.user_id)	OR EXISTS (SELECT 1 FROM usable_memberships u)

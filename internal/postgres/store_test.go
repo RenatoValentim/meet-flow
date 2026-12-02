@@ -77,10 +77,13 @@ func TestIntegrationStoreReportsAnUnavailableDatabase(t *testing.T) {
 		"claim":            func() error { _, err := store.ClaimSecondFactorTry(ctx, hashOf(1), now, 5); return err },
 		"accept":           func() error { _, err := store.AcceptSecondFactorStep(ctx, admin.UserID, 1); return err },
 		"delete attempt":   func() error { return store.DeleteLoginAttempt(ctx, hashOf(1)) },
-		"promote":          func() error { _, err := store.PromoteLoginAttempt(ctx, hashOf(1), hashOf(2), now, now); return err },
-		"find session":     func() error { _, err := store.FindActiveSession(ctx, hashOf(1), now); return err },
-		"delete session":   func() error { _, err := store.DeleteActiveSession(ctx, hashOf(1), now); return err },
-		"create admin":     func() error { return store.CreateFirstPlatformAdmin(ctx, admin) },
+		"promote": func() error {
+			_, err := store.PromoteLoginAttempt(ctx, hashOf(1), hashOf(2), now, identity.StartedSession{ExpiresAt: now})
+			return err
+		},
+		"find session":   func() error { _, err := store.FindActiveSession(ctx, hashOf(1), now); return err },
+		"delete session": func() error { _, err := store.DeleteActiveSession(ctx, hashOf(1), now); return err },
+		"create admin":   func() error { return store.CreateFirstPlatformAdmin(ctx, admin) },
 	}
 	for name, operation := range operations {
 		err := operation()

@@ -10,6 +10,7 @@ import (
 
 const (
 	platformAdminSessionLifetime = 8 * time.Hour
+	userSessionLifetime          = 30 * 24 * time.Hour
 	loginAttemptLifetime         = 10 * time.Minute
 	maxSecondFactorTries         = 5
 )
@@ -42,6 +43,7 @@ type Dependencies struct {
 	Credentials CredentialStore
 	Attempts    LoginAttemptStore
 	Sessions    SessionStore
+	Access      OrganizationAccess
 }
 
 // Service runs login and session operations.
@@ -50,10 +52,12 @@ type Service struct {
 	decoyHash string
 }
 
-// IssuedToken is a new bearer token and the instant it stops being valid.
+// IssuedToken is a new bearer token, the instant it stops being valid, and for a session the
+// Organization it starts in, if any.
 type IssuedToken struct {
-	Token     Token
-	ExpiresAt time.Time
+	Token              Token
+	ExpiresAt          time.Time
+	ActiveOrganization OrganizationID
 }
 
 // NewService returns a Service, preparing the decoy hash that keeps login time the same for unknown

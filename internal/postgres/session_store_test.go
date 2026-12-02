@@ -18,11 +18,11 @@ func TestIntegrationPromoteConsumesTheAttemptOnce(t *testing.T) {
 		t.Fatalf("create attempt: %v", err)
 	}
 
-	promoted, err := store.PromoteLoginAttempt(ctx, hashOf(1), hashOf(2), now, expires)
+	promoted, err := store.PromoteLoginAttempt(ctx, hashOf(1), hashOf(2), now, identity.StartedSession{ExpiresAt: expires})
 	if err != nil || !promoted {
 		t.Fatalf("first promote: %v, error %v", promoted, err)
 	}
-	promoted, err = store.PromoteLoginAttempt(ctx, hashOf(1), hashOf(3), now, expires)
+	promoted, err = store.PromoteLoginAttempt(ctx, hashOf(1), hashOf(3), now, identity.StartedSession{ExpiresAt: expires})
 	if err != nil || promoted {
 		t.Fatalf("second promote: %v, error %v", promoted, err)
 	}
@@ -42,7 +42,7 @@ func TestIntegrationPromoteRefusesAnExpiredAttempt(t *testing.T) {
 	if err := store.CreateLoginAttempt(ctx, hashOf(1), admin.UserID, now); err != nil {
 		t.Fatalf("create attempt: %v", err)
 	}
-	promoted, err := store.PromoteLoginAttempt(ctx, hashOf(1), hashOf(2), now, now.Add(time.Hour))
+	promoted, err := store.PromoteLoginAttempt(ctx, hashOf(1), hashOf(2), now, identity.StartedSession{ExpiresAt: now.Add(time.Hour)})
 	if err != nil || promoted {
 		t.Fatalf("promoted %v, error %v", promoted, err)
 	}
@@ -57,7 +57,7 @@ func TestIntegrationSessionEndsAndExpires(t *testing.T) {
 		if err := store.CreateLoginAttempt(ctx, hashOf(seed), admin.UserID, now.Add(time.Minute)); err != nil {
 			t.Fatalf("create attempt: %v", err)
 		}
-		if _, err := store.PromoteLoginAttempt(ctx, hashOf(seed), hashOf(seed+1), now, expires); err != nil {
+		if _, err := store.PromoteLoginAttempt(ctx, hashOf(seed), hashOf(seed+1), now, identity.StartedSession{ExpiresAt: expires}); err != nil {
 			t.Fatalf("promote: %v", err)
 		}
 	}

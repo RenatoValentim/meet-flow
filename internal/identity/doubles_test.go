@@ -55,6 +55,12 @@ type stubStore struct {
 	sessionErr  error
 	ended       bool
 	endErr      error
+	notAdmin    bool
+	choices     []identity.OrganizationChoice
+	accessErr   error
+	started     identity.StartedSession
+	chosen      bool
+	chooseErr   error
 }
 
 func (s *stubStore) FindCredentials(context.Context, identity.Email) (identity.Credentials, error) {
@@ -77,8 +83,25 @@ func (s *stubStore) DeleteLoginAttempt(context.Context, identity.TokenHash) erro
 	return s.deleteErr
 }
 
-func (s *stubStore) PromoteLoginAttempt(context.Context, identity.TokenHash, identity.TokenHash, time.Time, time.Time) (bool, error) {
+func (s *stubStore) PromoteLoginAttempt(
+	_ context.Context, _, _ identity.TokenHash, _ time.Time, started identity.StartedSession,
+) (bool, error) {
+	s.started = started
 	return s.promoted, s.promoteErr
+}
+
+func (s *stubStore) SetActiveOrganization(
+	context.Context, identity.TokenHash, identity.UserID, identity.OrganizationID, time.Time,
+) (bool, error) {
+	return s.chosen, s.chooseErr
+}
+
+func (s *stubStore) IsPlatformAdmin(context.Context, identity.UserID) (bool, error) {
+	return !s.notAdmin, s.accessErr
+}
+
+func (s *stubStore) UsableOrganizations(context.Context, identity.UserID) ([]identity.OrganizationChoice, error) {
+	return s.choices, s.accessErr
 }
 
 func (s *stubStore) FindActiveSession(context.Context, identity.TokenHash, time.Time) (identity.CurrentSession, error) {
@@ -111,7 +134,7 @@ func newFixture(t *testing.T, randomness io.Reader, secrets plainSecrets) servic
 	}
 	service, err := identity.NewService(context.Background(), identity.Dependencies{
 		Clock: fixedClock{now}, Randomness: randomness, Hasher: hasher, Secrets: secrets,
-		Credentials: store, Attempts: store, Sessions: store,
+		Credentials: store, Attempts: store, Sessions: store, Access: store,
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)

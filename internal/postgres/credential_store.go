@@ -10,15 +10,18 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/identity"
 )
 
-const selectCredentials = `SELECT u.id::text, u.password_hash
-	FROM users u JOIN platform_admins a ON a.user_id = u.id
-	WHERE u.email = $1`
+const selectCredentials = `SELECT u.id::text, u.password_hash FROM users u
+	WHERE u.email = $1 AND (EXISTS (SELECT 1 FROM platform_admins a WHERE a.user_id = u.id)
+		OR EXISTS (SELECT 1 FROM usable_memberships m WHERE m.user_id = u.id))`
 
-// FindCredentials returns the credentials of the Platform Admin with email, or identity.ErrNotFound.
+// FindCredentials returns the credentials of the User with email who is a Platform Admin or holds
+// a usable Membership, or identity.ErrNotFound.
 func (s *Store) FindCredentials(ctx context.Context, email identity.Email) (identity.Credentials, error) {
 	var credentials identity.Credentials
-	err := s.pool.QueryRow(ctx, selectCredentials, string(email)).
-		Scan((*string)(&credentials.UserID), &credentials.PasswordHash)
+	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, selectCredentials, string(email)).
+			Scan((*string)(&credentials.UserID), &credentials.PasswordHash)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return identity.Credentials{}, identity.ErrNotFound
 	}

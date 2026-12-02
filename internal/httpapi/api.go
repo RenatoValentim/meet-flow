@@ -32,6 +32,8 @@ type api struct {
 	organizations OrganizationManager
 	inviter       FirstAdminInviter
 	journey       InvitationJourney
+	chooser       OrganizationChooser
+	viewer        OrganizationViewer
 	logger        *slog.Logger
 }
 
@@ -45,12 +47,14 @@ func NewHandler(authenticator Authenticator, organizations OrganizationManager, 
 	mux := http.NewServeMux()
 	mux.HandleFunc(routeLogin, a.beginLogin)
 	mux.HandleFunc(routeSecondFactor, a.completeLogin)
-	mux.HandleFunc(routeReadSession, a.readSession)
 	mux.HandleFunc(routeEndSession, a.endSession)
 	mux.HandleFunc(routeCreateOrganization, a.createOrganization)
 	mux.HandleFunc(routePlatformAuditRecord, a.platformAuditRecords)
 	for _, option := range options {
 		option(a, mux)
+	}
+	if a.chooser == nil {
+		mux.HandleFunc(routeReadSession, a.readSession)
 	}
 	return a.observe(mux)
 }

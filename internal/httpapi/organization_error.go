@@ -13,6 +13,7 @@ const (
 	codeInvalidName           errorCode = "invalid_organization_name"
 	codeInvalidTimeZone       errorCode = "invalid_time_zone"
 	codeInvalidContactEmail   errorCode = "invalid_contact_email"
+	codeChooseOrganization    errorCode = "active_organization_required"
 )
 
 func classifyOrganization(err error) (apiError, bool) {
@@ -29,6 +30,12 @@ func classifyOrganization(err error) (apiError, bool) {
 	case errors.Is(err, identity.ErrInvalidEmail):
 		return apiError{http.StatusBadRequest, codeInvalidContactEmail,
 			"The contact email is not a valid address. Enter one address such as name@example.com."}, true
+	case errors.Is(err, organizations.ErrNotFound), errors.Is(err, identity.ErrNotFound):
+		return apiError{http.StatusNotFound, codeOrganizationNotFound,
+			"We could not find that Organization among yours. Check the link, or choose one of your Organizations."}, true
+	case errors.Is(err, organizations.ErrActiveOrganizationRequired):
+		return apiError{http.StatusConflict, codeChooseOrganization,
+			"Choose which of your Organizations to work in first, then try again."}, true
 	default:
 		return apiError{}, false
 	}

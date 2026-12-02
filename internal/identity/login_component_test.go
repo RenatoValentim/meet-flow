@@ -63,7 +63,7 @@ func newRealModule(ctx context.Context, t *testing.T) realModule {
 	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
 	service, err := identity.NewService(ctx, identity.Dependencies{
 		Clock: fixedClock{now}, Randomness: rand.Reader, Hasher: hasher, Secrets: box,
-		Credentials: store, Attempts: store, Sessions: store,
+		Credentials: store, Attempts: store, Sessions: store, Access: store,
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)
@@ -175,7 +175,7 @@ func TestComponentSecretIsUnreadableWithAnotherKey(t *testing.T) {
 	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
 	service, err := identity.NewService(ctx, identity.Dependencies{
 		Clock: fixedClock{now}, Randomness: rand.Reader, Hasher: hasher, Secrets: other,
-		Credentials: store, Attempts: store, Sessions: store,
+		Credentials: store, Attempts: store, Sessions: store, Access: store,
 	})
 	if err != nil {
 		t.Fatalf("new service: %v", err)

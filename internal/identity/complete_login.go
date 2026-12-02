@@ -53,7 +53,7 @@ func (s *Service) CompleteLogin(ctx context.Context, rawAttempt, code string) (I
 	if !accepted {
 		return IssuedToken{}, s.refuseCode(ctx, attempt, claim)
 	}
-	return s.promote(ctx, attempt, now)
+	return s.promote(ctx, attempt, claim.UserID, now)
 }
 
 func (s *Service) acceptCode(ctx context.Context, claim ClaimedTry, code string, now time.Time) (bool, error) {
@@ -82,18 +82,25 @@ func (s *Service) refuseCode(ctx context.Context, attempt Token, claim ClaimedTr
 	return ErrLoginAttemptEnded
 }
 
-func (s *Service) promote(ctx context.Context, attempt Token, now time.Time) (IssuedToken, error) {
+func (s *Service) promote(ctx context.Context, attempt Token, user UserID, now time.Time) (IssuedToken, error) {
+	organization, admin, err := s.startingOrganization(ctx, user)
+	if err != nil {
+		return IssuedToken{}, err
+	}
 	session, err := GenerateToken(s.Randomness)
 	if err != nil {
 		return IssuedToken{}, err
 	}
-	expiresAt := now.Add(platformAdminSessionLifetime)
-	promoted, err := s.Sessions.PromoteLoginAttempt(ctx, attempt.Hash(), session.Hash(), now, expiresAt)
+	started := StartedSession{ExpiresAt: now.Add(userSessionLifetime), ActiveOrganization: organization}
+	if admin {
+		started.ExpiresAt = now.Add(platformAdminSessionLifetime)
+	}
+	promoted, err := s.Sessions.PromoteLoginAttempt(ctx, attempt.Hash(), session.Hash(), now, started)
 	if err != nil {
 		return IssuedToken{}, fmt.Errorf("promote login attempt: %w", err)
 	}
 	if !promoted {
 		return IssuedToken{}, ErrLoginAttemptEnded
 	}
-	return IssuedToken{Token: session, ExpiresAt: expiresAt}, nil
+	return IssuedToken{Token: session, ExpiresAt: started.ExpiresAt, ActiveOrganization: organization}, nil
 }

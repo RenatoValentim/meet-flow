@@ -30,6 +30,8 @@ func (h *harness) sessionOfUser(email string, platformAdmin bool) string {
 		if _, err := h.pool.Exec(ctx, `INSERT INTO platform_admins (user_id) VALUES ($1)`, userID); err != nil {
 			h.t.Fatalf("insert platform admin: %v", err)
 		}
+	} else {
+		h.joinOwnOrganization(userID)
 	}
 	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
@@ -45,6 +47,22 @@ func (h *harness) sessionOfUser(email string, platformAdmin bool) string {
 	return token
 }
 
+func (h *harness) joinOwnOrganization(userID string) {
+	h.t.Helper()
+	ctx := context.Background()
+	organization := uuid.NewString()
+	_, err := h.pool.Exec(ctx, `INSERT INTO organizations (id, name, time_zone, contact_email, status, created_at)
+		VALUES ($1, 'Customer', 'UTC', 'contact@customer.example', 'active', $2)`, organization, h.clock.Now())
+	if err != nil {
+		h.t.Fatalf("insert organization: %v", err)
+	}
+	_, err = h.pool.Exec(ctx, `INSERT INTO memberships (id, user_id, organization_id, name, job_title, status, created_at)
+		VALUES ($1, $2, $3, 'Person', 'Clerk', 'active', $4)`, uuid.NewString(), userID, organization, h.clock.Now())
+	if err != nil {
+		h.t.Fatalf("insert membership: %v", err)
+	}
+}
+
 func (h *harness) countRows(table string) int {
 	h.t.Helper()
 	var count int
@@ -58,6 +76,7 @@ func TestAcceptanceOnlyAPlatformAdminCanCreateAnOrganization(t *testing.T) {
 	h := newHarness(t)
 	h.createFirstAdmin()
 	outsider := h.sessionOfOrdinaryUser()
+	before := h.countRows("organizations")
 
 	anonymous := h.request(http.MethodPost, "/organizations", "", newOrganizationBody)
 	forbidden := h.request(http.MethodPost, "/organizations", outsider, newOrganizationBody)
@@ -71,7 +90,7 @@ func TestAcceptanceOnlyAPlatformAdminCanCreateAnOrganization(t *testing.T) {
 	if code := forbidden.errorCode(t); code != "platform_admin_required" {
 		t.Errorf("error code = %s", code)
 	}
-	if count := h.countRows("organizations"); count != 0 {
-		t.Errorf("%d organizations were stored", count)
+	if count := h.countRows("organizations"); count != before {
+		t.Errorf("%d organizations were stored", count-before)
 	}
 }

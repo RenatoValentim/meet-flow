@@ -15,31 +15,40 @@ const (
 	promoteAttempt = `WITH consumed AS (
 			DELETE FROM login_attempts WHERE token_hash = $1 AND expires_at > $3 RETURNING user_id
 		)
-		INSERT INTO sessions (token_hash, user_id, expires_at)
-		SELECT $2, user_id, $4 FROM consumed`
-	selectSession = `SELECT user_id::text, expires_at FROM sessions WHERE token_hash = $1 AND expires_at > $2`
+		INSERT INTO sessions (token_hash, user_id, expires_at, active_organization_id) SELECT $2, user_id, $4, NULLIF($5, '')::uuid
+		FROM consumed`
+	selectSession = `SELECT s.user_id::text, s.expires_at, COALESCE(m.organization_id::text, '')
+		FROM sessions s
+		LEFT JOIN usable_memberships m ON m.user_id = s.user_id AND m.organization_id = s.active_organization_id
+		WHERE s.token_hash = $1 AND s.expires_at > $2
+			AND (EXISTS (SELECT 1 FROM platform_admins a WHERE a.user_id = s.user_id)
+				OR EXISTS (SELECT 1 FROM usable_memberships u WHERE u.user_id = s.user_id))`
 	deleteSession = `DELETE FROM sessions WHERE token_hash = $1 AND expires_at > $2`
 )
 
 // PromoteLoginAttempt atomically consumes a live attempt and creates a session from it, reporting
 // false when the attempt is gone or expired.
 func (s *Store) PromoteLoginAttempt(
-	ctx context.Context, attempt, session identity.TokenHash, now, expiresAt time.Time,
+	ctx context.Context, attempt, session identity.TokenHash, now time.Time, started identity.StartedSession,
 ) (bool, error) {
-	tag, err := s.pool.Exec(ctx, promoteAttempt, attempt[:], session[:], now, expiresAt)
+	tag, err := s.pool.Exec(ctx, promoteAttempt, attempt[:], session[:], now, started.ExpiresAt,
+		string(started.ActiveOrganization))
 	if err != nil {
 		return false, fmt.Errorf("promote attempt: %w", err)
 	}
 	return tag.RowsAffected() == 1, nil
 }
 
-// FindActiveSession returns the unexpired session with hash, or identity.ErrNotFound.
+// FindActiveSession returns the unexpired session with hash whose User can still log in, or
+// identity.ErrNotFound. The active Organization is empty unless the User can still work in it.
 func (s *Store) FindActiveSession(
 	ctx context.Context, hash identity.TokenHash, now time.Time,
 ) (identity.CurrentSession, error) {
 	var session identity.CurrentSession
-	err := s.pool.QueryRow(ctx, selectSession, hash[:], now).
-		Scan((*string)(&session.UserID), &session.ExpiresAt)
+	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, selectSession, hash[:], now).
+			Scan((*string)(&session.UserID), &session.ExpiresAt, (*string)(&session.ActiveOrganization))
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return identity.CurrentSession{}, identity.ErrNotFound
 	}

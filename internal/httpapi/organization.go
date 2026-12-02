@@ -77,14 +77,18 @@ func (a *api) createOrganization(w http.ResponseWriter, r *http.Request) {
 		a.writeFailure(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, organizationResponse{
+	writeJSON(w, http.StatusCreated, toOrganizationResponse(organization))
+}
+
+func toOrganizationResponse(organization organizations.Organization) organizationResponse {
+	return organizationResponse{
 		ID:           string(organization.ID),
 		Name:         organization.Name,
 		TimeZone:     organization.TimeZone,
 		ContactEmail: string(organization.ContactEmail),
 		Status:       string(organization.Status),
 		CreatedAt:    organization.CreatedAt,
-	})
+	}
 }
 
 func (a *api) platformAuditRecords(w http.ResponseWriter, r *http.Request) {

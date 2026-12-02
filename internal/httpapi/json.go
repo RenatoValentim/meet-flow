@@ -15,7 +15,7 @@ const (
 
 type requestBody interface {
 	*credentialsRequest | *secondFactorRequest | *organizationRequest | *inviteRequest | *confirmCodeRequest |
-		*accountRequest | *acceptRequest
+		*accountRequest | *acceptRequest | *chooseOrganizationRequest
 }
 
 func decodeStrict[T requestBody](w http.ResponseWriter, r *http.Request, target T) bool {
@@ -50,7 +50,8 @@ func expectEnd(decoder *json.Decoder) error {
 }
 
 func writeJSON[T tokenResponse | sessionResponse | organizationResponse | auditRecordsResponse | errorBody |
-	invitationSentResponse | invitationViewResponse | proofResponse | authenticatorResponse](w http.ResponseWriter, status int, body T) {
+	invitationSentResponse | invitationViewResponse | proofResponse | authenticatorResponse |
+	memberSessionResponse](w http.ResponseWriter, status int, body T) {
 	w.Header().Set(contentTypeHeader, contentTypeJSON)
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
