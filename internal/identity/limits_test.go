@@ -69,3 +69,23 @@ func (t tenthFailure) Record(context.Context, ratelimit.Scope, string, time.Time
 	t.store.recorded++
 	return nil
 }
+
+func TestComponentLoginLimitsCountTheThreatModelWindows(t *testing.T) {
+	f := emailCodeFixture(t)
+
+	if _, err := f.service.BeginLogin(context.Background(), "pessoa@example.com", "a sturdy passphrase 42"); err != nil {
+		t.Fatalf("begin login: %v", err)
+	}
+
+	want := map[ratelimit.Scope]time.Duration{
+		"login_failure_email_client": 15 * time.Minute,
+		"login_failure_email":        time.Hour,
+		"login_failure_client":       15 * time.Minute,
+		"login_code_send_user":       15 * time.Minute,
+	}
+	for scope, window := range want {
+		if got := f.now.Sub(f.store.windowStarts[scope]); got != window {
+			t.Errorf("%s window = %v, want %v", scope, got, window)
+		}
+	}
+}

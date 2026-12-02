@@ -44,6 +44,7 @@ func (s plainSecrets) Seal(plaintext, _ []byte) ([]byte, error) { return plainte
 
 type stubStore struct {
 	recentFailures int
+	windowStarts   map[ratelimit.Scope]time.Time
 	recorded       int
 	attempt        identity.NewLoginAttempt
 	loginCodes     []identity.LoginCodeMessage
@@ -189,7 +190,11 @@ func (c *adminCreator) CreateFirstPlatformAdmin(_ context.Context, admin identit
 	return c.err
 }
 
-func (s *stubStore) Recent(context.Context, ratelimit.Scope, string, time.Time) (ratelimit.Window, error) {
+func (s *stubStore) Recent(_ context.Context, scope ratelimit.Scope, _ string, since time.Time) (ratelimit.Window, error) {
+	if s.windowStarts == nil {
+		s.windowStarts = map[ratelimit.Scope]time.Time{}
+	}
+	s.windowStarts[scope] = since
 	return ratelimit.Window{Count: s.recentFailures}, nil
 }
 

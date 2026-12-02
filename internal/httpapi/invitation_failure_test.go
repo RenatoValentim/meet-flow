@@ -66,17 +66,17 @@ func TestFunctionalInvitationFailuresExplainTheNextStep(t *testing.T) {
 }
 
 func TestFunctionalLimitedClientsAreToldWhenToRetry(t *testing.T) {
-	for retry, want := range map[time.Duration]string{
-		31 * time.Minute:                 "1860",
-		90*time.Second + time.Nanosecond: "91",
-		time.Nanosecond:                  "1",
+	for retry, want := range map[time.Duration]struct{ seconds, message string }{
+		31 * time.Minute:                 {"1860", "Try again in 31 minute(s)."},
+		90*time.Second + time.Nanosecond: {"91", "Try again in 2 minute(s)."},
+		time.Nanosecond:                  {"1", "Try again in 1 minute(s)."},
 	} {
 		stub := &stubInvitations{err: &directory.TooManyAttemptsError{RetryAfter: retry}}
 		recorder := do(invitationHandler(stub), http.MethodGet, "/invitations/t", "", "")
-		if recorder.Code != http.StatusTooManyRequests || recorder.Header().Get("Retry-After") != want {
+		if recorder.Code != http.StatusTooManyRequests || recorder.Header().Get("Retry-After") != want.seconds {
 			t.Errorf("%v: status %d, Retry-After %q", retry, recorder.Code, recorder.Header().Get("Retry-After"))
 		}
-		if !strings.Contains(recorder.Body.String(), "too_many_attempts") || !strings.Contains(recorder.Body.String(), "Try again in") {
+		if !strings.Contains(recorder.Body.String(), "too_many_attempts") || !strings.Contains(recorder.Body.String(), want.message) {
 			t.Errorf("body = %s", recorder.Body.String())
 		}
 	}

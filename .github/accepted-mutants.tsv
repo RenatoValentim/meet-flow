@@ -1,2 +1,3 @@
 file	mutator	source	reason
 internal/secretbox/box.go	CONDITIONALS_BOUNDARY	if len(sealed) < b.aead.NonceSize() {	A value exactly one nonce long has no authentication tag, so decryption rejects it with the same ErrCannotOpen.
+internal/directory/proof.go	INVERT_LOGICAL	if err != nil || !invitation.HasProof {	A malformed proof or an Invitation without one still fails the hash comparison, so it ends in the same ErrProofInvalid.
