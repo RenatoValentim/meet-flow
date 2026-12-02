@@ -15,10 +15,10 @@ const (
 	promoteAttempt = `WITH consumed AS (
 			DELETE FROM login_attempts WHERE token_hash = $1 AND expires_at > $3 RETURNING user_id
 		)
-		INSERT INTO sessions (token_hash, user_id, expires_at, active_organization_id) SELECT $2, user_id, $4, NULLIF($5, '')::uuid
-		FROM consumed`
-	selectSession = `SELECT s.user_id::text, s.expires_at, COALESCE(m.organization_id::text, '')
-		FROM sessions s
+		INSERT INTO sessions (token_hash, user_id, expires_at, active_organization_id, second_factor_at)
+		SELECT $2, user_id, $4, NULLIF($5, '')::uuid, $3 FROM consumed`
+	selectSession = `SELECT s.user_id::text, s.expires_at, COALESCE(m.organization_id::text, ''),
+			COALESCE(s.second_factor_at, 'epoch') FROM sessions s
 		LEFT JOIN usable_memberships m ON m.user_id = s.user_id AND m.organization_id = s.active_organization_id
 		WHERE s.token_hash = $1 AND s.expires_at > $2
 			AND (EXISTS (SELECT 1 FROM platform_admins a WHERE a.user_id = s.user_id)
@@ -47,7 +47,8 @@ func (s *Store) FindActiveSession(
 	var session identity.CurrentSession
 	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, selectSession, hash[:], now).
-			Scan((*string)(&session.UserID), &session.ExpiresAt, (*string)(&session.ActiveOrganization))
+			Scan((*string)(&session.UserID), &session.ExpiresAt, (*string)(&session.ActiveOrganization),
+				&session.SecondFactorAt)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return identity.CurrentSession{}, identity.ErrNotFound

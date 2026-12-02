@@ -50,4 +50,10 @@ var (
 	ErrMembershipNotFound = errors.New("membership not found")
 	// ErrAssignmentNotFound means the Membership is not placed in that Department.
 	ErrAssignmentNotFound = errors.New("department assignment not found")
+	// ErrRecentSecondFactorRequired means the action needs a second factor from the last 15 minutes.
+	ErrRecentSecondFactorRequired = errors.New("recent second factor required")
+	// ErrInvalidOrganizationRole means the role is not an Organization role.
+	ErrInvalidOrganizationRole = errors.New("invalid organization role")
+	// ErrAuditorHoldsNoDepartment means an Organization Auditor would hold a Department Assignment.
+	ErrAuditorHoldsNoDepartment = errors.New("an organization auditor holds no department assignment")
 )

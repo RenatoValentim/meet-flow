@@ -31,4 +31,8 @@ var (
 	ErrNotFound = errors.New("not found")
 	// ErrInvalidSecondFactor means the second factor is neither authenticator_app nor email_code.
 	ErrInvalidSecondFactor = errors.New("invalid second factor")
+	// ErrRecentSecondFactorRequired means the session's second factor is older than 15 minutes.
+	ErrRecentSecondFactorRequired = errors.New("recent second factor required")
+	// ErrNoPendingAuthenticator means no authenticator enrolment was started.
+	ErrNoPendingAuthenticator = errors.New("no pending authenticator")
 )

@@ -48,3 +48,6 @@ const ActionDepartmentAssignmentChanged Action = "department_assignment_changed"
 
 // ActionDepartmentAssignmentRemoved is a Membership removed from a Department.
 const ActionDepartmentAssignmentRemoved Action = "department_assignment_removed"
+
+// ActionOrganizationRoleChanged is an Organization Admin granting or removing an Organization role.
+const ActionOrganizationRoleChanged Action = "organization_role_changed"

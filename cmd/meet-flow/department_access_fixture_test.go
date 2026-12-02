@@ -68,3 +68,10 @@ func (m *member) inviteTo(session, department, email, role string) apiResponse {
 	return m.h.request(http.MethodPost, organizationURL+m.organization+invitationsPath, session,
 		`{"email":"`+email+`","department_id":"`+department+`","role":"`+role+`"}`)
 }
+
+func (m *member) useEmailCodes(t *testing.T, email string) {
+	t.Helper()
+	if _, err := m.h.pool.Exec(context.Background(), `UPDATE users SET sealed_second_factor_secret = NULL WHERE email = $1`, email); err != nil {
+		t.Fatalf("switch to email codes: %v", err)
+	}
+}

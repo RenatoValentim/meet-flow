@@ -12,6 +12,7 @@ type CurrentSession struct {
 	UserID             UserID
 	ExpiresAt          time.Time
 	ActiveOrganization OrganizationID
+	SecondFactorAt     time.Time
 }
 
 // SessionStore creates, finds, and ends sessions by the hash of their token.

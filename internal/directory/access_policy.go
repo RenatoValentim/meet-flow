@@ -19,8 +19,9 @@ const ActionViewPeople AccessAction = "view_people"
 
 // Actor is what the Access policy knows about a Membership in the active Organization.
 type Actor struct {
-	OrganizationAdmin bool
-	Departments       map[organizations.DepartmentID]Role
+	OrganizationAdmin   bool
+	OrganizationAuditor bool
+	Departments         map[organizations.DepartmentID]Role
 }
 
 // AccessRequest is an action on a Department. Role is the role granted, or the role of the
@@ -34,10 +35,14 @@ type AccessRequest struct {
 // Allows is the single Access policy for the people of Departments. It denies anything it does not
 // explicitly allow (CA-02). An Organization Admin manages every Department. A Department Manager
 // views the people of their own Department and invites or removes only Collaborators and Department
-// Readers there. Nobody else manages people.
+// Readers there. An Organization Auditor views the people of every Department. Nobody else manages or
+// views people.
 func Allows(actor Actor, request AccessRequest) bool {
 	if actor.OrganizationAdmin {
 		return adminAllows(request)
+	}
+	if actor.OrganizationAuditor && request.Action == ActionViewPeople {
+		return true
 	}
 	if actor.Departments[request.Department] != RoleDepartmentManager {
 		return false

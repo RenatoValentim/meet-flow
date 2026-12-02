@@ -94,6 +94,7 @@ rls-write-department_assignments	internal/postgres/migrations/0013_member_invita
 sql-member-invitation-columns	internal/postgres/member_invitation_store.go	(id, department_id, organization_id, email,	(id, organization_id, department_id, email,
 sql-member-invitation-department	internal/postgres/member_invitation_store.go	FROM departments d WHERE d.id = $2	FROM departments d WHERE (d.id = $2 OR true)
 sql-member-invitation-revoke-pending	internal/postgres/member_invitation_store.go	WHERE id = $1 AND consumed_at IS NULL AND revoked_at IS NULL`	WHERE id = $1`
-sql-actor-only-admins	internal/postgres/actor_store.go	AND organization_role = 'organization_admin')	)
+sql-actor-own-role	internal/postgres/actor_store.go	WHERE m.status = 'active' AND m.user_id = $1`	WHERE m.status = 'active'`
 sql-actor-own-departments	internal/postgres/actor_store.go	WHERE m.user_id = $1 AND m.status = 'active'`	WHERE m.status = 'active'`
 sql-unassign-one-membership	internal/postgres/assignment_store.go	DELETE FROM department_assignments WHERE department_id = $1 AND membership_id = $2	DELETE FROM department_assignments WHERE department_id = $1
+sql-session-columns	internal/postgres/session_store.go	expires_at, active_organization_id, second_factor_at)	expires_at, second_factor_at, active_organization_id)

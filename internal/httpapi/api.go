@@ -38,6 +38,8 @@ type api struct {
 	administrator OrganizationAdministrator
 	members       MemberInviter
 	people        DepartmentPeopleManager
+	roles         OrganizationRoleManager
+	enroller      AuthenticatorEnroller
 	logger        *slog.Logger
 }
 

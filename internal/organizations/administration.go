@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -12,10 +13,11 @@ import (
 )
 
 // Member is a User working in their active Organization. Organization is empty when the session
-// has not chosen one.
+// has not chosen one. SecondFactorAt is when the session last completed a second factor.
 type Member struct {
-	User         identity.UserID
-	Organization ID
+	User           identity.UserID
+	Organization   ID
+	SecondFactorAt time.Time
 }
 
 // AdministrationStore persists the settings and Departments of the active Organization. Each

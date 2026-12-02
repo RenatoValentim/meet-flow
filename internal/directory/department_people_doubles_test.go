@@ -58,3 +58,15 @@ func (f *fakePeople) ManagerNotice(context.Context, organizations.ID, organizati
 func (f *fakePeople) Profile(context.Context, organizations.Member) (directory.Profile, error) {
 	return f.profile, f.err
 }
+
+func (f *fakePeople) SetOrganizationRole(
+	_ context.Context, _ organizations.ID, _ directory.MembershipID, role directory.Role, record audit.Record,
+) error {
+	f.role = role
+	f.records = append(f.records, record)
+	return f.err
+}
+
+func (f *fakePeople) OrganizationAuditRecords(context.Context, organizations.ID) ([]audit.Record, error) {
+	return f.records, f.err
+}

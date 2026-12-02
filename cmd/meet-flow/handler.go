@@ -58,6 +58,8 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		Sessions:    store,
 		Access:      store,
 		Mailer:      deps.mailer,
+		Sealer:      box,
+		Enrolments:  store,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create identity service: %w", err)
@@ -68,18 +70,24 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		Admins:     store,
 		Store:      store,
 	})
-	invitations := directory.NewService(directory.Dependencies{
-		Clock: deps.clock, Randomness: rand.Reader, BaseURL: deps.baseURL, Admins: store, Mailer: deps.mailer,
-		Issuer: store, Finder: store, Limiter: store, Codes: store, Accounts: store, Hasher: hasher,
-		Sealer: box, Opener: box, Stager: store, Acceptor: store, OrganizationAdmins: store, Members: store, Logins: store,
-		Actors: store, Assignments: store, Profiles: store,
-	})
+	invitations := newDirectory(deps, store, hasher, box)
 	return httpapi.NewHandler(service, organizationService, deps.logger,
 		httpapi.WithInvitations(invitations, invitations, invitations),
 		httpapi.WithMemberInvitations(invitations),
 		httpapi.WithDepartmentPeople(invitations),
+		httpapi.WithOrganizationRoles(invitations),
+		httpapi.WithAuthenticatorEnrolment(service),
 		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
 		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
 			Clock: deps.clock, Randomness: rand.Reader, Store: store,
 		}))), nil
+}
+
+func newDirectory(deps handlerDependencies, store *postgres.Store, hasher *passwordhash.Hasher, box *secretbox.Box) *directory.Service {
+	return directory.NewService(directory.Dependencies{
+		Clock: deps.clock, Randomness: rand.Reader, BaseURL: deps.baseURL, Admins: store, Mailer: deps.mailer,
+		Issuer: store, Finder: store, Limiter: store, Codes: store, Accounts: store, Hasher: hasher,
+		Sealer: box, Opener: box, Stager: store, Acceptor: store, OrganizationAdmins: store, Members: store, Logins: store,
+		Actors: store, Assignments: store, Profiles: store, Roles: store,
+	})
 }

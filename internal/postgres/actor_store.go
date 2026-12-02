@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -11,8 +12,8 @@ import (
 )
 
 const (
-	selectActorAdmin = `SELECT EXISTS (SELECT 1 FROM memberships
-		WHERE user_id = $1 AND status = 'active' AND organization_role = 'organization_admin')`
+	selectActorRole = `SELECT COALESCE(m.organization_role, ''), u.sealed_second_factor_secret IS NOT NULL
+		FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.status = 'active' AND m.user_id = $1`
 	selectActorDepartments = `SELECT a.department_id::text, a.role FROM department_assignments a
 		JOIN memberships m ON m.id = a.membership_id WHERE m.user_id = $1 AND m.status = 'active'`
 )
@@ -22,9 +23,17 @@ const (
 func (s *Store) ActorOf(ctx context.Context, member organizations.Member) (directory.Actor, error) {
 	actor := directory.Actor{Departments: map[organizations.DepartmentID]directory.Role{}}
 	err := s.inScope(ctx, activeOrganizationScope(member.Organization), func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, selectActorAdmin, string(member.User)).Scan(&actor.OrganizationAdmin); err != nil {
+		var role string
+		var authenticator bool
+		err := tx.QueryRow(ctx, selectActorRole, string(member.User)).Scan(&role, &authenticator)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
+		if role == string(directory.RoleOrganizationAdmin) && !authenticator {
+			return organizations.ErrAuthenticatorRequired
+		}
+		actor.OrganizationAdmin = role == string(directory.RoleOrganizationAdmin)
+		actor.OrganizationAuditor = role == string(directory.RoleOrganizationAuditor)
 		rows, err := tx.Query(ctx, selectActorDepartments, string(member.User))
 		if err != nil {
 			return err

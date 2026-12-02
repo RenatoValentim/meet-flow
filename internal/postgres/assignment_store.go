@@ -37,7 +37,7 @@ func (s *Store) SaveAssignment(
 			return directory.ErrMembershipNotFound
 		}
 		if err != nil {
-			return err
+			return auditorFailure(err)
 		}
 		return insertRecord(ctx, tx, record)
 	})

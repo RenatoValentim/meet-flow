@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/RenatoValentim/meet-flow/internal/directory"
+	"github.com/RenatoValentim/meet-flow/internal/identity"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
@@ -18,6 +19,11 @@ const (
 	codeAccessDenied          errorCode = "access_denied"
 	codeMembershipNotFound    errorCode = "membership_not_found"
 	codeAssignmentNotFound    errorCode = "assignment_not_found"
+	codeRecentFactor          errorCode = "recent_second_factor_required"
+	codeInvalidOrgRole        errorCode = "invalid_organization_role"
+	codeAuditorNoDepartment   errorCode = "auditor_holds_no_department"
+	codeAuthenticatorRequired errorCode = "authenticator_required"
+	codeNoPendingEnrolment    errorCode = "no_pending_authenticator"
 )
 
 func classifyDepartment(err error) (apiError, bool) {
@@ -59,6 +65,28 @@ func classifyAccess(err error) (apiError, bool) {
 	case errors.Is(err, directory.ErrAssignmentNotFound):
 		return apiError{http.StatusNotFound, codeAssignmentNotFound,
 			"That person is not in this Department. Check the list of the Department's people."}, true
+	default:
+		return classifyRoles(err)
+	}
+}
+
+func classifyRoles(err error) (apiError, bool) {
+	switch {
+	case errors.Is(err, directory.ErrRecentSecondFactorRequired), errors.Is(err, identity.ErrRecentSecondFactorRequired):
+		return apiError{http.StatusForbidden, codeRecentFactor,
+			"For your safety, this needs a second factor from the last 15 minutes. Log in again, then retry."}, true
+	case errors.Is(err, directory.ErrInvalidOrganizationRole):
+		return apiError{http.StatusBadRequest, codeInvalidOrgRole,
+			"The role must be organization_admin, organization_auditor, or empty to remove it."}, true
+	case errors.Is(err, directory.ErrAuditorHoldsNoDepartment):
+		return apiError{http.StatusConflict, codeAuditorNoDepartment,
+			"An Organization Auditor cannot be in a Department. Remove their Departments first, or choose another role."}, true
+	case errors.Is(err, organizations.ErrAuthenticatorRequired):
+		return apiError{http.StatusForbidden, codeAuthenticatorRequired,
+			"Organization Admins must use an authenticator app. Enrol one in your session settings, then retry."}, true
+	case errors.Is(err, identity.ErrNoPendingAuthenticator):
+		return apiError{http.StatusConflict, codeNoPendingEnrolment,
+			"Start the authenticator enrolment first, then confirm it with a code from the app."}, true
 	default:
 		return apiError{}, false
 	}

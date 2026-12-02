@@ -15,7 +15,8 @@ import (
 const (
 	departmentNameIndex   = "departments_unique_name"
 	selectOrganizationAdm = `SELECT EXISTS (SELECT 1 FROM memberships
-		WHERE user_id = $1 AND status = 'active' AND organization_role = 'organization_admin')`
+		WHERE user_id = $1 AND status = 'active' AND organization_role = 'organization_admin'),
+		EXISTS (SELECT 1 FROM users WHERE id = $1 AND sealed_second_factor_secret IS NOT NULL)`
 	updateSettings = `UPDATE organizations SET name = $2, time_zone = $3 WHERE id = $1
 		RETURNING id::text, name, time_zone, contact_email, status, created_at`
 	insertDepartment  = `INSERT INTO departments (id, name, code, created_at) VALUES ($1, $2, $3, $4)`
@@ -24,14 +25,18 @@ const (
 )
 
 // IsOrganizationAdmin reports whether member holds an active Organization Admin Membership in
-// member's Organization. It reads only within that Organization.
+// member's Organization. It reads only within that Organization, and returns
+// organizations.ErrAuthenticatorRequired for an Organization Admin who logs in with email codes.
 func (s *Store) IsOrganizationAdmin(ctx context.Context, member organizations.Member) (bool, error) {
-	var allowed bool
+	var allowed, authenticator bool
 	err := s.inScope(ctx, activeOrganizationScope(member.Organization), func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, selectOrganizationAdm, string(member.User)).Scan(&allowed)
+		return tx.QueryRow(ctx, selectOrganizationAdm, string(member.User)).Scan(&allowed, &authenticator)
 	})
 	if err != nil {
 		return false, fmt.Errorf("check organization admin: %w", err)
+	}
+	if allowed && !authenticator {
+		return false, organizations.ErrAuthenticatorRequired
 	}
 	return allowed, nil
 }

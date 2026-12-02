@@ -45,6 +45,8 @@ type Dependencies struct {
 	Sessions    SessionStore
 	Access      OrganizationAccess
 	Mailer      LoginCodeSender
+	Sealer      SecretSealer
+	Enrolments  AuthenticatorEnrolments
 }
 
 // Service runs login and session operations.

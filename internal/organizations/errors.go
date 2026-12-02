@@ -15,6 +15,9 @@ var (
 	ErrActiveOrganizationRequired = errors.New("active organization required")
 	// ErrOrganizationAdminRequired means the actor is not an Organization Admin of the active Organization.
 	ErrOrganizationAdminRequired = errors.New("organization admin required")
+	// ErrAuthenticatorRequired means an Organization Admin must enrol an authenticator app before
+	// using Organization Admin powers.
+	ErrAuthenticatorRequired = errors.New("authenticator required")
 	// ErrInvalidDepartmentName means the Department name is empty or longer than 120 characters.
 	ErrInvalidDepartmentName = errors.New("invalid department name")
 	// ErrInvalidDepartmentCode means the Department code is longer than 20 characters.

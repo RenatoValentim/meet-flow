@@ -18,6 +18,9 @@ type Role string
 // RoleOrganizationAdmin administers an Organization's structure and people.
 const RoleOrganizationAdmin Role = "organization_admin"
 
+// RoleOrganizationAuditor reads across an Organization and its Audit Records and changes nothing.
+const RoleOrganizationAuditor Role = "organization_auditor"
+
 // RoleDepartmentManager manages the people and work of a Department.
 const RoleDepartmentManager Role = "department_manager"
 

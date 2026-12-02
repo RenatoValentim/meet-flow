@@ -68,6 +68,7 @@ type Dependencies struct {
 	Actors             ActorReader
 	Assignments        AssignmentStore
 	Profiles           ProfileReader
+	Roles              OrganizationRoles
 }
 
 // Service runs Invitation operations.

@@ -53,7 +53,7 @@ func expectEnd(decoder *json.Decoder) error {
 func writeJSON[T tokenResponse | sessionResponse | organizationResponse | auditRecordsResponse | errorBody |
 	invitationSentResponse | invitationViewResponse | proofResponse | authenticatorResponse |
 	memberSessionResponse | departmentResponse | departmentsResponse | assignmentResponse | peopleResponse |
-	profileResponse](w http.ResponseWriter, status int, body T) {
+	profileResponse | organizationRoleResponse](w http.ResponseWriter, status int, body T) {
 	w.Header().Set(contentTypeHeader, contentTypeJSON)
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)

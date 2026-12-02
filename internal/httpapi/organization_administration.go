@@ -49,7 +49,9 @@ func WithOrganizationAdministration(administrator OrganizationAdministrator) Opt
 }
 
 func memberOf(session identity.CurrentSession) organizations.Member {
-	return organizations.Member{User: session.UserID, Organization: organizations.ID(session.ActiveOrganization)}
+	return organizations.Member{
+		User: session.UserID, Organization: organizations.ID(session.ActiveOrganization), SecondFactorAt: session.SecondFactorAt,
+	}
 }
 
 func pathOrganizationID(r *http.Request) organizations.ID {

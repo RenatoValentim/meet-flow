@@ -101,6 +101,10 @@ func (a *api) platformAuditRecords(w http.ResponseWriter, r *http.Request) {
 		a.writeFailure(w, r, err)
 		return
 	}
+	writeJSON(w, http.StatusOK, toAuditRecordsResponse(records))
+}
+
+func toAuditRecordsResponse(records []audit.Record) auditRecordsResponse {
 	response := auditRecordsResponse{AuditRecords: make([]auditRecordResponse, 0, len(records))}
 	for _, record := range records {
 		response.AuditRecords = append(response.AuditRecords, auditRecordResponse{
@@ -111,5 +115,5 @@ func (a *api) platformAuditRecords(w http.ResponseWriter, r *http.Request) {
 			OccurredAt:     record.OccurredAt,
 		})
 	}
-	writeJSON(w, http.StatusOK, response)
+	return response
 }

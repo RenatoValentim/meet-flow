@@ -18,7 +18,7 @@ func departmentRoles() []directory.Role {
 
 func everyActor() []directory.Actor {
 	var actors []directory.Actor
-	for _, admin := range []bool{false, true} {
+	for _, standing := range []directory.Actor{{}, {OrganizationAdmin: true}, {OrganizationAuditor: true}} {
 		for _, own := range departmentRoles() {
 			for _, other := range departmentRoles() {
 				roles := map[organizations.DepartmentID]directory.Role{}
@@ -28,7 +28,8 @@ func everyActor() []directory.Actor {
 				if other != "" {
 					roles[otherDepartment] = other
 				}
-				actors = append(actors, directory.Actor{OrganizationAdmin: admin, Departments: roles})
+				standing.Departments = roles
+				actors = append(actors, standing)
 			}
 		}
 	}
@@ -77,7 +78,21 @@ func expectedDecision(actor directory.Actor, request directory.AccessRequest) bo
 	if actor.OrganizationAdmin {
 		return request.Action == directory.ActionViewPeople || request.Role != directory.RoleOrganizationAdmin
 	}
+	if actor.OrganizationAuditor && request.Action == directory.ActionViewPeople {
+		return true
+	}
 	return actor.Departments[request.Department] == directory.RoleDepartmentManager && managerMayGrant(request)
+}
+
+func TestPropertyAnAuditorOnlyEverViews(t *testing.T) {
+	for _, actor := range everyActor() {
+		for _, request := range everyRequest() {
+			manages := actor.Departments[request.Department] == directory.RoleDepartmentManager
+			if actor.OrganizationAuditor && !manages && request.Action != directory.ActionViewPeople && directory.Allows(actor, request) {
+				t.Errorf("auditor %+v may %+v", actor, request)
+			}
+		}
+	}
 }
 
 func TestPropertyTheAccessPolicyMatchesTheAgreedMatrix(t *testing.T) {
@@ -105,7 +120,8 @@ func TestPropertyNonAdminsActOnlyInTheDepartmentTheyManage(t *testing.T) {
 	for _, actor := range everyActor() {
 		for _, request := range everyRequest() {
 			manages := actor.Departments[request.Department] == directory.RoleDepartmentManager
-			if !actor.OrganizationAdmin && !manages && directory.Allows(actor, request) {
+			viewing := actor.OrganizationAuditor && request.Action == directory.ActionViewPeople
+			if !actor.OrganizationAdmin && !manages && !viewing && directory.Allows(actor, request) {
 				t.Errorf("actor %+v may %+v", actor, request)
 			}
 		}
