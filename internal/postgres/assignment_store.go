@@ -15,7 +15,7 @@ import (
 
 const (
 	saveAssignment = `INSERT INTO department_assignments (id, membership_id, department_id, role, created_at)
-		SELECT $1, m.id, d.id, $4, $5 FROM memberships m JOIN departments d ON d.id = $3
+		SELECT $1, m.id, d.id, $4, $5 FROM memberships m JOIN departments d ON d.id = $3 AND d.status = 'active'
 		WHERE m.id = $2 AND m.status <> 'ended'
 		ON CONFLICT (membership_id, department_id) DO UPDATE SET role = EXCLUDED.role
 		RETURNING (SELECT user_id::text FROM memberships WHERE id = $2)`

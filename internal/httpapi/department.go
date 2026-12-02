@@ -12,9 +12,10 @@ type departmentRequest struct {
 }
 
 type departmentResponse struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Code string `json:"code,omitempty"`
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Code   string `json:"code,omitempty"`
+	Status string `json:"status,omitempty"`
 }
 
 type departmentsResponse struct {
@@ -22,7 +23,9 @@ type departmentsResponse struct {
 }
 
 func toDepartmentResponse(department organizations.Department) departmentResponse {
-	return departmentResponse{ID: string(department.ID), Name: department.Name, Code: department.Code}
+	return departmentResponse{
+		ID: string(department.ID), Name: department.Name, Code: department.Code, Status: string(department.Status),
+	}
 }
 
 func (a *api) listDepartments(w http.ResponseWriter, r *http.Request) {

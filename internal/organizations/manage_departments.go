@@ -50,7 +50,7 @@ func (a *Administration) saveDepartment(
 	if err != nil {
 		return Department{}, err
 	}
-	department := Department{ID: id, Organization: member.Organization, Name: parsed.Name, Code: parsed.Code}
+	department := Department{ID: id, Organization: member.Organization, Name: parsed.Name, Code: parsed.Code, Status: DepartmentActive}
 	if err := save(ctx, department, record); err != nil {
 		return Department{}, fmt.Errorf("save department: %w", err)
 	}

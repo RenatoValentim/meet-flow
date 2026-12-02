@@ -20,7 +20,7 @@ func (s *Store) Departments(ctx context.Context, organization organizations.ID) 
 		}
 		departments, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (organizations.Department, error) {
 			department := organizations.Department{Organization: organization}
-			err := row.Scan((*string)(&department.ID), &department.Name, &department.Code)
+			err := row.Scan((*string)(&department.ID), &department.Name, &department.Code, (*string)(&department.Status))
 			return department, err
 		})
 		return err

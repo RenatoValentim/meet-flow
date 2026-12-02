@@ -21,7 +21,7 @@ const (
 		RETURNING id::text, name, time_zone, contact_email, status, created_at`
 	insertDepartment  = `INSERT INTO departments (id, name, code, created_at) VALUES ($1, $2, $3, $4)`
 	updateDepartment  = `UPDATE departments SET name = $2, code = $3 WHERE id = $1`
-	selectDepartments = `SELECT id::text, name, code FROM departments ORDER BY name, id`
+	selectDepartments = `SELECT id::text, name, code, status FROM departments ORDER BY name, id`
 )
 
 // IsOrganizationAdmin reports whether member holds an active Organization Admin Membership in

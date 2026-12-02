@@ -40,6 +40,7 @@ type AdministrationDependencies struct {
 	Clock      Clock
 	Randomness io.Reader
 	Store      AdministrationStore
+	Statuses   DepartmentStatuses
 }
 
 // Administration runs the operations of Organization Admins on their active Organization.

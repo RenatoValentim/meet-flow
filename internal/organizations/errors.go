@@ -26,4 +26,8 @@ var (
 	ErrDepartmentNameTaken = errors.New("department name taken")
 	// ErrDepartmentNotFound means the Department does not exist or is outside the caller's reach.
 	ErrDepartmentNotFound = errors.New("department not found")
+	// ErrInvalidDepartmentStatus means the status is neither active nor inactive.
+	ErrInvalidDepartmentStatus = errors.New("invalid department status")
+	// ErrDepartmentStatusUnchanged means the Department already has that status.
+	ErrDepartmentStatusUnchanged = errors.New("department status unchanged")
 )

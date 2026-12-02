@@ -63,3 +63,9 @@ const ActionMembershipEnded Action = "membership_ended"
 
 // ActionMembershipEndDateSet is an Organization Admin setting or clearing a Membership's end date.
 const ActionMembershipEndDateSet Action = "membership_end_date_set"
+
+// ActionDepartmentInactivated is an Organization Admin inactivating a Department.
+const ActionDepartmentInactivated Action = "department_inactivated"
+
+// ActionDepartmentReactivated is an Organization Admin reactivating a Department.
+const ActionDepartmentReactivated Action = "department_reactivated"

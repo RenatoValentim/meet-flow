@@ -13,6 +13,7 @@ const (
 	routeListDepartments  = "GET /organizations/{organization}/departments"
 	routeCreateDepartment = "POST /organizations/{organization}/departments"
 	routeChangeDepartment = "PUT /organizations/{organization}/departments/{department}"
+	routeDepartmentStatus = "PUT /organizations/{organization}/departments/{department}/status"
 	pathDepartment        = "department"
 )
 
@@ -29,6 +30,9 @@ type OrganizationAdministrator interface {
 		input organizations.DepartmentInput,
 	) (organizations.Department, error)
 	Departments(ctx context.Context, member organizations.Member, id organizations.ID) ([]organizations.Department, error)
+	ChangeDepartmentStatus(
+		ctx context.Context, member organizations.Member, id organizations.ID, department, status string,
+	) (organizations.DepartmentStatus, error)
 }
 
 type settingsRequest struct {
@@ -45,6 +49,7 @@ func WithOrganizationAdministration(administrator OrganizationAdministrator) Opt
 		mux.HandleFunc(routeListDepartments, a.listDepartments)
 		mux.HandleFunc(routeCreateDepartment, a.createDepartment)
 		mux.HandleFunc(routeChangeDepartment, a.changeDepartment)
+		mux.HandleFunc(routeDepartmentStatus, a.changeDepartmentStatus)
 	}
 }
 
@@ -74,4 +79,22 @@ func (a *api) changeSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, toOrganizationResponse(changed))
+}
+
+func (a *api) changeDepartmentStatus(w http.ResponseWriter, r *http.Request) {
+	session, ok := a.authenticateRequest(w, r)
+	if !ok {
+		return
+	}
+	var request membershipStatusRequest
+	if !decodeStrict(w, r, &request) {
+		return
+	}
+	department := r.PathValue(pathDepartment)
+	status, err := a.administrator.ChangeDepartmentStatus(r.Context(), memberOf(session), pathOrganizationID(r), department, request.Status)
+	if err != nil {
+		a.writeFailure(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, departmentResponse{ID: department, Status: string(status)})
 }

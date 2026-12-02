@@ -14,7 +14,7 @@ import (
 const (
 	insertMemberInvitation = `INSERT INTO invitations
 		(id, department_id, organization_id, email, role, token_hash, user_id, invited_by, created_at, expires_at)
-		SELECT $1, d.id, d.organization_id, $3, $4, $5, $6, $7, $8, $9 FROM departments d WHERE d.id = $2`
+		SELECT $1, d.id, d.organization_id, $3, $4, $5, $6, $7, $8, $9 FROM departments d WHERE d.id = $2 AND d.status = 'active'`
 	revokePendingInvitation = `UPDATE invitations SET revoked_at = $2
 		WHERE id = $1 AND consumed_at IS NULL AND revoked_at IS NULL`
 )

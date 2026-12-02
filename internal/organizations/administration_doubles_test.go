@@ -61,9 +61,18 @@ func newAdministration(store *administrationStore) *organizations.Administration
 		Clock:      fixedClock{now: time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)},
 		Randomness: rand.Reader,
 		Store:      store,
+		Statuses:   store,
 	})
 }
 
 func admin() organizations.Member {
 	return organizations.Member{User: "admin", Organization: activeOrganization}
+}
+
+func (s *administrationStore) SetDepartmentStatus(
+	_ context.Context, department organizations.Department, _ time.Time, record audit.Record,
+) error {
+	s.departments = append(s.departments, department)
+	s.records = append(s.records, record)
+	return s.changeErr
 }

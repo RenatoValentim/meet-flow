@@ -80,7 +80,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		httpapi.WithAuthenticatorEnrolment(service),
 		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
 		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
-			Clock: deps.clock, Randomness: rand.Reader, Store: store,
+			Clock: deps.clock, Randomness: rand.Reader, Store: store, Statuses: store,
 		}))), nil
 }
 
