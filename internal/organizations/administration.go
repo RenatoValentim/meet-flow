@@ -13,11 +13,13 @@ import (
 )
 
 // Member is a User working in their active Organization. Organization is empty when the session
-// has not chosen one. SecondFactorAt is when the session last completed a second factor.
+// has not chosen one. SecondFactorAt is when the session last completed a second factor, and At is
+// when the request was checked.
 type Member struct {
 	User           identity.UserID
 	Organization   ID
 	SecondFactorAt time.Time
+	At             time.Time
 }
 
 // AdministrationStore persists the settings and Departments of the active Organization. Each

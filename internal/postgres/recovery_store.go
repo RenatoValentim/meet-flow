@@ -14,7 +14,7 @@ import (
 const (
 	insertRecovery = `INSERT INTO password_recoveries (token_hash, user_id, expires_at) VALUES ($1, $2, $3)`
 	selectRecovery = `SELECT r.user_id::text, u.email, r.expires_at, u.sealed_second_factor_secret,
-			u.last_accepted_second_factor_step
+			u.last_accepted_second_factor_step, COALESCE(r.staged_password_hash, ''), r.staged_secret
 		FROM password_recoveries r JOIN users u ON u.id = r.user_id
 		WHERE r.token_hash = $1 AND r.consumed_at IS NULL AND r.expires_at > $2 AND r.tries < $3`
 	failRecovery    = `UPDATE password_recoveries SET tries = tries + 1 WHERE token_hash = $1`
@@ -23,6 +23,9 @@ const (
 	storePassword   = `UPDATE users SET password_hash = $2 WHERE id = $1`
 	endUserSessions = `DELETE FROM sessions WHERE user_id = $1`
 	endUserAttempts = `DELETE FROM login_attempts WHERE user_id = $1`
+	replaceSecret   = `UPDATE users SET sealed_second_factor_secret = $2, last_accepted_second_factor_step = $3 WHERE id = $1`
+	stageFactor     = `UPDATE password_recoveries SET staged_password_hash = $2, staged_secret = $3
+		WHERE token_hash = $1 AND consumed_at IS NULL`
 )
 
 var errRecoveryRaced = errors.New("recovery already used")
@@ -40,7 +43,8 @@ func (s *Store) CreateRecovery(ctx context.Context, hash identity.TokenHash, use
 func (s *Store) FindRecovery(ctx context.Context, hash identity.TokenHash, now time.Time, maxTries int) (identity.Recovery, error) {
 	var recovery identity.Recovery
 	err := s.pool.QueryRow(ctx, selectRecovery, hash[:], now, maxTries).Scan((*string)(&recovery.UserID),
-		(*string)(&recovery.Email), &recovery.ExpiresAt, &recovery.SealedSecret, &recovery.LastAcceptedStep)
+		(*string)(&recovery.Email), &recovery.ExpiresAt, &recovery.SealedSecret, &recovery.LastAcceptedStep,
+		&recovery.StagedPassword, &recovery.StagedSecret)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return identity.Recovery{}, identity.ErrNotFound
 	}
@@ -91,6 +95,10 @@ func (s *Store) CompletePasswordRecovery(ctx context.Context, change identity.Ne
 }
 
 func acceptRecoveryStep(ctx context.Context, tx pgx.Tx, change identity.NewPassword) error {
+	if change.ReplaceSecret {
+		_, err := tx.Exec(ctx, replaceSecret, string(change.User), change.SealedSecret, change.Step)
+		return err
+	}
 	if change.Step == 0 {
 		return nil
 	}
@@ -100,6 +108,14 @@ func acceptRecoveryStep(ctx context.Context, tx pgx.Tx, change identity.NewPassw
 	}
 	if tag.RowsAffected() != 1 {
 		return errRecoveryRaced
+	}
+	return nil
+}
+
+// StageRecoveryFactor keeps the hashed password and sealed secret on the unused recovery with hash.
+func (s *Store) StageRecoveryFactor(ctx context.Context, hash identity.TokenHash, passwordHash string, sealed []byte) error {
+	if _, err := s.pool.Exec(ctx, stageFactor, hash[:], passwordHash, sealed); err != nil {
+		return fmt.Errorf("stage recovery factor: %w", err)
 	}
 	return nil
 }

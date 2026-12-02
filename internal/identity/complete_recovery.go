@@ -28,17 +28,7 @@ func (s *Service) CompleteRecovery(ctx context.Context, rawToken, password, code
 		return fmt.Errorf("hash password: %w", err)
 	}
 	change := NewPassword{Recovery: token.Hash(), User: recovery.UserID, PasswordHash: hash, Step: step, At: s.Clock.Now()}
-	completed, err := s.Recoveries.CompletePasswordRecovery(ctx, change)
-	if err != nil {
-		return fmt.Errorf("complete recovery: %w", err)
-	}
-	if !completed {
-		return ErrRecoveryUnavailable
-	}
-	if err := s.RecoveryMail.SendPasswordChanged(ctx, PasswordChangedMessage{To: recovery.Email}); err != nil {
-		return fmt.Errorf("send password change notice: %w", err)
-	}
-	return nil
+	return s.finishRecovery(ctx, change, recovery.Email, nil)
 }
 
 func (s *Service) proveCurrentFactor(ctx context.Context, token Token, recovery Recovery, code string) (int64, error) {

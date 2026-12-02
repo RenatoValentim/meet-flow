@@ -37,4 +37,6 @@ var (
 	ErrNoPendingAuthenticator = errors.New("no pending authenticator")
 	// ErrRecoveryUnavailable means the recovery link is unknown, already used, expired, or out of tries.
 	ErrRecoveryUnavailable = errors.New("recovery unavailable")
+	// ErrAdminNeedsAuthenticator means an Organization Admin tried to move to email codes.
+	ErrAdminNeedsAuthenticator = errors.New("an organization admin needs an authenticator app")
 )

@@ -75,3 +75,11 @@ const ActionOrganizationSuspended Action = "organization_suspended"
 
 // ActionOrganizationReactivated is a Platform Admin reactivating a Suspended Organization.
 const ActionOrganizationReactivated Action = "organization_reactivated"
+
+// ActionAdminRecoveryHoldStarted is an Organization Admin's powers being withheld after they replaced a
+// lost second factor.
+const ActionAdminRecoveryHoldStarted Action = "admin_recovery_hold_started"
+
+// ActionAdminRecoveryHoldCancelled is an Admin Recovery Hold cancelled through its link, which
+// suspends the held Membership. Its actor is the held User.
+const ActionAdminRecoveryHoldCancelled Action = "admin_recovery_hold_cancelled"

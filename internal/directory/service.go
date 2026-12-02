@@ -70,6 +70,7 @@ type Dependencies struct {
 	Profiles           ProfileReader
 	Roles              OrganizationRoles
 	Lifecycle          MembershipLifecycle
+	Holds              HoldCancellations
 }
 
 // Service runs Invitation operations.

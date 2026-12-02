@@ -29,6 +29,7 @@ type PasswordChangedMessage struct {
 type RecoveryMailer interface {
 	SendRecoveryLink(ctx context.Context, message RecoveryMessage) error
 	SendPasswordChanged(ctx context.Context, message PasswordChangedMessage) error
+	SendHoldNotice(ctx context.Context, message HoldNoticeMessage) error
 }
 
 // RecoveryStore keeps password recoveries by the hash of their token.

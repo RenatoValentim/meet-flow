@@ -13,6 +13,7 @@ type CurrentSession struct {
 	ExpiresAt          time.Time
 	ActiveOrganization OrganizationID
 	SecondFactorAt     time.Time
+	CheckedAt          time.Time
 }
 
 // SessionStore creates, finds, and ends sessions by the hash of their token.
@@ -45,13 +46,15 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (CurrentSes
 	if err != nil {
 		return CurrentSession{}, ErrUnauthenticated
 	}
-	session, err := s.Sessions.FindActiveSession(ctx, token.Hash(), s.Clock.Now())
+	now := s.Clock.Now()
+	session, err := s.Sessions.FindActiveSession(ctx, token.Hash(), now)
 	if errors.Is(err, ErrNotFound) {
 		return CurrentSession{}, ErrUnauthenticated
 	}
 	if err != nil {
 		return CurrentSession{}, fmt.Errorf("find session: %w", err)
 	}
+	session.CheckedAt = now
 	return session, nil
 }
 

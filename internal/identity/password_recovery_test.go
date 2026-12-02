@@ -140,3 +140,7 @@ func TestComponentAnUnusableRecoveryLinkIsRefused(t *testing.T) {
 		t.Errorf("store failure: %v", err)
 	}
 }
+
+func (f *fakeRecoveries) SendHoldNotice(context.Context, identity.HoldNoticeMessage) error {
+	return nil
+}

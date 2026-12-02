@@ -17,6 +17,20 @@ type capturedMail struct {
 	notices     []directory.AssignmentNoticeMessage
 	recoveries  []identity.RecoveryMessage
 	changes     []identity.PasswordChangedMessage
+	holds       []identity.HoldNoticeMessage
+}
+
+func (c *capturedMail) SendHoldNotice(_ context.Context, message identity.HoldNoticeMessage) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.holds = append(c.holds, message)
+	return nil
+}
+
+func (c *capturedMail) holdNotices() []identity.HoldNoticeMessage {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]identity.HoldNoticeMessage(nil), c.holds...)
 }
 
 func (c *capturedMail) SendRecoveryLink(_ context.Context, message identity.RecoveryMessage) error {

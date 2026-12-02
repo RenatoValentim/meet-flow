@@ -78,6 +78,15 @@ func (m *Mailer) SendPasswordChanged(_ context.Context, message identity.Passwor
 	return m.deliver(message.To, "Your meet-flow password was changed", body)
 }
 
+// SendHoldNotice tells another Organization Admin or the Organization Contact about an Admin
+// Recovery Hold and how to cancel it.
+func (m *Mailer) SendHoldNotice(_ context.Context, message identity.HoldNoticeMessage) error {
+	body := fmt.Sprintf("An Organization Admin of %s replaced a lost second factor. Their admin powers are withheld "+
+		"for 24 hours.\r\n\r\nIf you do not recognize this, cancel it here, which suspends that Membership:\r\n\r\n%s\r\n",
+		message.Organization, message.CancelLink)
+	return m.deliver(message.To, "An Organization Admin recovered their login", body)
+}
+
 func (m *Mailer) deliver(to identity.Email, subject, body string) error {
 	headers := []string{
 		"From: " + m.config.From, "To: " + string(to), "Subject: " + subject,

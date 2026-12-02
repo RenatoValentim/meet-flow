@@ -16,7 +16,9 @@ const (
 	departmentNameIndex   = "departments_unique_name"
 	selectOrganizationAdm = `SELECT EXISTS (SELECT 1 FROM memberships
 		WHERE user_id = $1 AND status = 'active' AND organization_role = 'organization_admin'),
-		EXISTS (SELECT 1 FROM users WHERE id = $1 AND sealed_second_factor_secret IS NOT NULL)`
+		EXISTS (SELECT 1 FROM users WHERE id = $1 AND sealed_second_factor_secret IS NOT NULL),
+		EXISTS (SELECT 1 FROM admin_recovery_holds h JOIN memberships hm ON hm.id = h.membership_id
+			WHERE hm.user_id = $1 AND h.cancelled_at IS NULL AND h.until > $2)`
 	updateSettings = `UPDATE organizations SET name = $2, time_zone = $3 WHERE id = $1
 		RETURNING id::text, name, time_zone, contact_email, status, created_at`
 	insertDepartment  = `INSERT INTO departments (id, name, code, created_at) VALUES ($1, $2, $3, $4)`
@@ -26,19 +28,28 @@ const (
 
 // IsOrganizationAdmin reports whether member holds an active Organization Admin Membership in
 // member's Organization. It reads only within that Organization, and returns
-// organizations.ErrAuthenticatorRequired for an Organization Admin who logs in with email codes.
+// organizations.ErrAuthenticatorRequired for an Organization Admin who logs in with email codes and
+// organizations.ErrAdminRecoveryHold for one whose powers are withheld at member.At.
 func (s *Store) IsOrganizationAdmin(ctx context.Context, member organizations.Member) (bool, error) {
-	var allowed, authenticator bool
+	var allowed, authenticator, held bool
 	err := s.inScope(ctx, activeOrganizationScope(member.Organization), func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, selectOrganizationAdm, string(member.User)).Scan(&allowed, &authenticator)
+		return tx.QueryRow(ctx, selectOrganizationAdm, string(member.User), member.At).Scan(&allowed, &authenticator, &held)
 	})
 	if err != nil {
 		return false, fmt.Errorf("check organization admin: %w", err)
 	}
-	if allowed && !authenticator {
+	return adminStanding(allowed, authenticator, held)
+}
+
+func adminStanding(admin, authenticator, held bool) (bool, error) {
+	switch {
+	case admin && !authenticator:
 		return false, organizations.ErrAuthenticatorRequired
+	case admin && held:
+		return false, organizations.ErrAdminRecoveryHold
+	default:
+		return admin, nil
 	}
-	return allowed, nil
 }
 
 // ChangeSettings stores settings of Organization id with record in one transaction, within the

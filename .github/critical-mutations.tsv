@@ -108,3 +108,12 @@ sql-recovery-single-use	internal/postgres/recovery_store.go	WHERE token_hash = $
 sql-recovery-read-unused	internal/postgres/recovery_store.go	r.consumed_at IS NULL AND r.expires_at > $2	r.expires_at > $2
 sql-recovery-own-sessions	internal/postgres/recovery_store.go	DELETE FROM sessions WHERE user_id = $1`	DELETE FROM sessions`
 sql-recovery-expiry	internal/postgres/recovery_store.go	r.expires_at > $2 AND r.tries < $3	r.expires_at >= $2 AND r.tries < $3
+rls-enable-admin_recovery_holds	internal/postgres/migrations/0021_admin_recovery_hold.sql	ALTER TABLE admin_recovery_holds ENABLE ROW LEVEL SECURITY	ALTER TABLE admin_recovery_holds DISABLE ROW LEVEL SECURITY
+rls-force-admin_recovery_holds	internal/postgres/migrations/0021_admin_recovery_hold.sql	ALTER TABLE admin_recovery_holds FORCE ROW LEVEL SECURITY	ALTER TABLE admin_recovery_holds NO FORCE ROW LEVEL SECURITY
+rls-read-admin_recovery_holds	internal/postgres/migrations/0021_admin_recovery_hold.sql	ON admin_recovery_holds USING (EXISTS (SELECT 1 FROM memberships m WHERE m.id = membership_id))	ON admin_recovery_holds USING (true)
+rls-write-admin_recovery_holds	internal/postgres/migrations/0021_admin_recovery_hold.sql	WITH CHECK (EXISTS (SELECT 1 FROM memberships m WHERE m.id = membership_id));	WITH CHECK (true);
+sql-hold-organization	internal/postgres/admin_hold_store.go	JOIN organizations o ON o.id = m.organization_id	JOIN organizations o ON o.id <> m.organization_id
+sql-hold-peers-same-organization	internal/postgres/admin_hold_store.go	ON peer.organization_id = m.organization_id AND peer.id <> m.id	ON peer.id <> m.id
+sql-hold-cancel-audit-columns	internal/postgres/hold_cancel_store.go	(id, actor_user_id, action, organization_id, occurred_at)	(id, organization_id, action, actor_user_id, occurred_at)
+sql-hold-cancel-audit-organization	internal/postgres/hold_cancel_store.go	'admin_recovery_hold_cancelled', organization_id, $3	'admin_recovery_hold_cancelled', user_id, $3
+sql-hold-withholds-admin	internal/postgres/administration_store.go	h.cancelled_at IS NULL AND h.until > $2)`	h.cancelled_at IS NULL AND h.until < $2)`

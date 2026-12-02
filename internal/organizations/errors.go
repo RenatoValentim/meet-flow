@@ -18,6 +18,9 @@ var (
 	// ErrAuthenticatorRequired means an Organization Admin must enrol an authenticator app before
 	// using Organization Admin powers.
 	ErrAuthenticatorRequired = errors.New("authenticator required")
+	// ErrAdminRecoveryHold means an Organization Admin's powers are withheld for 24 hours after they
+	// replaced a lost second factor.
+	ErrAdminRecoveryHold = errors.New("admin recovery hold")
 	// ErrInvalidDepartmentName means the Department name is empty or longer than 120 characters.
 	ErrInvalidDepartmentName = errors.New("invalid department name")
 	// ErrInvalidDepartmentCode means the Department code is longer than 20 characters.

@@ -43,6 +43,8 @@ type api struct {
 	enroller      AuthenticatorEnroller
 	lifecycle     MembershipLifecycleManager
 	recoverer     PasswordRecoverer
+	replacer      LostFactorReplacer
+	canceller     HoldCanceller
 	logger        *slog.Logger
 }
 

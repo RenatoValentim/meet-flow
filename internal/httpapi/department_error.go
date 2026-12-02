@@ -24,6 +24,8 @@ const (
 	codeAuditorNoDepartment   errorCode = "auditor_holds_no_department"
 	codeAuthenticatorRequired errorCode = "authenticator_required"
 	codeNoPendingEnrolment    errorCode = "no_pending_authenticator"
+	codeAdminRecoveryHold     errorCode = "admin_recovery_hold"
+	codeAdminNeedsApp         errorCode = "admin_needs_authenticator"
 )
 
 func classifyDepartment(err error) (apiError, bool) {
@@ -84,6 +86,12 @@ func classifyRoles(err error) (apiError, bool) {
 	case errors.Is(err, organizations.ErrAuthenticatorRequired):
 		return apiError{http.StatusForbidden, codeAuthenticatorRequired,
 			"Organization Admins must use an authenticator app. Enrol one in your session settings, then retry."}, true
+	case errors.Is(err, organizations.ErrAdminRecoveryHold):
+		return apiError{http.StatusForbidden, codeAdminRecoveryHold,
+			"Your admin powers return 24 hours after you replaced your second factor. Everything else works now."}, true
+	case errors.Is(err, identity.ErrAdminNeedsAuthenticator):
+		return apiError{http.StatusConflict, codeAdminNeedsApp,
+			"Organization Admins must use an authenticator app. Choose authenticator_app instead."}, true
 	case errors.Is(err, identity.ErrNoPendingAuthenticator):
 		return apiError{http.StatusConflict, codeNoPendingEnrolment,
 			"Start the authenticator enrolment first, then confirm it with a code from the app."}, true

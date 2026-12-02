@@ -51,6 +51,8 @@ type Dependencies struct {
 	BaseURL      string
 	Recoveries   RecoveryStore
 	RecoveryMail RecoveryMailer
+	Holds        AdminHolds
+	LostFactors  LostFactorStore
 }
 
 // Service runs login and session operations.

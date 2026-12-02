@@ -64,4 +64,6 @@ var (
 	ErrInvalidEndDate = errors.New("invalid end date")
 	// ErrMembershipStatusUnchanged means the Membership is already in that status.
 	ErrMembershipStatusUnchanged = errors.New("membership status unchanged")
+	// ErrHoldUnavailable means the Admin Recovery Hold link is unknown, used, or its hold ended.
+	ErrHoldUnavailable = errors.New("admin recovery hold unavailable")
 )

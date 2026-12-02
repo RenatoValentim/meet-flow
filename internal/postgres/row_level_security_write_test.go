@@ -78,6 +78,11 @@ func TestIntegrationAnActiveOrganizationCannotInsertForAnother(t *testing.T) {
 			_, err := tx.Exec(ctx, insertForeignDepartment, uuid.NewString(), f.second.organization, now)
 			return err
 		},
+		"admin recovery hold": func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `INSERT INTO admin_recovery_holds (token_hash, membership_id, until) VALUES ('x', $1, $2)`,
+				f.second.membership, now)
+			return err
+		},
 		"department assignment": func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, insertForeignAssignment, uuid.NewString(), f.first.membership, f.second.department, now)
 			return err

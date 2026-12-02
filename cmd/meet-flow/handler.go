@@ -65,6 +65,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		httpapi.WithMembershipLifecycle(invitations),
 		httpapi.WithAuthenticatorEnrolment(service),
 		httpapi.WithPasswordRecovery(service),
+		httpapi.WithLostFactorRecovery(service, invitations),
 		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
 		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
 			Clock: deps.clock, Randomness: rand.Reader, Store: store, Statuses: store,
@@ -76,7 +77,7 @@ func newDirectory(deps handlerDependencies, store *postgres.Store, hasher *passw
 		Clock: deps.clock, Randomness: rand.Reader, BaseURL: deps.baseURL, Admins: store, Mailer: deps.mailer,
 		Issuer: store, Finder: store, Limiter: store, Codes: store, Accounts: store, Hasher: hasher,
 		Sealer: box, Opener: box, Stager: store, Acceptor: store, OrganizationAdmins: store, Members: store, Logins: store,
-		Actors: store, Assignments: store, Profiles: store, Roles: store, Lifecycle: store,
+		Actors: store, Assignments: store, Profiles: store, Roles: store, Lifecycle: store, Holds: store,
 	})
 }
 
@@ -86,6 +87,7 @@ func newIdentity(
 	return identity.NewService(ctx, identity.Dependencies{
 		Clock: deps.clock, Randomness: rand.Reader, Hasher: hasher, Secrets: box, Sealer: box,
 		Credentials: store, Attempts: store, Sessions: store, Access: store, Enrolments: store,
-		Mailer: deps.mailer, BaseURL: deps.baseURL, Recoveries: store, RecoveryMail: deps.mailer,
+		Mailer: deps.mailer, BaseURL: deps.baseURL, Recoveries: store, RecoveryMail: deps.mailer, Holds: store,
+		LostFactors: store,
 	})
 }

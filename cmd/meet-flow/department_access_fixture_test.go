@@ -84,3 +84,18 @@ func (m *member) membershipIn(t *testing.T, organization string) string {
 	}
 	return id
 }
+
+func (m *member) adminOfAnotherOrganization(t *testing.T) {
+	t.Helper()
+	ctx := context.Background()
+	organization, user := m.otherOrganization(t), uuid.NewString()
+	_, err := m.h.pool.Exec(ctx, `INSERT INTO users (id, email, password_hash, sealed_second_factor_secret)
+		VALUES ($1, 'admin@vizinha.example', 'hash', 'sealed')`, user)
+	if err == nil {
+		_, err = m.h.pool.Exec(ctx, `INSERT INTO memberships (id, user_id, organization_id, name, job_title, organization_role, status, created_at)
+			VALUES ($1, $2, $3, 'Vizinha', 'Admin', 'organization_admin', 'active', $4)`, uuid.NewString(), user, organization, m.h.clock.Now())
+	}
+	if err != nil {
+		t.Fatalf("seed admin of another Organization: %v", err)
+	}
+}
