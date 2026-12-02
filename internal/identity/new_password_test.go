@@ -48,7 +48,7 @@ func TestValidateNewPasswordRejectsCommonAndLeakedPasswords(t *testing.T) {
 func TestValidateNewPasswordRejectsRepetitiveValues(t *testing.T) {
 	repetitive := []string{
 		"aaaaaaaa", "zzzzzzzzzzzz", "abababab", "abcabcabc", "x1x1x1x1x1", "12341234",
-		"1111111111111111", "abcdabcdabcdabcd",
+		"1111111111111111", "abcdabcdabcdabcd", "k9#Qk9#Q",
 	}
 	for _, password := range repetitive {
 		err := identity.ValidateNewPassword(password)

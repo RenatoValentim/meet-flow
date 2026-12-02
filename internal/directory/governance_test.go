@@ -96,7 +96,7 @@ func TestComponentASuccessorNeedsARecentSecondFactor(t *testing.T) {
 	if err := service.LeaveAdmin(context.Background(), member, activeOrganization, someMembership); !errors.Is(err, directory.ErrRecentSecondFactorRequired) {
 		t.Fatalf("stale: %v", err)
 	}
-	member.SecondFactorAt = f.clock.Now()
+	member.SecondFactorAt = f.clock.Now().Add(-15 * time.Minute)
 	if err := service.LeaveAdmin(context.Background(), member, activeOrganization, someMembership); err != nil || governance.departure.Successor != someMembership {
 		t.Fatalf("with successor: %v", err)
 	}
@@ -106,9 +106,10 @@ func TestComponentASuccessorNeedsARecentSecondFactor(t *testing.T) {
 		raw    string
 		want   error
 	}{
-		"no active":     {organizations.Member{User: "u"}, activeOrganization, "", organizations.ErrActiveOrganizationRequired},
-		"other":         {member, "other", "", organizations.ErrNotFound},
-		"bad successor": {member, activeOrganization, "x", directory.ErrMembershipNotFound},
+		"no active":           {organizations.Member{User: "u"}, activeOrganization, "", organizations.ErrActiveOrganizationRequired},
+		"other":               {member, "other", "", organizations.ErrNotFound},
+		"bad successor":       {member, activeOrganization, "x", directory.ErrMembershipNotFound},
+		"uppercase successor": {member, activeOrganization, strings.ToUpper(someMembership), directory.ErrMembershipNotFound},
 	} {
 		if err := service.LeaveAdmin(context.Background(), c.member, c.id, c.raw); !errors.Is(err, c.want) {
 			t.Errorf("%s: %v", name, err)
@@ -166,4 +167,15 @@ func TestComponentAContactChangeTellsTheCurrentContact(t *testing.T) {
 
 func tokenOf(link string) string {
 	return link[strings.LastIndex(link, "/")+1:]
+}
+
+func TestComponentAnAppointmentNeedsACanonicalOrganizationIdentifier(t *testing.T) {
+	governance := &fakeGovernance{}
+	_, service := governanceService(t, governance)
+
+	err := service.RequestAppointment(context.Background(), platformAdmin, organizations.ID(strings.ToUpper(string(testOrganization))), "nova@example.com")
+
+	if !errors.Is(err, organizations.ErrNotFound) || len(governance.confirms) != 0 {
+		t.Fatalf("error %v, confirms %d", err, len(governance.confirms))
+	}
 }
