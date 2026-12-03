@@ -25,7 +25,7 @@ func TestIntegrationAParticipantAddedAfterRecordingStartsLeavesAnAuditRecordWith
 	var meeting, fields, action string
 	err := s.database.owner.QueryRow(ctx, `SELECT meeting_id::text, array_to_string(changed_fields, ','), action FROM audit_records WHERE meeting_id IS NOT NULL`).
 		Scan(&meeting, &fields, &action)
-	if err != nil || meeting != string(s.meeting.ID) || fields != "participants" || action != "meeting_participant_added" {
+	if err != nil || meeting != string(s.meeting.ID) || fields != "participants" || action != "meeting_changed" {
 		t.Fatalf("record %s %s %s, error %v", meeting, fields, action, err)
 	}
 	var leaked bool

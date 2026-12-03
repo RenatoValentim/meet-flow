@@ -14,7 +14,7 @@ import (
 )
 
 func (f *fakeStore) AddParticipant(
-	_ context.Context, _ organizations.ID, id meetings.MeetingID, participant meetings.Participant, _ time.Time, change audit.MeetingRecord,
+	_ context.Context, _ organizations.ID, id meetings.MeetingID, participant meetings.Participant, _ time.Time, change audit.Record,
 ) (meetings.Participant, error) {
 	if f.err != nil || f.participantErr != nil {
 		return meetings.Participant{}, errors.Join(f.err, f.participantErr)

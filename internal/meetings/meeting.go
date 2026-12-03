@@ -19,6 +19,10 @@ const StatusScheduled Status = "scheduled"
 // StatusRecording marks a meeting whose Recording Notice was confirmed and whose recording started.
 const StatusRecording Status = "recording"
 
+// StatusCancelled marks a meeting that was cancelled before recording. It stays readable and never
+// changes again.
+const StatusCancelled Status = "cancelled"
+
 // Meeting is a meeting of one Department. Confidential marks a Confidential Meeting. ScheduledAt is
 // nil when no time was set. TimeZone is the Organization time zone in which ScheduledAt is presented.
 // CreatedAt is when the meeting was created.

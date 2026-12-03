@@ -35,7 +35,7 @@ const (
 // meetings.ErrMeetingNotFound, meetings.ErrParticipantNotFound, or meetings.ErrTooManyParticipants.
 func (s *Store) AddParticipant(
 	ctx context.Context, organization organizations.ID, meeting meetings.MeetingID, participant meetings.Participant,
-	createdAt time.Time, change audit.MeetingRecord,
+	createdAt time.Time, change audit.Record,
 ) (meetings.Participant, error) {
 	added := participant
 	err := s.inScope(ctx, activeOrganizationScope(organization), func(tx pgx.Tx) error {

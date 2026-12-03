@@ -5,33 +5,10 @@ BEGIN
     SELECT pg_get_constraintdef(oid) INTO definition
     FROM pg_constraint
     WHERE conrelid = 'meetings'::regclass AND conname = 'meetings_status_check';
-    IF definition ~ '\]\)\)\)$' THEN
-        definition := regexp_replace(definition, '\]\)\)\)$', ', ''recording''::text])))');
-    ELSE
-        definition := regexp_replace(definition, '^CHECK \(\(status = (''[a-z_]+''::text)\)\)$', 'CHECK ((status = ANY (ARRAY[\1, ''recording''::text])))');
-    END IF;
+    definition := regexp_replace(definition, '\]\)\)\)$', ', ''recording''::text])))');
     ALTER TABLE meetings DROP CONSTRAINT meetings_status_check;
     EXECUTE 'ALTER TABLE meetings ADD CONSTRAINT meetings_status_check ' || definition;
 END $$;
-
-GRANT UPDATE (status) ON meetings TO meet_flow_application;
-
-DO $$
-DECLARE
-    definition text;
-BEGIN
-    SELECT pg_get_constraintdef(oid) INTO definition
-    FROM pg_constraint
-    WHERE conrelid = 'audit_records'::regclass AND conname = 'audit_records_action_check';
-    definition := regexp_replace(definition, '\]\)\)\)$', ', ''meeting_participant_added''::text])))');
-    ALTER TABLE audit_records DROP CONSTRAINT audit_records_action_check;
-    EXECUTE 'ALTER TABLE audit_records ADD CONSTRAINT audit_records_action_check ' || definition;
-END $$;
-
-ALTER TABLE audit_records
-    ADD COLUMN meeting_id uuid REFERENCES meetings (id),
-    ADD COLUMN changed_fields text[],
-    ADD CONSTRAINT audit_records_meeting_fields CHECK ((meeting_id IS NULL) = (changed_fields IS NULL));
 
 CREATE TABLE recording_confirmations (
     id uuid PRIMARY KEY,

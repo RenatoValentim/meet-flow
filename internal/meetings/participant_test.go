@@ -183,9 +183,9 @@ func TestComponentEveryParticipantAddedLeavesAnAuditRecordNamingTheFieldAndNever
 		t.Fatalf("error %v, changes %+v", err, store.changes)
 	}
 	change := store.changes[0]
-	if change.MeetingID != string(stored.ID) || change.Action != audit.ActionMeetingParticipantAdded ||
+	if change.MeetingID != string(stored.ID) || change.Action != audit.ActionMeetingChanged ||
 		change.OrganizationID != string(organization) || change.Actor != actingMember().User ||
-		!change.OccurredAt.Equal(now()) || len(change.Fields) != 1 || change.Fields[0] != "participants" || change.ID == "" {
+		!change.OccurredAt.Equal(now()) || len(change.ChangedFields) != 1 || change.ChangedFields[0] != "participants" || change.ID == "" {
 		t.Fatalf("change %+v", change)
 	}
 	if text := fmt.Sprintf("%+v", change); strings.Contains(text, "Ana") || strings.Contains(text, "Auditora") {

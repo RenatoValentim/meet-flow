@@ -69,7 +69,7 @@ func (s *Service) Start(
 	if err != nil {
 		return Confirmation{}, err
 	}
-	confirmed, err := s.Store.StartRecording(ctx, NewRecording{
+	confirmed, err := s.Recording.StartRecording(ctx, NewRecording{
 		ID: string(recordID), Organization: id, Meeting: found.ID, Membership: actor.Membership, Notice: notice,
 		Present: present, ConfirmedAt: s.Clock.Now(),
 	})

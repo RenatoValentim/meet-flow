@@ -22,14 +22,18 @@ func (s *Service) AddParticipant(
 	if !Allows(actor, AccessRequest{Action: ActionAddParticipant, Department: found.Department, Organizer: found.Organizer}) {
 		return Participant{}, ErrAccessDenied
 	}
+	if found.Status == StatusCancelled {
+		return Participant{}, ErrMeetingCancelled
+	}
 	participant, err := parseParticipant(input)
 	if err != nil {
 		return Participant{}, err
 	}
-	change, err := s.ChangeRecord(member, id, found.ID, audit.ActionMeetingParticipantAdded, FieldParticipants)
+	change, err := s.meetingRecord(member, found, audit.ActionMeetingChanged)
 	if err != nil {
 		return Participant{}, err
 	}
+	change.ChangedFields = []string{fieldParticipants}
 	added, err := s.Roster.AddParticipant(ctx, id, found.ID, participant, s.Clock.Now(), change)
 	if err != nil {
 		return Participant{}, fmt.Errorf("add participant: %w", err)

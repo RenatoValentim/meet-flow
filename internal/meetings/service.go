@@ -31,9 +31,20 @@ type Store interface {
 	CreateMeeting(ctx context.Context, meeting NewMeeting) (Meeting, error)
 	// FindMeeting returns ErrMeetingNotFound when the Organization has no such meeting.
 	FindMeeting(ctx context.Context, organization organizations.ID, id MeetingID) (Meeting, error)
+	// UpdateMeeting changes a Scheduled or Recording meeting and stores update's Audit Record in the
+	// same transaction. It returns ErrMeetingCancelled when the meeting was cancelled.
+	UpdateMeeting(ctx context.Context, update MeetingUpdate) (Meeting, error)
+	// CancelMeeting cancels a Scheduled meeting and stores its Audit Record in the same transaction. It
+	// returns ErrMeetingCancelled when the meeting was cancelled and ErrMeetingNotScheduled once
+	// recording started.
+	CancelMeeting(ctx context.Context, cancellation MeetingCancellation) (Meeting, error)
 	// ListMeetings returns every meeting of the Organization, in no particular order. The caller keeps
 	// only those its Actor may read.
 	ListMeetings(ctx context.Context, organization organizations.ID) ([]Meeting, error)
+}
+
+// RecordingStore starts the recording of meetings within the active Organization.
+type RecordingStore interface {
 	// StartRecording records the confirmation of start and moves the meeting from Scheduled to
 	// Recording in one transaction, or changes nothing. It returns ErrMeetingNotScheduled when the
 	// meeting is not Scheduled, ErrNoticeNotFound when no Recording Notice is in effect,
@@ -49,6 +60,7 @@ type Dependencies struct {
 	Actors     ActorReader
 	Store      Store
 	Roster     ParticipantStore
+	Recording  RecordingStore
 }
 
 // Service runs meeting operations.

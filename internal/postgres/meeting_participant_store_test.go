@@ -53,13 +53,11 @@ func (s participantSetting) add(ctx context.Context, participant meetings.Partic
 	return err
 }
 
-func auditChange(s participantSetting) audit.MeetingRecord {
-	return audit.MeetingRecord{
-		Record: audit.Record{
-			ID: uuid.NewString(), Actor: identity.UserID(s.first.user), Action: audit.ActionMeetingParticipantAdded,
-			OrganizationID: s.first.organization, OccurredAt: storeNow(),
-		},
-		MeetingID: string(s.meeting.ID), Fields: []string{"participants"},
+func auditChange(s participantSetting) audit.Record {
+	return audit.Record{
+		ID: uuid.NewString(), Actor: identity.UserID(s.first.user), Action: audit.ActionMeetingChanged,
+		OrganizationID: s.first.organization, OccurredAt: storeNow(), MeetingID: string(s.meeting.ID),
+		ChangedFields: []string{"participants"},
 	}
 }
 
@@ -193,7 +191,7 @@ func TestIntegrationParticipantStoresReportAnUnavailableDatabase(t *testing.T) {
 	cancel()
 	organization, meeting := organizations.ID(uuid.NewString()), meetings.MeetingID(uuid.NewString())
 
-	_, addErr := store.AddParticipant(ctx, organization, meeting, meetings.Participant{Name: "Ana"}, storeNow(), audit.MeetingRecord{})
+	_, addErr := store.AddParticipant(ctx, organization, meeting, meetings.Participant{Name: "Ana"}, storeNow(), audit.Record{})
 	_, listErr := store.ListParticipants(ctx, organization, meeting)
 	_, memberErr := store.IsParticipant(ctx, organization, meeting, "x")
 

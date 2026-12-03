@@ -109,6 +109,6 @@ func newIdentity(
 
 func newMeetingService(deps handlerDependencies, store *postgres.Store) *meetings.Service {
 	return meetings.NewService(meetings.Dependencies{
-		Clock: deps.clock, Randomness: rand.Reader, Actors: store, Store: store, Roster: store,
+		Clock: deps.clock, Randomness: rand.Reader, Actors: store, Store: store, Roster: store, Recording: store,
 	})
 }

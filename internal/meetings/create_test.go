@@ -41,13 +41,16 @@ func (f fakeActors) MeetingActor(context.Context, organizations.Member) (meeting
 }
 
 type fakeStore struct {
-	created []meetings.NewMeeting
-	stored  map[meetings.MeetingID]meetings.Meeting
-	err     error
+	created       []meetings.NewMeeting
+	updates       []meetings.MeetingUpdate
+	cancellations []meetings.MeetingCancellation
+	stored        map[meetings.MeetingID]meetings.Meeting
+	err           error
+	changeErr     error
 
 	participants   map[meetings.MeetingID][]meetings.Participant
 	participantErr error
-	changes        []audit.MeetingRecord
+	changes        []audit.Record
 
 	started  []meetings.NewRecording
 	startErr error
@@ -88,7 +91,7 @@ func (f *fakeStore) ListMeetings(context.Context, organizations.ID) ([]meetings.
 }
 
 func newService(actors fakeActors, store *fakeStore) *meetings.Service {
-	return meetings.NewService(meetings.Dependencies{Clock: fakeClock{}, Randomness: rand.Reader, Actors: actors, Store: store, Roster: store})
+	return meetings.NewService(meetings.Dependencies{Clock: fakeClock{}, Randomness: rand.Reader, Actors: actors, Store: store, Roster: store, Recording: store})
 }
 
 func collaborator() fakeActors {

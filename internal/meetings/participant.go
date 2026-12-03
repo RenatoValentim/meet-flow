@@ -14,6 +14,8 @@ import (
 )
 
 const (
+	fieldParticipants = "participants"
+
 	maxParticipantNameLength = 200
 	maxParticipantRoleLength = 200
 
@@ -48,7 +50,7 @@ type ParticipantStore interface {
 	// ErrTooManyParticipants when the meeting holds MaxParticipants already.
 	AddParticipant(
 		ctx context.Context, organization organizations.ID, meeting MeetingID, participant Participant, createdAt time.Time,
-		change audit.MeetingRecord,
+		change audit.Record,
 	) (Participant, error)
 	// ListParticipants returns the participants of the meeting in the order they were added.
 	ListParticipants(ctx context.Context, organization organizations.ID, meeting MeetingID) ([]Participant, error)

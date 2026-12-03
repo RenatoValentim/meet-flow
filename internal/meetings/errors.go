@@ -12,6 +12,8 @@ var (
 	ErrInvalidTitle = errors.New("invalid meeting title")
 	// ErrInvalidAgenda means the agenda is longer than 10,000 characters.
 	ErrInvalidAgenda = errors.New("invalid meeting agenda")
+	// ErrMeetingCancelled means the meeting was cancelled and accepts no change.
+	ErrMeetingCancelled = errors.New("meeting cancelled")
 	// ErrInvalidParticipant means the participant is neither a Membership nor a name of up to 200
 	// characters with an optional role of up to 200.
 	ErrInvalidParticipant = errors.New("invalid participant")

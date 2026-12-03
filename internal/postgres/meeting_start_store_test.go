@@ -187,3 +187,17 @@ func TestIntegrationAMeetingStartsOnceEvenWhenStartedAtTheSameTime(t *testing.T)
 		t.Fatalf("%d starts succeeded and %d confirmations were stored, want one of each", succeeded, s.confirmations(ctx, t))
 	}
 }
+
+func TestIntegrationOnlyTheMeetingOrganizerConfirms(t *testing.T) {
+	ctx := context.Background()
+	s := newParticipantSetting(ctx, t)
+	notice := publishOrganization(ctx, t, s.store, s.first, "Own")
+	start := s.recording(notice.ID)
+	start.Membership = s.colleague(ctx, t, "active")
+
+	_, err := s.store.StartRecording(ctx, start)
+
+	if !errors.Is(err, meetings.ErrAccessDenied) || s.status(ctx, t) != meetings.StatusScheduled || s.confirmations(ctx, t) != 0 {
+		t.Fatalf("error %v, status %s", err, s.status(ctx, t))
+	}
+}

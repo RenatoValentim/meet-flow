@@ -12,7 +12,6 @@ import (
 
 const (
 	moveToRecording    = `UPDATE meetings SET status = $2 WHERE id = $1 AND status = $3`
-	meetingExists      = `SELECT EXISTS (SELECT 1 FROM meetings WHERE id = $1)`
 	insertConfirmation = `INSERT INTO recording_confirmations
 		(id, meeting_id, membership_id, organization_notice_id, platform_notice_id, notice_version, confirmed_at)
 		SELECT $1, mt.id, mt.organizer_membership_id, $3, $4, $5, $6 FROM meetings mt
@@ -57,12 +56,13 @@ func moveMeetingToRecording(ctx context.Context, tx pgx.Tx, start meetings.NewRe
 	if err != nil || tag.RowsAffected() == 1 {
 		return err
 	}
-	var exists bool
-	if err := tx.QueryRow(ctx, meetingExists, string(start.Meeting)).Scan(&exists); err != nil {
-		return err
-	}
-	if !exists {
+	var status string
+	err = tx.QueryRow(ctx, meetingStatus, string(start.Meeting)).Scan(&status)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return meetings.ErrMeetingNotFound
+	}
+	if err != nil {
+		return err
 	}
 	return meetings.ErrMeetingNotScheduled
 }

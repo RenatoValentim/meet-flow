@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
@@ -112,5 +113,38 @@ func TestComponentTheStartChecksTheOrganizationAndHidesUnreadableMeetings(t *tes
 	if !errors.Is(noOrganization, organizations.ErrActiveOrganizationRequired) || !errors.Is(elsewhere, organizations.ErrNotFound) ||
 		!errors.Is(missing, meetings.ErrMeetingNotFound) || len(store.started) != 0 {
 		t.Fatalf("errors %v, %v, %v", noOrganization, elsewhere, missing)
+	}
+}
+
+func TestComponentAMeetingInRecordingStillAcceptsEditsByTheOrganizerAndManagersWithAMeetingChangedRecord(t *testing.T) {
+	for name, actors := range map[string]fakeActors{"organizer": organizerIn(directory.RoleCollaborator), "manager": manager()} {
+		store, stored := storedMeeting("organizer")
+		stored.Status = meetings.StatusRecording
+		store.stored[stored.ID] = stored
+
+		edited, err := newService(actors, store).Edit(context.Background(), actingMember(), organization, string(stored.ID),
+			meetings.Changes{Title: text("Retro")})
+
+		if err != nil || edited.Title != "Retro" || len(store.updates) != 1 || store.updates[0].Record.Action != audit.ActionMeetingChanged {
+			t.Errorf("%s: edited %+v, error %v, updates %+v", name, edited, err, store.updates)
+		}
+	}
+}
+
+func TestComponentAMeetingInRecordingCannotBeCancelledAndACancelledOneTakesNoParticipants(t *testing.T) {
+	store, stored := storedMeeting("organizer")
+	stored.Status = meetings.StatusRecording
+	store.stored[stored.ID] = stored
+
+	_, cancelErr := newService(organizerIn(directory.RoleCollaborator), store).Cancel(context.Background(), actingMember(), organization, string(stored.ID))
+
+	stored.Status = meetings.StatusCancelled
+	store.stored[stored.ID] = stored
+	_, addErr := newService(organizerActors(), store).AddParticipant(context.Background(), actingMember(), organization,
+		string(stored.ID), meetings.ParticipantInput{Name: "Ana"})
+
+	if !errors.Is(cancelErr, meetings.ErrMeetingNotScheduled) || len(store.cancellations) != 0 ||
+		!errors.Is(addErr, meetings.ErrMeetingCancelled) || len(store.participants[stored.ID]) != 0 {
+		t.Fatalf("cancel error %v, add error %v", cancelErr, addErr)
 	}
 }
