@@ -4,6 +4,7 @@ linters:
   default: standard
   enable:
     - cyclop
+    - depguard
     - errorlint
     - forbidigo
     - forcetypeassert
@@ -18,6 +19,34 @@ linters:
   settings:
     cyclop:
       max-complexity: 10
+    depguard:
+      rules:
+        domain:
+          files:
+            - "**/internal/audit/*.go"
+            - "**/internal/directory/*.go"
+            - "**/internal/identity/*.go"
+            - "**/internal/organizations/*.go"
+            - "**/internal/ratelimit/*.go"
+            - "**/internal/totp/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/RenatoValentim/meet-flow/cmd
+              desc: domain code depends only on interfaces it owns; adapters implement them outside the domain
+            - pkg: github.com/RenatoValentim/meet-flow/internal/httpapi
+              desc: domain code depends only on interfaces it owns; adapters implement them outside the domain
+            - pkg: github.com/RenatoValentim/meet-flow/internal/logging
+              desc: domain code depends only on interfaces it owns; adapters implement them outside the domain
+            - pkg: github.com/RenatoValentim/meet-flow/internal/passwordhash
+              desc: domain code depends only on interfaces it owns; adapters implement them outside the domain
+            - pkg: github.com/RenatoValentim/meet-flow/internal/pgtest
+              desc: domain code depends only on interfaces it owns; adapters implement them outside the domain
+            - pkg: github.com/RenatoValentim/meet-flow/internal/postgres
+              desc: domain code depends only on interfaces it owns; adapters implement them outside the domain
+            - pkg: github.com/RenatoValentim/meet-flow/internal/secretbox
+              desc: domain code depends only on interfaces it owns; adapters implement them outside the domain
+            - pkg: github.com/RenatoValentim/meet-flow/internal/smtpmail
+              desc: domain code depends only on interfaces it owns; adapters implement them outside the domain
     forbidigo:
       forbid:
         - pattern: ^any$
