@@ -46,28 +46,9 @@ type fakeStore struct {
 	stored        map[meetings.MeetingID]meetings.Meeting
 	err           error
 	changeErr     error
-}
 
-func (f *fakeStore) UpdateMeeting(_ context.Context, update meetings.MeetingUpdate) (meetings.Meeting, error) {
-	if f.changeErr != nil {
-		return meetings.Meeting{}, f.changeErr
-	}
-	f.updates = append(f.updates, update)
-	changed := f.stored[update.ID]
-	changed.Title, changed.Agenda, changed.ScheduledAt = update.Title, update.Agenda, update.ScheduledAt
-	f.stored[update.ID] = changed
-	return changed, nil
-}
-
-func (f *fakeStore) CancelMeeting(_ context.Context, cancellation meetings.MeetingCancellation) (meetings.Meeting, error) {
-	if f.changeErr != nil {
-		return meetings.Meeting{}, f.changeErr
-	}
-	f.cancellations = append(f.cancellations, cancellation)
-	changed := f.stored[cancellation.ID]
-	changed.Status = meetings.StatusCancelled
-	f.stored[cancellation.ID] = changed
-	return changed, nil
+	participants   map[meetings.MeetingID][]meetings.Participant
+	participantErr error
 }
 
 func (f *fakeStore) CreateMeeting(_ context.Context, meeting meetings.NewMeeting) (meetings.Meeting, error) {
@@ -78,7 +59,7 @@ func (f *fakeStore) CreateMeeting(_ context.Context, meeting meetings.NewMeeting
 	return meetings.Meeting{
 		ID: meeting.ID, Organization: meeting.Organization, Department: meeting.Department, Organizer: meeting.Organizer,
 		Title: meeting.Title, Agenda: meeting.Agenda, ScheduledAt: meeting.ScheduledAt, Status: meetings.StatusScheduled,
-		TimeZone: "America/Sao_Paulo",
+		TimeZone: "America/Sao_Paulo", Confidential: meeting.Confidential,
 	}, nil
 }
 
@@ -93,8 +74,19 @@ func (f *fakeStore) FindMeeting(_ context.Context, _ organizations.ID, id meetin
 	return found, nil
 }
 
+func (f *fakeStore) ListMeetings(context.Context, organizations.ID) ([]meetings.Meeting, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	all := make([]meetings.Meeting, 0, len(f.stored))
+	for _, m := range f.stored {
+		all = append(all, m)
+	}
+	return all, nil
+}
+
 func newService(actors fakeActors, store *fakeStore) *meetings.Service {
-	return meetings.NewService(meetings.Dependencies{Clock: fakeClock{}, Randomness: rand.Reader, Actors: actors, Store: store})
+	return meetings.NewService(meetings.Dependencies{Clock: fakeClock{}, Randomness: rand.Reader, Actors: actors, Store: store, Roster: store})
 }
 
 func collaborator() fakeActors {
@@ -214,5 +206,27 @@ func TestComponentAStoreFailureIsReturnedWrapped(t *testing.T) {
 
 	if !errors.Is(err, meetings.ErrDepartmentInactive) {
 		t.Fatalf("error %v, want the inactive Department refusal", err)
+	}
+}
+
+func TestComponentTheOrganizerMarksAMeetingAsConfidentialAndItIsStoredAsOne(t *testing.T) {
+	store := &fakeStore{}
+
+	created, err := newService(collaborator(), store).Create(context.Background(), actingMember(), organization,
+		meetings.Input{Department: string(department), Title: "Layoffs", Confidential: true})
+
+	if err != nil || !created.Confidential || len(store.created) != 1 || !store.created[0].Confidential {
+		t.Fatalf("created %+v stored %+v, error %v, want a Confidential Meeting", created, store.created, err)
+	}
+}
+
+func TestComponentAMeetingIsNotConfidentialUnlessTheOrganizerSaysSo(t *testing.T) {
+	store := &fakeStore{}
+
+	created, err := newService(collaborator(), store).Create(context.Background(), actingMember(), organization,
+		meetings.Input{Department: string(department), Title: "Weekly"})
+
+	if err != nil || created.Confidential || store.created[0].Confidential {
+		t.Fatalf("created %+v, error %v, want a normal meeting", created, err)
 	}
 }

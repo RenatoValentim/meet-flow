@@ -14,23 +14,27 @@ const (
 	routeReadMeeting   = "GET /organizations/{organization}/meetings/{meeting}"
 	routeEditMeeting   = "PATCH /organizations/{organization}/meetings/{meeting}"
 	routeCancelMeeting = "POST /organizations/{organization}/meetings/{meeting}/cancel"
+	routeListMeetings  = "GET /organizations/{organization}/meetings"
 	pathMeeting        = "meeting"
+	queryDepartment    = "department"
 
 	maxMeetingBodyBytes int64 = 64 << 10
 )
 
-// MeetingManager creates, reads, edits, and cancels meetings.
+// MeetingManager creates, reads, lists, edits, and cancels meetings.
 type MeetingManager interface {
 	Create(ctx context.Context, member organizations.Member, id organizations.ID, input meetings.Input) (meetings.Meeting, error)
 	Read(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (meetings.Meeting, error)
 	Edit(ctx context.Context, member organizations.Member, id organizations.ID, meeting string, changes meetings.Changes) (meetings.Meeting, error)
 	Cancel(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (meetings.Meeting, error)
+	List(ctx context.Context, member organizations.Member, id organizations.ID, filter meetings.Filter) ([]meetings.Meeting, error)
 }
 
 type meetingRequest struct {
-	Title       string     `json:"title"`
-	Agenda      string     `json:"agenda"`
-	ScheduledAt *time.Time `json:"scheduled_at"`
+	Title        string     `json:"title"`
+	Agenda       string     `json:"agenda"`
+	ScheduledAt  *time.Time `json:"scheduled_at"`
+	Confidential bool       `json:"confidential"`
 }
 
 type meetingResponse struct {
@@ -42,9 +46,10 @@ type meetingResponse struct {
 	ScheduledAt  *string `json:"scheduled_at"`
 	TimeZone     string  `json:"time_zone"`
 	Status       string  `json:"status"`
+	Confidential bool    `json:"confidential"`
 }
 
-// WithMeetings adds the routes that create, read, edit, and cancel meetings.
+// WithMeetings adds the routes that create, read, list, edit, and cancel meetings.
 func WithMeetings(manager MeetingManager) Option {
 	return func(a *api, mux *http.ServeMux) {
 		a.meetings = manager
@@ -52,6 +57,7 @@ func WithMeetings(manager MeetingManager) Option {
 		mux.HandleFunc(routeReadMeeting, a.readMeeting)
 		mux.HandleFunc(routeEditMeeting, a.editMeeting)
 		mux.HandleFunc(routeCancelMeeting, a.cancelMeeting)
+		mux.HandleFunc(routeListMeetings, a.listMeetings)
 	}
 }
 
@@ -59,6 +65,7 @@ func presentMeeting(meeting meetings.Meeting) meetingResponse {
 	response := meetingResponse{
 		ID: string(meeting.ID), DepartmentID: string(meeting.Department), OrganizerID: string(meeting.Organizer),
 		Title: meeting.Title, Agenda: meeting.Agenda, TimeZone: meeting.TimeZone, Status: string(meeting.Status),
+		Confidential: meeting.Confidential,
 	}
 	if meeting.ScheduledAt != nil {
 		scheduled := meeting.ScheduledAt.Format(time.RFC3339)
@@ -78,6 +85,7 @@ func (a *api) createMeeting(w http.ResponseWriter, r *http.Request) {
 	}
 	created, err := a.meetings.Create(r.Context(), memberOf(session), pathOrganizationID(r), meetings.Input{
 		Department: r.PathValue(pathDepartment), Title: request.Title, Agenda: request.Agenda, ScheduledAt: request.ScheduledAt,
+		Confidential: request.Confidential,
 	})
 	if err != nil {
 		a.writeFailure(w, r, err)
@@ -97,4 +105,26 @@ func (a *api) readMeeting(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, presentMeeting(found))
+}
+
+type meetingListResponse struct {
+	Meetings []meetingResponse `json:"meetings"`
+}
+
+func (a *api) listMeetings(w http.ResponseWriter, r *http.Request) {
+	session, ok := a.authenticateRequest(w, r)
+	if !ok {
+		return
+	}
+	filter := meetings.Filter{Department: r.URL.Query().Get(queryDepartment)}
+	listed, err := a.meetings.List(r.Context(), memberOf(session), pathOrganizationID(r), filter)
+	if err != nil {
+		a.writeFailure(w, r, err)
+		return
+	}
+	response := meetingListResponse{Meetings: make([]meetingResponse, 0, len(listed))}
+	for _, meeting := range listed {
+		response.Meetings = append(response.Meetings, presentMeeting(meeting))
+	}
+	writeJSON(w, http.StatusOK, response)
 }

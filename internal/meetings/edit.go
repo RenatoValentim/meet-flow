@@ -123,7 +123,7 @@ func (s *Service) Cancel(ctx context.Context, member organizations.Member, id or
 func (s *Service) changeable(
 	ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string, action Action,
 ) (Meeting, error) {
-	actor, found, err := s.readable(ctx, member, id, rawMeeting)
+	actor, found, err := s.readableMeeting(ctx, member, id, rawMeeting)
 	if err != nil {
 		return Meeting{}, err
 	}

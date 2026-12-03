@@ -86,3 +86,27 @@ func TestComponentReadingChecksTheOrganizationAndReportsFailures(t *testing.T) {
 		}
 	}
 }
+
+func TestComponentAConfidentialMeetingLooksLikeOneThatDoesNotExistToAnyoneOutsideItsReaders(t *testing.T) {
+	store, stored := storedMeeting("organizer")
+	stored.Confidential = true
+	store.stored[stored.ID] = stored
+	cases := map[string]struct {
+		actor meetings.Actor
+		want  error
+	}{
+		"collaborator of the Department": {collaborator().actor, meetings.ErrMeetingNotFound},
+		"department reader": {meetings.Actor{Membership: "x",
+			Departments: map[organizations.DepartmentID]directory.Role{department: directory.RoleDepartmentReader}}, meetings.ErrMeetingNotFound},
+		"auditor": {meetings.Actor{Membership: "x", OrganizationAuditor: true}, meetings.ErrMeetingNotFound},
+		"department manager": {meetings.Actor{Membership: "x",
+			Departments: map[organizations.DepartmentID]directory.Role{department: directory.RoleDepartmentManager}}, nil},
+		"organizer": {meetings.Actor{Membership: "organizer"}, nil},
+	}
+	for name, c := range cases {
+		_, err := newService(fakeActors{actor: c.actor}, store).Read(context.Background(), actingMember(), organization, string(stored.ID))
+		if !errors.Is(err, c.want) {
+			t.Errorf("%s: error %v, want %v", name, err, c.want)
+		}
+	}
+}

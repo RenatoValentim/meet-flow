@@ -51,7 +51,7 @@ func (s *Service) newMeeting(
 	}
 	return NewMeeting{
 		ID: meetingID, Organization: id, Department: department, Organizer: actor.Membership, Title: title,
-		Agenda: agenda, ScheduledAt: inUTC(input.ScheduledAt), CreatedAt: s.Clock.Now(),
+		Agenda: agenda, ScheduledAt: inUTC(input.ScheduledAt), CreatedAt: s.Clock.Now(), Confidential: input.Confidential,
 	}, nil
 }
 

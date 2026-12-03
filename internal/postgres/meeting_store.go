@@ -12,15 +12,16 @@ import (
 )
 
 const (
-	insertMeeting = `INSERT INTO meetings (id, department_id, organizer_membership_id, title, agenda, scheduled_at, status, created_at)
-		SELECT $1, d.id, m.id, $4, $5, $6, $8, $7
+	insertMeeting = `INSERT INTO meetings (id, department_id, organizer_membership_id, title, agenda, scheduled_at, status, created_at, confidential)
+		SELECT $1, d.id, m.id, $4, $5, $6, $8, $7, $9
 		FROM departments d JOIN memberships m ON m.id = $3
 		WHERE d.id = $2 AND d.status = 'active'`
-	selectMeeting = `SELECT mt.id::text, mt.organization_id::text, mt.department_id::text, mt.organizer_membership_id::text,
-			mt.title, mt.agenda, mt.scheduled_at, mt.status, o.time_zone
+	meetingColumns = `SELECT mt.id::text, mt.organization_id::text, mt.department_id::text, mt.organizer_membership_id::text,
+			mt.title, mt.agenda, mt.scheduled_at, mt.status, o.time_zone, mt.confidential, mt.created_at
 		FROM meetings mt
-		JOIN organizations o ON o.id = mt.organization_id
-		WHERE mt.id = $1`
+		JOIN organizations o ON o.id = mt.organization_id`
+	selectMeeting  = meetingColumns + ` WHERE mt.id = $1`
+	selectMeetings = meetingColumns + ` WHERE mt.organization_id = $1`
 )
 
 // CreateMeeting stores meeting as Scheduled within the scope of its Organization and returns it with
@@ -30,7 +31,7 @@ func (s *Store) CreateMeeting(ctx context.Context, meeting meetings.NewMeeting) 
 	var created meetings.Meeting
 	err := s.inScope(ctx, activeOrganizationScope(meeting.Organization), func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, insertMeeting, string(meeting.ID), string(meeting.Department), string(meeting.Organizer),
-			meeting.Title, meeting.Agenda, meeting.ScheduledAt, meeting.CreatedAt, string(meetings.StatusScheduled))
+			meeting.Title, meeting.Agenda, meeting.ScheduledAt, meeting.CreatedAt, string(meetings.StatusScheduled), meeting.Confidential)
 		if err != nil {
 			return err
 		}
@@ -64,10 +65,28 @@ func (s *Store) FindMeeting(ctx context.Context, organization organizations.ID, 
 	return found, nil
 }
 
+// ListMeetings returns every meeting of organization, within the scope of that Organization, in no
+// particular order.
+func (s *Store) ListMeetings(ctx context.Context, organization organizations.ID) ([]meetings.Meeting, error) {
+	var listed []meetings.Meeting
+	err := s.inScope(ctx, activeOrganizationScope(organization), func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, selectMeetings, string(organization))
+		if err != nil {
+			return err
+		}
+		listed, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (meetings.Meeting, error) { return scanMeeting(row) })
+		return err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list meetings: %w", err)
+	}
+	return listed, nil
+}
+
 func scanMeeting(row pgx.Row) (meetings.Meeting, error) {
 	var meeting meetings.Meeting
 	err := row.Scan((*string)(&meeting.ID), (*string)(&meeting.Organization), (*string)(&meeting.Department),
 		(*string)(&meeting.Organizer), &meeting.Title, &meeting.Agenda, &meeting.ScheduledAt, (*string)(&meeting.Status),
-		&meeting.TimeZone)
+		&meeting.TimeZone, &meeting.Confidential, &meeting.CreatedAt)
 	return meeting, err
 }

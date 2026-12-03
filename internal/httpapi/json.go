@@ -18,7 +18,8 @@ type requestBody interface {
 		*accountRequest | *acceptRequest | *chooseOrganizationRequest | *settingsRequest | *departmentRequest |
 		*memberInvitationRequest | *loginAcceptanceRequest | *assignRequest |
 		*membershipStatusRequest | *endDateRequest | *recoveryRequest | *completeRecoveryRequest |
-		*lostFactorRequest | *departureRequest | *platformAccountRequest | *blockRequest | *meetingRequest | *meetingChangeRequest
+		*lostFactorRequest | *departureRequest | *platformAccountRequest | *blockRequest | *meetingRequest |
+		*participantRequest | *meetingChangeRequest
 }
 
 func decodeStrict[T requestBody](w http.ResponseWriter, r *http.Request, target T) bool {
@@ -60,7 +61,8 @@ func writeJSON[T tokenResponse | sessionResponse | organizationResponse | auditR
 	invitationSentResponse | invitationViewResponse | proofResponse | authenticatorResponse |
 	memberSessionResponse | departmentResponse | departmentsResponse | assignmentResponse | peopleResponse |
 	profileResponse | organizationRoleResponse | membershipStatusResponse | endDateResponse |
-	recoveryAcceptedResponse | recoveryViewResponse | holdResponse | appointmentViewResponse | platformAdminsResponse | meetingResponse](w http.ResponseWriter, status int, body T) {
+	recoveryAcceptedResponse | recoveryViewResponse | holdResponse | appointmentViewResponse | platformAdminsResponse | meetingResponse | meetingListResponse |
+	participantResponse | participantsResponse](w http.ResponseWriter, status int, body T) {
 	w.Header().Set(contentTypeHeader, contentTypeJSON)
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)

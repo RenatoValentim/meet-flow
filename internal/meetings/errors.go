@@ -14,6 +14,14 @@ var (
 	ErrInvalidAgenda = errors.New("invalid meeting agenda")
 	// ErrMeetingCancelled means the meeting was cancelled and accepts no change.
 	ErrMeetingCancelled = errors.New("meeting cancelled")
+	// ErrInvalidParticipant means the participant is neither a Membership nor a name of up to 200
+	// characters with an optional role of up to 200.
+	ErrInvalidParticipant = errors.New("invalid participant")
+	// ErrParticipantNotFound means the Membership is not an active Membership of the Organization. It
+	// looks the same whether it does not exist, is inactive, or belongs to another Organization.
+	ErrParticipantNotFound = errors.New("participant not found")
+	// ErrTooManyParticipants means the meeting holds 100 participants already.
+	ErrTooManyParticipants = errors.New("too many participants")
 	// ErrDepartmentInactive means the Department is inactive and takes no new meetings.
 	ErrDepartmentInactive = errors.New("department inactive")
 )

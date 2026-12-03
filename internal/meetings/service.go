@@ -37,6 +37,9 @@ type Store interface {
 	// CancelMeeting cancels a Scheduled meeting and stores its Audit Record in the same transaction. It
 	// returns ErrMeetingCancelled when the meeting is no longer Scheduled.
 	CancelMeeting(ctx context.Context, cancellation MeetingCancellation) (Meeting, error)
+	// ListMeetings returns every meeting of the Organization, in no particular order. The caller keeps
+	// only those its Actor may read.
+	ListMeetings(ctx context.Context, organization organizations.ID) ([]Meeting, error)
 }
 
 // Dependencies are the collaborators of a Service.
@@ -45,6 +48,7 @@ type Dependencies struct {
 	Randomness io.Reader
 	Actors     ActorReader
 	Store      Store
+	Roster     ParticipantStore
 }
 
 // Service runs meeting operations.

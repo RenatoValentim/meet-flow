@@ -13,6 +13,9 @@ const (
 	codeMeetingNotFound      errorCode = "meeting_not_found"
 	codeDepartmentInactive   errorCode = "department_inactive"
 	codeMeetingCancelled     errorCode = "meeting_cancelled"
+	codeInvalidParticipant   errorCode = "invalid_participant"
+	codeParticipantNotFound  errorCode = "participant_not_found"
+	codeTooManyParticipants  errorCode = "too_many_participants"
 )
 
 func classifyMeeting(err error) (apiError, bool) {
@@ -38,6 +41,24 @@ func classifyMeeting(err error) (apiError, bool) {
 	case errors.Is(err, meetings.ErrDepartmentInactive):
 		return apiError{http.StatusConflict, codeDepartmentInactive,
 			"That Department is inactive and takes no new meetings. Ask an Organization Admin to reactivate it."}, true
+	default:
+		return classifyParticipant(err)
+	}
+}
+
+func classifyParticipant(err error) (apiError, bool) {
+	switch {
+	case errors.Is(err, meetings.ErrInvalidParticipant):
+		return apiError{http.StatusBadRequest, codeInvalidParticipant,
+			"Send either the membership_id of a colleague, or the name of a guest with an optional role. " +
+				"Names and roles can have at most 200 characters."}, true
+	case errors.Is(err, meetings.ErrParticipantNotFound):
+		return apiError{http.StatusNotFound, codeParticipantNotFound,
+			"We could not find that person among the active members of your Organization. " +
+				"Check the membership_id, or add them as a guest with a name."}, true
+	case errors.Is(err, meetings.ErrTooManyParticipants):
+		return apiError{http.StatusConflict, codeTooManyParticipants,
+			"A meeting can have at most 100 participants. Create another meeting for the rest of the people."}, true
 	default:
 		return apiError{}, false
 	}

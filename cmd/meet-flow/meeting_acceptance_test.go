@@ -193,7 +193,7 @@ func TestAcceptanceMeetingSizeLimitsAreEnforcedAndStated(t *testing.T) {
 		"agenda of 10,000":  {create(`{"title":"T","agenda":"` + strings.Repeat("é", 10000) + `"}`), http.StatusCreated, ""},
 		"agenda of 10,001":  {create(`{"title":"T","agenda":"` + strings.Repeat("a", 10001) + `"}`), http.StatusBadRequest, "invalid_meeting_agenda"},
 		"huge body":         {create(`{"title":"T","agenda":"` + strings.Repeat("a", 100<<10) + `"}`), http.StatusRequestEntityTooLarge, "request_too_large"},
-		"unknown field":     {create(`{"title":"T","confidential":true}`), http.StatusBadRequest, "invalid_request"},
+		"unknown field":     {create(`{"title":"T","language":"pt"}`), http.StatusBadRequest, "invalid_request"},
 		"time without zone": {create(`{"title":"T","scheduled_at":"2026-12-10 09:30"}`), http.StatusBadRequest, "invalid_request"},
 	}
 	for name, c := range cases {
