@@ -60,6 +60,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		Clock: deps.clock, Randomness: rand.Reader, Admins: store, Store: store, Statuses: store,
 	})
 	invitations := newDirectory(deps, store, hasher, box)
+	meetingService := newMeetingService(deps, store)
 	return httpapi.NewHandler(service, organizationService, deps.logger,
 		httpapi.WithInvitations(invitations, invitations, invitations),
 		httpapi.WithMemberInvitations(invitations),
@@ -72,9 +73,8 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		httpapi.WithGovernance(invitations),
 		httpapi.WithPlatformAdmins(service),
 		httpapi.WithUserBlocks(service),
-		httpapi.WithMeetings(meetings.NewService(meetings.Dependencies{
-			Clock: deps.clock, Randomness: rand.Reader, Actors: store, Store: store,
-		})),
+		httpapi.WithMeetings(meetingService),
+		httpapi.WithMeetingParticipants(meetingService),
 		httpapi.WithTrustedProxy(deps.trustedProxy),
 		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
 		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
@@ -100,5 +100,11 @@ func newIdentity(
 		Credentials: store, Attempts: store, Sessions: store, Access: store, Enrolments: store,
 		Mailer: deps.mailer, BaseURL: deps.baseURL, Recoveries: store, RecoveryMail: deps.mailer, Holds: store,
 		LostFactors: store, Platform: store, PlatformRecovery: store, Blocks: store, Limits: store,
+	})
+}
+
+func newMeetingService(deps handlerDependencies, store *postgres.Store) *meetings.Service {
+	return meetings.NewService(meetings.Dependencies{
+		Clock: deps.clock, Randomness: rand.Reader, Actors: store, Store: store, Roster: store,
 	})
 }
