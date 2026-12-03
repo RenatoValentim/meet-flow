@@ -89,6 +89,10 @@ func TestComponentRecordingDoesNotStartUnlessTheRightPersonConfirmsTheNoticeOnAS
 			meetings.StartInput{Notice: notice, Present: []string{"../x"}}, meetings.ErrPresentUnknown},
 		"too many present": {collaboratorOrganizer, meetings.StatusScheduled,
 			meetings.StartInput{Notice: notice, Present: manyIDs(meetings.MaxParticipants + 1)}, meetings.ErrTooManyPresent},
+		"a notice id that is not canonical": {collaboratorOrganizer, meetings.StatusScheduled,
+			meetings.StartInput{Notice: strings.ToUpper(notice)}, meetings.ErrNoticeNotConfirmed},
+		"the limit of present people with an unknown one": {collaboratorOrganizer, meetings.StatusScheduled,
+			meetings.StartInput{Notice: notice, Present: append(manyIDs(meetings.MaxParticipants-1), "../x")}, meetings.ErrPresentUnknown},
 	}
 	for name, c := range cases {
 		store, stored := storedMeeting("organizer")
