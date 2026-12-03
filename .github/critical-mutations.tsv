@@ -141,3 +141,5 @@ sql-meeting-read-organization	internal/postgres/meeting_store.go	mt.organization
 sql-meeting-read-join	internal/postgres/meeting_store.go	JOIN organizations o ON o.id = mt.organization_id	JOIN organizations o ON o.id <> mt.organization_id
 sql-meeting-actor-own-membership	internal/postgres/meeting_actor_store.go	WHERE m.status = 'active' AND m.user_id = $1`	WHERE m.status = 'active'`
 sql-meeting-list-organization	internal/postgres/meeting_store.go	WHERE mt.organization_id = $1`	WHERE mt.organization_id <> $1`
+sql-meeting-store-confidential	internal/postgres/meeting_store.go	SELECT $1, d.id, m.id, $4, $5, $6, $8, $7, $9	SELECT $1, d.id, m.id, $4, $5, $6, $8, $7, false
+sql-meeting-read-confidential	internal/postgres/meeting_store.go	o.time_zone, mt.confidential	o.time_zone, false

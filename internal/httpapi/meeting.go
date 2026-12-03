@@ -27,9 +27,10 @@ type MeetingManager interface {
 }
 
 type meetingRequest struct {
-	Title       string     `json:"title"`
-	Agenda      string     `json:"agenda"`
-	ScheduledAt *time.Time `json:"scheduled_at"`
+	Title        string     `json:"title"`
+	Agenda       string     `json:"agenda"`
+	ScheduledAt  *time.Time `json:"scheduled_at"`
+	Confidential bool       `json:"confidential"`
 }
 
 type meetingResponse struct {
@@ -41,6 +42,7 @@ type meetingResponse struct {
 	ScheduledAt  *string `json:"scheduled_at"`
 	TimeZone     string  `json:"time_zone"`
 	Status       string  `json:"status"`
+	Confidential bool    `json:"confidential"`
 }
 
 // WithMeetings adds the routes that create, read, and list meetings.
@@ -57,6 +59,7 @@ func presentMeeting(meeting meetings.Meeting) meetingResponse {
 	response := meetingResponse{
 		ID: string(meeting.ID), DepartmentID: string(meeting.Department), OrganizerID: string(meeting.Organizer),
 		Title: meeting.Title, Agenda: meeting.Agenda, TimeZone: meeting.TimeZone, Status: string(meeting.Status),
+		Confidential: meeting.Confidential,
 	}
 	if meeting.ScheduledAt != nil {
 		scheduled := meeting.ScheduledAt.Format(time.RFC3339)
@@ -76,6 +79,7 @@ func (a *api) createMeeting(w http.ResponseWriter, r *http.Request) {
 	}
 	created, err := a.meetings.Create(r.Context(), memberOf(session), pathOrganizationID(r), meetings.Input{
 		Department: r.PathValue(pathDepartment), Title: request.Title, Agenda: request.Agenda, ScheduledAt: request.ScheduledAt,
+		Confidential: request.Confidential,
 	})
 	if err != nil {
 		a.writeFailure(w, r, err)

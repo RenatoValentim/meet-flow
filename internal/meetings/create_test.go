@@ -53,7 +53,7 @@ func (f *fakeStore) CreateMeeting(_ context.Context, meeting meetings.NewMeeting
 	return meetings.Meeting{
 		ID: meeting.ID, Organization: meeting.Organization, Department: meeting.Department, Organizer: meeting.Organizer,
 		Title: meeting.Title, Agenda: meeting.Agenda, ScheduledAt: meeting.ScheduledAt, Status: meetings.StatusScheduled,
-		TimeZone: "America/Sao_Paulo",
+		TimeZone: "America/Sao_Paulo", Confidential: meeting.Confidential,
 	}, nil
 }
 
@@ -200,5 +200,27 @@ func TestComponentAStoreFailureIsReturnedWrapped(t *testing.T) {
 
 	if !errors.Is(err, meetings.ErrDepartmentInactive) {
 		t.Fatalf("error %v, want the inactive Department refusal", err)
+	}
+}
+
+func TestComponentTheOrganizerMarksAMeetingAsConfidentialAndItIsStoredAsOne(t *testing.T) {
+	store := &fakeStore{}
+
+	created, err := newService(collaborator(), store).Create(context.Background(), actingMember(), organization,
+		meetings.Input{Department: string(department), Title: "Layoffs", Confidential: true})
+
+	if err != nil || !created.Confidential || len(store.created) != 1 || !store.created[0].Confidential {
+		t.Fatalf("created %+v stored %+v, error %v, want a Confidential Meeting", created, store.created, err)
+	}
+}
+
+func TestComponentAMeetingIsNotConfidentialUnlessTheOrganizerSaysSo(t *testing.T) {
+	store := &fakeStore{}
+
+	created, err := newService(collaborator(), store).Create(context.Background(), actingMember(), organization,
+		meetings.Input{Department: string(department), Title: "Weekly"})
+
+	if err != nil || created.Confidential || store.created[0].Confidential {
+		t.Fatalf("created %+v, error %v, want a normal meeting", created, err)
 	}
 }

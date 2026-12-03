@@ -216,3 +216,22 @@ func TestIntegrationAnOrganizationListsOnlyItsOwnMeetingsWithTheirCreationTime(t
 		t.Fatalf("listed %+v, want only %s created at %s", listed, own.ID, own.CreatedAt)
 	}
 }
+
+func TestIntegrationTheConfidentialFlagIsStoredAndReadBack(t *testing.T) {
+	ctx := context.Background()
+	f := newIsolationFixture(ctx, t)
+	store := postgres.NewStore(f.database.restricted)
+	confidential, normal := newMeetingFor(f.first), newMeetingFor(f.first)
+	confidential.Confidential = true
+
+	for _, meeting := range []meetings.NewMeeting{confidential, normal} {
+		created, err := store.CreateMeeting(ctx, meeting)
+		if err != nil || created.Confidential != meeting.Confidential {
+			t.Fatalf("created %+v, error %v, want confidential = %v", created, err, meeting.Confidential)
+		}
+		found, err := store.FindMeeting(ctx, meeting.Organization, meeting.ID)
+		if err != nil || found.Confidential != meeting.Confidential {
+			t.Fatalf("found %+v, error %v, want confidential = %v", found, err, meeting.Confidential)
+		}
+	}
+}
