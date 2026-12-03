@@ -57,6 +57,9 @@ func classify(err error) apiError {
 	if failure, ok := classifyInvitation(err); ok {
 		return failure
 	}
+	if failure, ok := classifyMeeting(err); ok {
+		return failure
+	}
 	if failure, ok := classifyOrganization(err); ok {
 		return failure
 	}

@@ -13,6 +13,7 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/httpapi"
 	"github.com/RenatoValentim/meet-flow/internal/identity"
+	"github.com/RenatoValentim/meet-flow/internal/meetings"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 	"github.com/RenatoValentim/meet-flow/internal/passwordhash"
 	"github.com/RenatoValentim/meet-flow/internal/postgres"
@@ -71,6 +72,9 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		httpapi.WithGovernance(invitations),
 		httpapi.WithPlatformAdmins(service),
 		httpapi.WithUserBlocks(service),
+		httpapi.WithMeetings(meetings.NewService(meetings.Dependencies{
+			Clock: deps.clock, Randomness: rand.Reader, Actors: store, Store: store,
+		})),
 		httpapi.WithTrustedProxy(deps.trustedProxy),
 		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
 		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
