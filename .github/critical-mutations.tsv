@@ -131,3 +131,12 @@ sql-platform-recovery-authorized	internal/postgres/platform_recovery_store.go	WH
 sql-blocked-cannot-log-in	internal/postgres/credential_store.go	WHERE u.email = $1 AND u.blocked_at IS NULL AND	WHERE u.email = $1 AND
 sql-block-ends-own-sessions	internal/postgres/user_block_store.go	SELECT id::text FROM users WHERE email = $1`	SELECT id::text FROM users WHERE email <> $1 LIMIT 1`
 sql-hold-effective-contact	internal/postgres/admin_hold_store.go	effective_contact(o, $2))	o.contact_email)
+rls-enable-meetings	internal/postgres/migrations/0025_meetings.sql	ALTER TABLE meetings ENABLE ROW LEVEL SECURITY	ALTER TABLE meetings DISABLE ROW LEVEL SECURITY
+rls-force-meetings	internal/postgres/migrations/0025_meetings.sql	ALTER TABLE meetings FORCE ROW LEVEL SECURITY	ALTER TABLE meetings NO FORCE ROW LEVEL SECURITY
+rls-read-meetings	internal/postgres/migrations/0025_meetings.sql	meetings_in_scope ON meetings USING (organization_id = active_organization())	meetings_in_scope ON meetings USING (true)
+rls-write-meetings	internal/postgres/migrations/0025_meetings.sql	WITH CHECK (organization_id = active_organization());	WITH CHECK (true);
+sql-meeting-active-department	internal/postgres/meeting_store.go	WHERE d.id = $2 AND d.status = 'active'`	WHERE d.id = $2`
+sql-meeting-organizer-membership	internal/postgres/meeting_store.go	FROM departments d JOIN memberships m ON m.id = $3	FROM departments d JOIN memberships m ON m.id <> $3
+sql-meeting-read-organization	internal/postgres/meeting_store.go	mt.organization_id::text	mt.department_id::text
+sql-meeting-read-join	internal/postgres/meeting_store.go	JOIN organizations o ON o.id = mt.organization_id	JOIN organizations o ON o.id <> mt.organization_id
+sql-meeting-actor-own-membership	internal/postgres/meeting_actor_store.go	WHERE m.status = 'active' AND m.user_id = $1`	WHERE m.status = 'active'`
