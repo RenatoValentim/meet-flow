@@ -1,6 +1,6 @@
 # Threat Model: Increment 2
 
-- **Status:** Proposed, awaiting approval by the project owner
+- **Status:** Approved by the project owner
 - **Date:** 2026-12-03
 - **Scope:** meetings, participants, the Recording Notice, and the start of recording, as specified in issue #30
 - **Not in scope:** audio, transcripts, minutes, sharing, and clients. Review this model again before each of them is built.
@@ -67,7 +67,7 @@ Severity reflects the impact if the threat succeeds with no mitigation. Ticket n
 
 ## Accepted residual risks
 
-Proposed for acceptance by the project owner.
+Accepted by the project owner on 2026-12-03.
 
 | ID | Risk | Why it is accepted now | Revisit |
 |---|---|---|---|
