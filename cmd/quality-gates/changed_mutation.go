@@ -3,22 +3,32 @@ package main
 import (
 	"context"
 	"slices"
+	"strings"
 
 	"github.com/RenatoValentim/meet-flow/internal/changedpackages"
 	"github.com/RenatoValentim/meet-flow/internal/mutation"
 )
 
-const modeChanged = "changed"
+const (
+	modeChanged     = "changed"
+	lintConfigFile  = ".golangci.yml"
+	lintRulesPrefix = "internal/gorules/"
+)
+
+func isLintInput(file string) bool {
+	return file == lintConfigFile || strings.HasPrefix(file, lintRulesPrefix)
+}
 
 func mutationScope(ctx context.Context, inv invocation, packages []string) (string, []string, error) {
 	switch {
 	case len(inv.args) == 2 && inv.args[1] == modeFull:
 		return modeFull, packages, nil
 	case len(inv.args) == 3 && inv.args[1] == modeChanged:
-		changed, err := selectChangedPackages(ctx, inv.root, inv.args[2])
+		files, err := changedFiles(ctx, inv.root, inv.args[2])
 		if err != nil {
 			return "", nil, err
 		}
+		changed := changedpackages.Select(slices.DeleteFunc(files, isLintInput), holdsGoFiles(inv.root))
 		return modeChanged, changedScope(changed, packages), nil
 	}
 	return "", nil, errUsage

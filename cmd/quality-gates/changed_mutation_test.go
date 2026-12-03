@@ -84,3 +84,14 @@ func TestFullPlanLeavesPostgresToTheCriticalCatalog(t *testing.T) {
 		t.Fatalf("targets %v, catalog mutants %+v", plan.targets, mutants)
 	}
 }
+
+func TestChangedPlanIgnoresLintConfiguration(t *testing.T) {
+	root := repository(t)
+	git(t, root, "tag", "base")
+	commitChange(t, root, ".golangci.yml", "version: \"2\"\n")
+	commitChange(t, root, "internal/gorules/rules.go", "package gorules\n")
+
+	if got := changedPlan(t, root).targets; len(got) != 0 {
+		t.Fatalf("targets = %v, want none", got)
+	}
+}
