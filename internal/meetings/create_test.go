@@ -40,9 +40,12 @@ func (f fakeActors) MeetingActor(context.Context, organizations.Member) (meeting
 }
 
 type fakeStore struct {
-	created []meetings.NewMeeting
-	stored  map[meetings.MeetingID]meetings.Meeting
-	err     error
+	created       []meetings.NewMeeting
+	updates       []meetings.MeetingUpdate
+	cancellations []meetings.MeetingCancellation
+	stored        map[meetings.MeetingID]meetings.Meeting
+	err           error
+	changeErr     error
 
 	participants   map[meetings.MeetingID][]meetings.Participant
 	participantErr error

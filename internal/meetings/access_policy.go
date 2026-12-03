@@ -15,6 +15,12 @@ const ActionCreate Action = "create"
 // ActionRead reads a meeting.
 const ActionRead Action = "read"
 
+// ActionEdit changes the details of a meeting.
+const ActionEdit Action = "edit"
+
+// ActionCancel cancels a meeting.
+const ActionCancel Action = "cancel"
+
 // ActionAddParticipant adds a participant to a meeting.
 const ActionAddParticipant Action = "add_participant"
 
@@ -41,7 +47,8 @@ type AccessRequest struct {
 // Meeting Organizer, its internal participants, everyone placed in the meeting's Department, and the
 // Organization Auditor read a meeting; a Confidential Meeting is read only by the Meeting Organizer,
 // its internal participants, and the Department Managers of its Department. Only the Meeting
-// Organizer adds participants. An Organization Admin or Platform Admin has no access of their own.
+// Organizer adds participants. Only the Meeting Organizer and the Department Managers of the meeting's
+// Department edit or cancel it. An Organization Admin or Platform Admin has no access of their own.
 func Allows(actor Actor, request AccessRequest) bool {
 	role := actor.Departments[request.Department]
 	switch request.Action {
@@ -51,6 +58,8 @@ func Allows(actor Actor, request AccessRequest) bool {
 		return isOrganizer(actor, request) || request.Participant || canReadByPlacement(actor, role, request.Confidential)
 	case ActionAddParticipant:
 		return isOrganizer(actor, request)
+	case ActionEdit, ActionCancel:
+		return role == directory.RoleDepartmentManager || isOrganizer(actor, request)
 	default:
 		return false
 	}

@@ -82,3 +82,27 @@ func TestComponentAnUnknownActionIsDenied(t *testing.T) {
 		t.Fatal("an action the policy does not know must be denied")
 	}
 }
+
+func TestComponentOnlyTheOrganizerAndTheDepartmentManagersMayEditOrCancel(t *testing.T) {
+	cases := map[string]struct {
+		actor meetings.Actor
+		want  bool
+	}{
+		"organizer who left the department": {meetings.Actor{Membership: someoneElse}, true},
+		"department manager":                {actorIn(directory.RoleDepartmentManager), true},
+		"collaborator":                      {actorIn(directory.RoleCollaborator), false},
+		"department reader":                 {actorIn(directory.RoleDepartmentReader), false},
+		"auditor":                           {meetings.Actor{Membership: actorMembership, OrganizationAuditor: true}, false},
+		"admin without assignment":          {meetings.Actor{Membership: actorMembership}, false},
+		"person without a Membership":       {meetings.Actor{}, false},
+		"manager of another department":     {actorOnlyIn(otherDepartment, directory.RoleDepartmentManager), false},
+	}
+	for _, action := range []meetings.Action{meetings.ActionEdit, meetings.ActionCancel} {
+		for name, c := range cases {
+			request := meetings.AccessRequest{Action: action, Department: ownDepartment, Organizer: someoneElse}
+			if got := meetings.Allows(c.actor, request); got != c.want {
+				t.Errorf("%s %s: allowed = %v, want %v", action, name, got, c.want)
+			}
+		}
+	}
+}
