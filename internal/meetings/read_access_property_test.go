@@ -41,9 +41,7 @@ func (r reader) allowed() bool {
 	if r.Organizer {
 		request.Organizer = actorMembership
 	}
-	if r.Participant {
-		request.Participants = []directory.MembershipID{someoneElse, actorMembership}
-	}
+	request.Participant = r.Participant
 	return meetings.Allows(actor, request)
 }
 
@@ -103,7 +101,6 @@ func TestComponentThePlacementOfAnotherDepartmentGrantsNothingOnAConfidentialMee
 		}
 		request := meetings.AccessRequest{
 			Action: meetings.ActionRead, Department: ownDepartment, Organizer: someoneElse, Confidential: true,
-			Participants: []directory.MembershipID{someoneElse},
 		}
 		return !meetings.Allows(actor, request)
 	})

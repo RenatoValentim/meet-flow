@@ -40,15 +40,21 @@ func TestComponentEveryListedMeetingIsReadableAndEveryReadableMeetingIsListed(t 
 		meetingStoredAt(listedDepartment, listedOrganizer, base.Add(time.Hour)),
 		meetingStoredAt(listedDepartment, "actor", base.Add(2*time.Hour)),
 		meetingStoredAt(department, "actor", base.Add(3*time.Hour)),
+		meetingStoredAt(listedDepartment, listedOrganizer, base.Add(4*time.Hour)),
+		meetingStoredAt(department, listedOrganizer, base.Add(5*time.Hour)),
 	}
+	all[5].Confidential = true
+	store := storeOf(all...)
+	store.participants = map[meetings.MeetingID][]meetings.Participant{all[4].ID: {{Membership: "actor"}}}
 	actors := map[string]meetings.Actor{
 		"collaborator": {Membership: "actor", Departments: map[organizations.DepartmentID]directory.Role{department: directory.RoleCollaborator}},
+		"manager":      {Membership: "actor", Departments: map[organizations.DepartmentID]directory.Role{department: directory.RoleDepartmentManager}},
 		"auditor":      {Membership: "actor", OrganizationAuditor: true},
 		"nothing":      {Membership: "actor"},
 		"nobody":       {},
 	}
 	for name, actor := range actors {
-		service := newService(fakeActors{actor: actor}, storeOf(all...))
+		service := newService(fakeActors{actor: actor}, store)
 		listed, err := service.List(context.Background(), actingMember(), organization, meetings.Filter{})
 		if err != nil {
 			t.Fatalf("%s: list: %v", name, err)

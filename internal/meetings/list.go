@@ -28,7 +28,14 @@ func (s *Service) List(ctx context.Context, member organizations.Member, id orga
 	}
 	listed := make([]Meeting, 0, len(stored))
 	for _, found := range stored {
-		if !CanRead(actor, found) || !filter.keeps(found) {
+		if !filter.keeps(found) {
+			continue
+		}
+		readable, err := s.canList(ctx, id, actor, found)
+		if err != nil {
+			return nil, err
+		}
+		if !readable {
 			continue
 		}
 		local, err := presented(found)
@@ -50,4 +57,15 @@ func newerFirst(a, b Meeting) bool {
 		return a.CreatedAt.After(b.CreatedAt)
 	}
 	return a.ID > b.ID
+}
+
+func (s *Service) canList(ctx context.Context, id organizations.ID, actor Actor, meeting Meeting) (bool, error) {
+	if CanRead(actor, meeting, false) {
+		return true, nil
+	}
+	participant, err := s.isParticipant(ctx, id, meeting.ID, actor)
+	if err != nil {
+		return false, err
+	}
+	return CanRead(actor, meeting, participant), nil
 }

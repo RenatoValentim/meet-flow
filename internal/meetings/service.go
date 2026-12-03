@@ -42,6 +42,7 @@ type Dependencies struct {
 	Randomness io.Reader
 	Actors     ActorReader
 	Store      Store
+	Roster     ParticipantStore
 }
 
 // Service runs meeting operations.

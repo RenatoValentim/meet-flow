@@ -2,7 +2,6 @@ package meetings
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/google/uuid"
 
@@ -13,20 +12,9 @@ import (
 // It returns ErrMeetingNotFound for a meeting that does not exist and for one member may not read,
 // with the same answer for both.
 func (s *Service) Read(ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string) (Meeting, error) {
-	actor, err := s.actorOf(ctx, member, id)
+	_, found, err := s.readableMeeting(ctx, member, id, rawMeeting)
 	if err != nil {
 		return Meeting{}, err
-	}
-	meetingID, err := parseMeetingID(rawMeeting)
-	if err != nil {
-		return Meeting{}, err
-	}
-	found, err := s.Store.FindMeeting(ctx, id, meetingID)
-	if err != nil {
-		return Meeting{}, fmt.Errorf("find meeting: %w", err)
-	}
-	if !CanRead(actor, found) {
-		return Meeting{}, ErrMeetingNotFound
 	}
 	return presented(found)
 }

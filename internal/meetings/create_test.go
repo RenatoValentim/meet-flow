@@ -43,6 +43,9 @@ type fakeStore struct {
 	created []meetings.NewMeeting
 	stored  map[meetings.MeetingID]meetings.Meeting
 	err     error
+
+	participants   map[meetings.MeetingID][]meetings.Participant
+	participantErr error
 }
 
 func (f *fakeStore) CreateMeeting(_ context.Context, meeting meetings.NewMeeting) (meetings.Meeting, error) {
@@ -80,7 +83,7 @@ func (f *fakeStore) ListMeetings(context.Context, organizations.ID) ([]meetings.
 }
 
 func newService(actors fakeActors, store *fakeStore) *meetings.Service {
-	return meetings.NewService(meetings.Dependencies{Clock: fakeClock{}, Randomness: rand.Reader, Actors: actors, Store: store})
+	return meetings.NewService(meetings.Dependencies{Clock: fakeClock{}, Randomness: rand.Reader, Actors: actors, Store: store, Roster: store})
 }
 
 func collaborator() fakeActors {

@@ -2,8 +2,6 @@
 package meetings
 
 import (
-	"slices"
-
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
@@ -17,6 +15,9 @@ const ActionCreate Action = "create"
 // ActionRead reads a meeting.
 const ActionRead Action = "read"
 
+// ActionAddParticipant adds a participant to a meeting.
+const ActionAddParticipant Action = "add_participant"
+
 // Actor is what the Access policy knows about a Membership in the active Organization.
 type Actor struct {
 	Membership          directory.MembershipID
@@ -24,14 +25,14 @@ type Actor struct {
 	Departments         map[organizations.DepartmentID]directory.Role
 }
 
-// AccessRequest is an action on a meeting of a Department. Organizer, Participants, and Confidential
-// describe the meeting being read: its Meeting Organizer, the Memberships of its internal
-// participants, and whether it is a Confidential Meeting.
+// AccessRequest is an action on a meeting of a Department. Organizer is the Meeting Organizer of the
+// meeting, Participant tells whether the actor is one of its internal participants, and Confidential
+// whether it is a Confidential Meeting.
 type AccessRequest struct {
 	Action       Action
 	Department   organizations.DepartmentID
 	Organizer    directory.MembershipID
-	Participants []directory.MembershipID
+	Participant  bool
 	Confidential bool
 }
 
@@ -39,15 +40,17 @@ type AccessRequest struct {
 // (CA-02). Only a Department Manager or Collaborator of the Department creates a meeting there. The
 // Meeting Organizer, its internal participants, everyone placed in the meeting's Department, and the
 // Organization Auditor read a meeting; a Confidential Meeting is read only by the Meeting Organizer,
-// its internal participants, and the Department Managers of its Department. An Organization Admin or
-// Platform Admin has no access of their own.
+// its internal participants, and the Department Managers of its Department. Only the Meeting
+// Organizer adds participants. An Organization Admin or Platform Admin has no access of their own.
 func Allows(actor Actor, request AccessRequest) bool {
 	role := actor.Departments[request.Department]
 	switch request.Action {
 	case ActionCreate:
 		return role == directory.RoleDepartmentManager || role == directory.RoleCollaborator
 	case ActionRead:
-		return isInvolved(actor, request) || canReadByPlacement(actor, role, request.Confidential)
+		return isOrganizer(actor, request) || request.Participant || canReadByPlacement(actor, role, request.Confidential)
+	case ActionAddParticipant:
+		return isOrganizer(actor, request)
 	default:
 		return false
 	}
@@ -57,20 +60,14 @@ func isOrganizer(actor Actor, request AccessRequest) bool {
 	return actor.Membership != "" && actor.Membership == request.Organizer
 }
 
-// CanRead reports whether actor may read meeting. It is the one read rule: Read and List both
+// CanRead reports whether actor, an internal participant of meeting when participant is true, may
+// read meeting. It is the one read rule: Read and List both
 // apply it, so a change to who reads a meeting changes both.
-func CanRead(actor Actor, meeting Meeting) bool {
-	return Allows(actor, AccessRequest{Action: ActionRead, Department: meeting.Department, Organizer: meeting.Organizer,
-		Confidential: meeting.Confidential,
+func CanRead(actor Actor, meeting Meeting, participant bool) bool {
+	return Allows(actor, AccessRequest{
+		Action: ActionRead, Department: meeting.Department, Organizer: meeting.Organizer,
+		Participant: participant, Confidential: meeting.Confidential,
 	})
-}
-
-func isInvolved(actor Actor, request AccessRequest) bool {
-	return isOrganizer(actor, request) || isParticipant(actor, request)
-}
-
-func isParticipant(actor Actor, request AccessRequest) bool {
-	return actor.Membership != "" && slices.Contains(request.Participants, actor.Membership)
 }
 
 func canReadByPlacement(actor Actor, role directory.Role, confidential bool) bool {
