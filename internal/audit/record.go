@@ -19,13 +19,17 @@ const ActionOrganizationAdminInvited Action = "organization_admin_invited"
 // ActionInvitationAccepted is an invited person accepting an Invitation.
 const ActionInvitationAccepted Action = "invitation_accepted"
 
-// Record is an immutable entry made of structured fields only, never of free text.
+// Record is an immutable entry made of structured fields only, never of free text. MeetingID and
+// ChangedFields are set only by actions on a meeting: the meeting identifier and the names of the
+// fields that changed, never their values.
 type Record struct {
 	ID             string
 	Actor          identity.UserID
 	Action         Action
 	OrganizationID string
 	OccurredAt     time.Time
+	MeetingID      string
+	ChangedFields  []string
 }
 
 // ActionOrganizationSettingsChanged is an Organization Admin changing the Organization's settings.
@@ -108,3 +112,9 @@ const ActionUserBlocked Action = "user_blocked"
 
 // ActionUserUnblocked is a Platform Admin lifting a User's block.
 const ActionUserUnblocked Action = "user_unblocked"
+
+// ActionMeetingChanged is a Meeting Organizer or Department Manager changing a meeting's details.
+const ActionMeetingChanged Action = "meeting_changed"
+
+// ActionMeetingCancelled is a Meeting Organizer or Department Manager cancelling a meeting.
+const ActionMeetingCancelled Action = "meeting_cancelled"

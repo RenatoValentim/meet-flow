@@ -31,6 +31,12 @@ type Store interface {
 	CreateMeeting(ctx context.Context, meeting NewMeeting) (Meeting, error)
 	// FindMeeting returns ErrMeetingNotFound when the Organization has no such meeting.
 	FindMeeting(ctx context.Context, organization organizations.ID, id MeetingID) (Meeting, error)
+	// UpdateMeeting changes a Scheduled meeting and stores update's Audit Record in the same
+	// transaction. It returns ErrMeetingCancelled when the meeting is no longer Scheduled.
+	UpdateMeeting(ctx context.Context, update MeetingUpdate) (Meeting, error)
+	// CancelMeeting cancels a Scheduled meeting and stores its Audit Record in the same transaction. It
+	// returns ErrMeetingCancelled when the meeting is no longer Scheduled.
+	CancelMeeting(ctx context.Context, cancellation MeetingCancellation) (Meeting, error)
 }
 
 // Dependencies are the collaborators of a Service.

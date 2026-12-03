@@ -15,6 +15,12 @@ const ActionCreate Action = "create"
 // ActionRead reads a meeting.
 const ActionRead Action = "read"
 
+// ActionEdit changes the details of a meeting.
+const ActionEdit Action = "edit"
+
+// ActionCancel cancels a meeting.
+const ActionCancel Action = "cancel"
+
 // Actor is what the Access policy knows about a Membership in the active Organization.
 type Actor struct {
 	Membership          directory.MembershipID
@@ -33,7 +39,8 @@ type AccessRequest struct {
 // Allows is the single Access policy for meetings. It denies anything it does not explicitly allow
 // (CA-02). Only a Department Manager or Collaborator of the Department creates a meeting there. The
 // Meeting Organizer, everyone placed in the meeting's Department, and the Organization Auditor read
-// it. An Organization Admin or Platform Admin has no access of their own.
+// it. Only the Meeting Organizer and the Department Managers of the meeting's Department edit or
+// cancel it. An Organization Admin or Platform Admin has no access of their own.
 func Allows(actor Actor, request AccessRequest) bool {
 	role := actor.Departments[request.Department]
 	switch request.Action {
@@ -41,6 +48,8 @@ func Allows(actor Actor, request AccessRequest) bool {
 		return role == directory.RoleDepartmentManager || role == directory.RoleCollaborator
 	case ActionRead:
 		return actor.OrganizationAuditor || role != "" || isOrganizer(actor, request)
+	case ActionEdit, ActionCancel:
+		return role == directory.RoleDepartmentManager || isOrganizer(actor, request)
 	default:
 		return false
 	}
