@@ -143,3 +143,4 @@ sql-meeting-actor-own-membership	internal/postgres/meeting_actor_store.go	WHERE 
 sql-meeting-update-scheduled-only	internal/postgres/meeting_change_store.go	scheduled_at = $4 WHERE id = $1 AND status = 'scheduled'`	scheduled_at = $4 WHERE id = $1`
 sql-meeting-cancel-scheduled-only	internal/postgres/meeting_change_store.go	SET status = 'cancelled' WHERE id = $1 AND status = 'scheduled'`	SET status = 'cancelled' WHERE id = $1`
 sql-meeting-change-existence	internal/postgres/meeting_change_store.go	SELECT EXISTS (SELECT 1 FROM meetings WHERE id = $1)	SELECT true
+sql-meeting-record-fields	internal/postgres/meeting_change_store.go	occurred_at, meeting_id, changed_fields)	occurred_at, changed_fields, meeting_id)
