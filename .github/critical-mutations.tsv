@@ -140,6 +140,20 @@ sql-meeting-organizer-membership	internal/postgres/meeting_store.go	FROM departm
 sql-meeting-read-organization	internal/postgres/meeting_store.go	mt.organization_id::text	mt.department_id::text
 sql-meeting-read-join	internal/postgres/meeting_store.go	JOIN organizations o ON o.id = mt.organization_id	JOIN organizations o ON o.id <> mt.organization_id
 sql-meeting-actor-own-membership	internal/postgres/meeting_actor_store.go	WHERE m.status = 'active' AND m.user_id = $1`	WHERE m.status = 'active'`
+rls-enable-org-notices	internal/postgres/migrations/0029_recording_notices.sql	ALTER TABLE organization_recording_notices ENABLE ROW LEVEL SECURITY	ALTER TABLE organization_recording_notices DISABLE ROW LEVEL SECURITY
+rls-force-org-notices	internal/postgres/migrations/0029_recording_notices.sql	ALTER TABLE organization_recording_notices FORCE ROW LEVEL SECURITY	ALTER TABLE organization_recording_notices NO FORCE ROW LEVEL SECURITY
+rls-read-org-notices	internal/postgres/migrations/0029_recording_notices.sql	USING (organization_id = active_organization()) WITH CHECK	USING (true) WITH CHECK
+rls-write-org-notices	internal/postgres/migrations/0029_recording_notices.sql	WITH CHECK (organization_id = active_organization());	WITH CHECK (true);
+rls-enable-platform-notices	internal/postgres/migrations/0029_recording_notices.sql	ALTER TABLE platform_recording_notices ENABLE ROW LEVEL SECURITY	ALTER TABLE platform_recording_notices DISABLE ROW LEVEL SECURITY
+rls-force-platform-notices	internal/postgres/migrations/0029_recording_notices.sql	ALTER TABLE platform_recording_notices FORCE ROW LEVEL SECURITY	ALTER TABLE platform_recording_notices NO FORCE ROW LEVEL SECURITY
+rls-write-platform-notices	internal/postgres/migrations/0029_recording_notices.sql	FOR INSERT WITH CHECK (in_platform_scope())	FOR INSERT WITH CHECK (true)
+grant-immutable-org-notices	internal/postgres/migrations/0029_recording_notices.sql	GRANT SELECT, INSERT ON organization_recording_notices TO	GRANT SELECT, INSERT, UPDATE, DELETE ON organization_recording_notices TO
+grant-immutable-platform-notices	internal/postgres/migrations/0029_recording_notices.sql	GRANT SELECT, INSERT ON platform_recording_notices TO	GRANT SELECT, INSERT, UPDATE, DELETE ON platform_recording_notices TO
+sql-notice-org-latest	internal/postgres/notice_store.go	published_at FROM organization_recording_notices ORDER BY version DESC LIMIT 1	published_at FROM organization_recording_notices ORDER BY version ASC LIMIT 1
+sql-notice-platform-latest	internal/postgres/notice_store.go	published_at FROM platform_recording_notices ORDER BY version DESC LIMIT 1	published_at FROM platform_recording_notices ORDER BY version ASC LIMIT 1
+sql-notice-org-next-version	internal/postgres/notice_store.go	COALESCE(MAX(version), 0) + 1, $2, $3, $4 FROM organization_recording_notices	COALESCE(MAX(version), 0) + 2, $2, $3, $4 FROM organization_recording_notices
+sql-notice-platform-next-version	internal/postgres/notice_store.go	COALESCE(MAX(version), 0) + 1, $2, $3, $4 FROM platform_recording_notices	COALESCE(MAX(version), 0) + 2, $2, $3, $4 FROM platform_recording_notices
+rls-read-platform-notices	internal/postgres/migrations/0029_recording_notices.sql	FOR SELECT USING (true)	FOR SELECT USING (false)
 sql-meeting-list-organization	internal/postgres/meeting_store.go	WHERE mt.organization_id = $1`	WHERE mt.organization_id <> $1`
 sql-meeting-store-confidential	internal/postgres/meeting_store.go	SELECT $1, d.id, m.id, $4, $5, $6, $8, $7, $9	SELECT $1, d.id, m.id, $4, $5, $6, $8, $7, false
 sql-meeting-read-confidential	internal/postgres/meeting_store.go	o.time_zone, mt.confidential	o.time_zone, false

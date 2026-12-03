@@ -50,6 +50,7 @@ type api struct {
 	blocker       UserBlocker
 	meetings      MeetingManager
 	participants  MeetingParticipants
+	notices       NoticeManager
 	trustedProxy  string
 	logger        *slog.Logger
 }

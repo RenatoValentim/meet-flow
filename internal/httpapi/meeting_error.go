@@ -54,6 +54,6 @@ func classifyParticipant(err error) (apiError, bool) {
 		return apiError{http.StatusConflict, codeTooManyParticipants,
 			"A meeting can have at most 100 participants. Create another meeting for the rest of the people."}, true
 	default:
-		return apiError{}, false
+		return classifyNotice(err)
 	}
 }

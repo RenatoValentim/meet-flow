@@ -108,3 +108,11 @@ const ActionUserBlocked Action = "user_blocked"
 
 // ActionUserUnblocked is a Platform Admin lifting a User's block.
 const ActionUserUnblocked Action = "user_unblocked"
+
+// ActionDefaultRecordingNoticePublished is a Platform Admin publishing a version of the platform's
+// default Recording Notice.
+const ActionDefaultRecordingNoticePublished Action = "default_recording_notice_published"
+
+// ActionRecordingNoticePublished is an Organization Admin publishing a version of the Organization's
+// Recording Notice.
+const ActionRecordingNoticePublished Action = "recording_notice_published"

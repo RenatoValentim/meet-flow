@@ -20,6 +20,13 @@ var (
 	ErrParticipantNotFound = errors.New("participant not found")
 	// ErrTooManyParticipants means the meeting holds 100 participants already.
 	ErrTooManyParticipants = errors.New("too many participants")
+	// ErrInvalidNotice means the Recording Notice is empty or longer than 20,000 characters.
+	ErrInvalidNotice = errors.New("invalid recording notice")
+	// ErrNoticeAccessDenied means the caller cannot create meetings in the Organization, so the
+	// Recording Notice is not theirs to read.
+	ErrNoticeAccessDenied = errors.New("recording notice access denied")
+	// ErrNoticeNotFound means neither the Organization nor the platform has published a Recording Notice.
+	ErrNoticeNotFound = errors.New("recording notice not found")
 	// ErrDepartmentInactive means the Department is inactive and takes no new meetings.
 	ErrDepartmentInactive = errors.New("department inactive")
 )
