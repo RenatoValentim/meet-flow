@@ -24,7 +24,7 @@ const (
 // in one transaction, within the scope of its Organization. The confirmation references the
 // Recording Notice in effect, which must be the one start confirms. It returns
 // meetings.ErrMeetingNotFound, meetings.ErrMeetingNotScheduled, meetings.ErrNoticeNotFound,
-// meetings.ErrNoticeSuperseded, meetings.ErrPresentUnknown, or meetings.ErrAccessDenied when the
+// meetings.ErrNoticeSuperseded, meetings.ErrPresentUnknown, or meetings.ErrStartDenied when the
 // confirming Membership is not the Meeting Organizer.
 func (s *Store) StartRecording(ctx context.Context, start meetings.NewRecording) (meetings.Confirmation, error) {
 	var confirmed meetings.Confirmation
@@ -92,7 +92,7 @@ func storeConfirmation(ctx context.Context, tx pgx.Tx, start meetings.NewRecordi
 		return err
 	}
 	if tag.RowsAffected() != 1 {
-		return meetings.ErrAccessDenied
+		return meetings.ErrStartDenied
 	}
 	if len(start.Present) == 0 {
 		return nil

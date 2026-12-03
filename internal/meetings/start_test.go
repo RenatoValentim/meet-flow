@@ -71,7 +71,7 @@ func TestComponentRecordingDoesNotStartUnlessTheRightPersonConfirmsTheNoticeOnAS
 		"a present person that is no id": {collaboratorOrganizer, meetings.StatusScheduled,
 			meetings.StartInput{Notice: notice, Present: []string{"../x"}}, meetings.ErrPresentUnknown},
 		"too many present": {collaboratorOrganizer, meetings.StatusScheduled,
-			meetings.StartInput{Notice: notice, Present: manyIDs(meetings.MaxParticipants + 1)}, meetings.ErrPresentUnknown},
+			meetings.StartInput{Notice: notice, Present: manyIDs(meetings.MaxParticipants + 1)}, meetings.ErrTooManyPresent},
 	}
 	for name, c := range cases {
 		store, stored := storedMeeting("organizer")

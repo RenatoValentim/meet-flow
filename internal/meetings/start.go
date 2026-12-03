@@ -44,7 +44,7 @@ type Confirmation struct {
 // id, in one step. It returns ErrMeetingNotFound for a meeting member may not read, ErrStartDenied
 // unless member is the Meeting Organizer and still a Department Manager or Collaborator of its
 // Department, ErrMeetingNotScheduled when recording already started, ErrNoticeNotConfirmed without a
-// notice, ErrPresentUnknown, ErrNoticeNotFound when no notice is in effect, or ErrNoticeSuperseded
+// notice, ErrTooManyPresent, ErrPresentUnknown, ErrNoticeNotFound when no notice is in effect, or ErrNoticeSuperseded
 // when a newer notice has been published than the one confirmed.
 func (s *Service) Start(
 	ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string, input StartInput,
@@ -82,7 +82,7 @@ func parseStart(input StartInput) (NoticeID, []ParticipantID, error) {
 		return "", nil, ErrNoticeNotConfirmed
 	}
 	if len(input.Present) > MaxParticipants {
-		return "", nil, ErrPresentUnknown
+		return "", nil, ErrTooManyPresent
 	}
 	seen := make(map[ParticipantID]bool, len(input.Present))
 	present := make([]ParticipantID, 0, len(input.Present))

@@ -197,7 +197,7 @@ func TestIntegrationOnlyTheMeetingOrganizerConfirms(t *testing.T) {
 
 	_, err := s.store.StartRecording(ctx, start)
 
-	if !errors.Is(err, meetings.ErrAccessDenied) || s.status(ctx, t) != meetings.StatusScheduled || s.confirmations(ctx, t) != 0 {
+	if !errors.Is(err, meetings.ErrStartDenied) || s.status(ctx, t) != meetings.StatusScheduled || s.confirmations(ctx, t) != 0 {
 		t.Fatalf("error %v, status %s", err, s.status(ctx, t))
 	}
 }

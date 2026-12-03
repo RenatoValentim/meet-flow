@@ -13,6 +13,7 @@ const (
 	codeNoticeNotConfirmed    errorCode = "recording_notice_not_confirmed"
 	codeNoticeSuperseded      errorCode = "recording_notice_superseded"
 	codePresentNotParticipant errorCode = "present_not_participant"
+	codeTooManyPresent        errorCode = "too_many_present"
 )
 
 func classifyStart(err error) (apiError, bool) {
@@ -33,8 +34,12 @@ func classifyStart(err error) (apiError, bool) {
 			"The Recording Notice you confirmed is not the one in effect any more. Read the current notice, give it, and confirm again."}, true
 	case errors.Is(err, meetings.ErrPresentUnknown):
 		return apiError{http.StatusBadRequest, codePresentNotParticipant,
-			"Mark as present only participants of this meeting, by the id the participant list shows, at most 100. " +
+			"Mark as present only participants of this meeting, by the id the participant list shows. " +
 				"Add the missing people as participants first."}, true
+	case errors.Is(err, meetings.ErrTooManyPresent):
+		return apiError{http.StatusBadRequest, codeTooManyPresent,
+			"A meeting has at most 100 participants, so at most 100 people can be marked as present. " +
+				"Send only the participants who are in the room."}, true
 	default:
 		return apiError{}, false
 	}

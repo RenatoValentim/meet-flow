@@ -46,8 +46,11 @@ var (
 	ErrNoticeNotConfirmed = errors.New("recording notice not confirmed")
 	// ErrNoticeSuperseded means the confirmed Recording Notice is not the one in effect any more.
 	ErrNoticeSuperseded = errors.New("recording notice superseded")
-	// ErrPresentUnknown means someone marked as present is not a participant of the meeting.
-	ErrPresentUnknown = errors.New("present person is not a participant")
+	// ErrPresentUnknown means an identifier marked as present is not the identifier of a participant of
+	// the meeting.
+	ErrPresentUnknown = errors.New("present identifier is not a participant of the meeting")
+	// ErrTooManyPresent means more than MaxParticipants people were marked as present.
+	ErrTooManyPresent = errors.New("too many people marked as present")
 	// ErrDepartmentInactive means the Department is inactive and takes no new meetings.
 	ErrDepartmentInactive = errors.New("department inactive")
 )
