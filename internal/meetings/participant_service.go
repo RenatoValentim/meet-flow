@@ -9,8 +9,8 @@ import (
 )
 
 // AddParticipant adds an internal or external participant to a meeting of Organization id and returns
-// it. It returns ErrMeetingNotFound for a meeting member may not read, ErrAccessDenied unless member
-// is the Meeting Organizer, ErrInvalidParticipant, ErrParticipantNotFound for an internal participant
+// it. It returns ErrMeetingNotFound for a meeting member may not read, ErrParticipantsDenied unless member
+// may change the participants, ErrInvalidParticipant, ErrParticipantNotFound for an internal participant
 // that is not an active Membership of the Organization, or ErrTooManyParticipants.
 func (s *Service) AddParticipant(
 	ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string, input ParticipantInput,
@@ -19,8 +19,8 @@ func (s *Service) AddParticipant(
 	if err != nil {
 		return Participant{}, err
 	}
-	if !Allows(actor, AccessRequest{Action: ActionAddParticipant, Department: found.Department, Organizer: found.Organizer}) {
-		return Participant{}, ErrAccessDenied
+	if err := authorize(actor, found, ActionAddParticipant); err != nil {
+		return Participant{}, err
 	}
 	if found.Status == StatusCancelled {
 		return Participant{}, ErrMeetingCancelled

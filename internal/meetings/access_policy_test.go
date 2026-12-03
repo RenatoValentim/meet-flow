@@ -83,12 +83,23 @@ func TestComponentAnUnknownActionIsDenied(t *testing.T) {
 	}
 }
 
-func TestComponentOnlyTheOrganizerAndTheDepartmentManagersMayEditOrCancel(t *testing.T) {
+func organizerIn2(role directory.Role) meetings.Actor {
+	return meetings.Actor{
+		Membership:  someoneElse,
+		Departments: map[organizations.DepartmentID]directory.Role{ownDepartment: role},
+	}
+}
+
+func TestComponentOnlyTheOrganizerStillPlacedAndTheDepartmentManagersMayChangeAMeeting(t *testing.T) {
 	cases := map[string]struct {
 		actor meetings.Actor
 		want  bool
 	}{
-		"organizer who left the department": {meetings.Actor{Membership: someoneElse}, true},
+		"organizer who is a collaborator":   {organizerIn2(directory.RoleCollaborator), true},
+		"organizer who is a manager":        {organizerIn2(directory.RoleDepartmentManager), true},
+		"organizer who only reads":          {organizerIn2(directory.RoleDepartmentReader), false},
+		"organizer who left the department": {meetings.Actor{Membership: someoneElse}, false},
+		"organizer placed elsewhere":        {meetings.Actor{Membership: someoneElse, Departments: map[organizations.DepartmentID]directory.Role{otherDepartment: directory.RoleDepartmentManager}}, false},
 		"department manager":                {actorIn(directory.RoleDepartmentManager), true},
 		"collaborator":                      {actorIn(directory.RoleCollaborator), false},
 		"department reader":                 {actorIn(directory.RoleDepartmentReader), false},
@@ -97,12 +108,34 @@ func TestComponentOnlyTheOrganizerAndTheDepartmentManagersMayEditOrCancel(t *tes
 		"person without a Membership":       {meetings.Actor{}, false},
 		"manager of another department":     {actorOnlyIn(otherDepartment, directory.RoleDepartmentManager), false},
 	}
-	for _, action := range []meetings.Action{meetings.ActionEdit, meetings.ActionCancel} {
+	actions := []meetings.Action{
+		meetings.ActionEdit, meetings.ActionCancel, meetings.ActionAddParticipant, meetings.ActionRemoveParticipant,
+	}
+	for _, action := range actions {
 		for name, c := range cases {
 			request := meetings.AccessRequest{Action: action, Department: ownDepartment, Organizer: someoneElse}
 			if got := meetings.Allows(c.actor, request); got != c.want {
 				t.Errorf("%s %s: allowed = %v, want %v", action, name, got, c.want)
 			}
+		}
+	}
+}
+
+func TestComponentOnlyTheOrganizerStillPlacedMayStart(t *testing.T) {
+	cases := map[string]struct {
+		actor meetings.Actor
+		want  bool
+	}{
+		"organizer who is a collaborator":   {organizerIn2(directory.RoleCollaborator), true},
+		"organizer who is a manager":        {organizerIn2(directory.RoleDepartmentManager), true},
+		"organizer who only reads":          {organizerIn2(directory.RoleDepartmentReader), false},
+		"organizer who left the department": {meetings.Actor{Membership: someoneElse}, false},
+		"another department manager":        {actorIn(directory.RoleDepartmentManager), false},
+	}
+	for name, c := range cases {
+		request := meetings.AccessRequest{Action: meetings.ActionStart, Department: ownDepartment, Organizer: someoneElse}
+		if got := meetings.Allows(c.actor, request); got != c.want {
+			t.Errorf("%s: allowed = %v, want %v", name, got, c.want)
 		}
 	}
 }

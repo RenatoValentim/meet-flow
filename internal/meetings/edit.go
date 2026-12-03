@@ -29,7 +29,7 @@ type MeetingCancellation struct {
 
 // Edit changes the title, agenda, and scheduled time of a Scheduled or Recording meeting of Organization id and
 // records the names of the changed fields. An edit that changes nothing stores nothing. It returns
-// ErrMeetingNotFound for a meeting member may not read, ErrAccessDenied for one member may read but
+// ErrMeetingNotFound for a meeting member may not read, ErrEditDenied for one member may read but
 // not edit, ErrMeetingCancelled once it was cancelled, ErrInvalidTitle, or ErrInvalidAgenda.
 func (s *Service) Edit(
 	ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string, changes Changes,
@@ -96,8 +96,9 @@ func sameInstant(a, b *time.Time) bool {
 }
 
 // Cancel cancels a Scheduled meeting of Organization id and records who cancelled it and when, with no
-// meeting content. The meeting stays readable. It returns the same errors as Edit that concern access
-// and cancellation, and ErrMeetingNotScheduled once recording started.
+// meeting content. The meeting stays readable. It returns ErrMeetingNotFound for a meeting member may
+// not read, ErrCancelDenied for one member may read but not cancel, ErrMeetingCancelled once it was
+// cancelled, and ErrMeetingNotScheduled once recording started.
 func (s *Service) Cancel(ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string) (Meeting, error) {
 	found, err := s.changeable(ctx, member, id, rawMeeting, ActionCancel)
 	if err != nil {
@@ -124,8 +125,8 @@ func (s *Service) changeable(
 	if err != nil {
 		return Meeting{}, err
 	}
-	if !Allows(actor, AccessRequest{Action: action, Department: found.Department, Organizer: found.Organizer}) {
-		return Meeting{}, ErrAccessDenied
+	if err := authorize(actor, found, action); err != nil {
+		return Meeting{}, err
 	}
 	if found.Status == StatusCancelled {
 		return Meeting{}, ErrMeetingCancelled

@@ -24,6 +24,9 @@ const ActionCancel Action = "cancel"
 // ActionAddParticipant adds a participant to a meeting.
 const ActionAddParticipant Action = "add_participant"
 
+// ActionRemoveParticipant removes a participant from a meeting.
+const ActionRemoveParticipant Action = "remove_participant"
+
 // ActionStart starts recording a meeting.
 const ActionStart Action = "start"
 
@@ -45,15 +48,24 @@ type AccessRequest struct {
 	Confidential bool
 }
 
-// Allows is the single Access policy for meetings. It denies anything it does not explicitly allow
-// (CA-02). Only a Department Manager or Collaborator of the Department creates a meeting there. The
-// Meeting Organizer, its internal participants, everyone placed in the meeting's Department, and the
-// Organization Auditor read a meeting; a Confidential Meeting is read only by the Meeting Organizer,
-// its internal participants, and the Department Managers of its Department. Only the Meeting
-// Organizer adds participants, and only while holding a Department Manager or Collaborator Assignment
-// in its Department, starts recording. Only the Meeting Organizer and the Department Managers of the
-// meeting's Department edit or cancel it. An Organization Admin or Platform Admin has no access of
-// their own.
+// Allows is the single Access policy for meetings: it reports whether actor may perform request. It
+// denies anything it does not explicitly allow (CA-02), including an unknown Action. It decides from
+// the Department roles in actor, which the caller reads again on every request, so a person who loses
+// a Department Assignment loses the powers it gave at once (ACC-4).
+//
+//   - ActionCreate: a Department Manager or Collaborator of request.Department.
+//   - ActionRead: the Meeting Organizer, an internal participant (request.Participant), and everyone
+//     placed in request.Department. The Organization Auditor also reads, except a Confidential
+//     Meeting, which only the Meeting Organizer, its internal participants, and the Department
+//     Managers of its Department read.
+//   - ActionEdit, ActionCancel, ActionAddParticipant, ActionRemoveParticipant: the Department
+//     Managers of request.Department, and the Meeting Organizer while holding a Department Manager or
+//     Collaborator Assignment in request.Department.
+//   - ActionStart: only the Meeting Organizer, while holding a Department Manager or Collaborator
+//     Assignment in request.Department.
+//
+// An Organization Admin or Platform Admin has no access of their own. Allows judges the person and the
+// meeting only; whether the state of the meeting accepts the action is for the caller.
 func Allows(actor Actor, request AccessRequest) bool {
 	role := actor.Departments[request.Department]
 	switch request.Action {
@@ -67,13 +79,12 @@ func Allows(actor Actor, request AccessRequest) bool {
 }
 
 func allowsChange(actor Actor, request AccessRequest, role directory.Role) bool {
+	placedOrganizer := isOrganizer(actor, request) && createsMeetings(role)
 	switch request.Action {
-	case ActionAddParticipant:
-		return isOrganizer(actor, request)
 	case ActionStart:
-		return isOrganizer(actor, request) && createsMeetings(role)
-	case ActionEdit, ActionCancel:
-		return role == directory.RoleDepartmentManager || isOrganizer(actor, request)
+		return placedOrganizer
+	case ActionEdit, ActionCancel, ActionAddParticipant, ActionRemoveParticipant:
+		return role == directory.RoleDepartmentManager || placedOrganizer
 	default:
 		return false
 	}
@@ -83,9 +94,10 @@ func isOrganizer(actor Actor, request AccessRequest) bool {
 	return actor.Membership != "" && actor.Membership == request.Organizer
 }
 
-// CanRead reports whether actor, an internal participant of meeting when participant is true, may
-// read meeting. It is the one read rule: Read and List both
-// apply it, so a change to who reads a meeting changes both.
+// CanRead reports whether actor may read meeting. participant tells whether actor is an internal
+// participant of meeting, which the Actor alone cannot say. It applies the ActionRead rule of Allows,
+// and is the one read rule: Read and List both call it, so a change to who reads a meeting changes
+// both.
 func CanRead(actor Actor, meeting Meeting, participant bool) bool {
 	return Allows(actor, AccessRequest{
 		Action: ActionRead, Department: meeting.Department, Organizer: meeting.Organizer,

@@ -55,15 +55,18 @@ func TestComponentAnEditLeavesUntouchedFieldsAndCanClearTheTime(t *testing.T) {
 	}
 }
 
-func TestComponentTheOrganizerEditsEvenAfterLeavingTheDepartment(t *testing.T) {
+func TestComponentTheOrganizerWhoLeftTheDepartmentCanReadButNoLongerChangeTheMeeting(t *testing.T) {
 	store, stored := storedMeeting("organizer")
 	actors := fakeActors{actor: meetings.Actor{Membership: "organizer"}}
+	service := newService(actors, store)
 
-	_, err := newService(actors, store).Edit(context.Background(), actingMember(), organization, string(stored.ID),
-		meetings.Changes{Title: text("New")})
+	_, editErr := service.Edit(context.Background(), actingMember(), organization, string(stored.ID), meetings.Changes{Title: text("New")})
+	_, cancelErr := service.Cancel(context.Background(), actingMember(), organization, string(stored.ID))
+	_, readErr := service.Read(context.Background(), actingMember(), organization, string(stored.ID))
 
-	if err != nil {
-		t.Fatalf("edit: %v", err)
+	if !errors.Is(editErr, meetings.ErrEditDenied) || !errors.Is(cancelErr, meetings.ErrCancelDenied) || readErr != nil ||
+		len(store.updates) != 0 || len(store.cancellations) != 0 {
+		t.Fatalf("errors %v, %v, %v", editErr, cancelErr, readErr)
 	}
 }
 
@@ -121,14 +124,15 @@ func TestComponentNobodyElseEditsOrCancels(t *testing.T) {
 	outsider := fakeActors{actor: meetings.Actor{Membership: "outsider",
 		Departments: map[organizations.DepartmentID]directory.Role{"other": directory.RoleDepartmentManager}}}
 	cases := map[string]struct {
-		actors fakeActors
-		want   error
+		actors     fakeActors
+		editWant   error
+		cancelWant error
 	}{
-		"collaborator":        {collaborator(), meetings.ErrAccessDenied},
-		"department reader":   {reader, meetings.ErrAccessDenied},
-		"another department":  {outsider, meetings.ErrMeetingNotFound},
-		"no membership":       {fakeActors{}, meetings.ErrMeetingNotFound},
-		"actor lookup failed": {fakeActors{err: errors.New("down")}, nil},
+		"collaborator":        {collaborator(), meetings.ErrEditDenied, meetings.ErrCancelDenied},
+		"department reader":   {reader, meetings.ErrEditDenied, meetings.ErrCancelDenied},
+		"another department":  {outsider, meetings.ErrMeetingNotFound, meetings.ErrMeetingNotFound},
+		"no membership":       {fakeActors{}, meetings.ErrMeetingNotFound, meetings.ErrMeetingNotFound},
+		"actor lookup failed": {fakeActors{err: errors.New("down")}, nil, nil},
 	}
 	for name, c := range cases {
 		store, stored := storedMeeting("organizer")
@@ -136,10 +140,11 @@ func TestComponentNobodyElseEditsOrCancels(t *testing.T) {
 		_, editErr := service.Edit(context.Background(), actingMember(), organization, string(stored.ID),
 			meetings.Changes{Title: text("New")})
 		_, cancelErr := service.Cancel(context.Background(), actingMember(), organization, string(stored.ID))
-		for _, err := range []error{editErr, cancelErr} {
-			if err == nil || c.want != nil && !errors.Is(err, c.want) {
-				t.Errorf("%s: error %v, want %v", name, err, c.want)
-			}
+		if editErr == nil || c.editWant != nil && !errors.Is(editErr, c.editWant) {
+			t.Errorf("%s: edit error %v, want %v", name, editErr, c.editWant)
+		}
+		if cancelErr == nil || c.cancelWant != nil && !errors.Is(cancelErr, c.cancelWant) {
+			t.Errorf("%s: cancel error %v, want %v", name, cancelErr, c.cancelWant)
 		}
 		if len(store.updates) != 0 || len(store.cancellations) != 0 {
 			t.Errorf("%s: stored something", name)

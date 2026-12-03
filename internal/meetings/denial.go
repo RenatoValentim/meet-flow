@@ -1,0 +1,24 @@
+package meetings
+
+func denialOf(action Action) error {
+	switch action {
+	case ActionEdit:
+		return ErrEditDenied
+	case ActionCancel:
+		return ErrCancelDenied
+	case ActionAddParticipant, ActionRemoveParticipant:
+		return ErrParticipantsDenied
+	case ActionStart:
+		return ErrStartDenied
+	default:
+		return ErrAccessDenied
+	}
+}
+
+func authorize(actor Actor, meeting Meeting, action Action) error {
+	request := AccessRequest{Action: action, Department: meeting.Department, Organizer: meeting.Organizer}
+	if !Allows(actor, request) {
+		return denialOf(action)
+	}
+	return nil
+}

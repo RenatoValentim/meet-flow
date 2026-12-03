@@ -16,7 +16,7 @@ import (
 )
 
 func organizerActors() fakeActors {
-	return fakeActors{actor: meetings.Actor{Membership: "organizer"}}
+	return organizerIn(directory.RoleCollaborator)
 }
 
 func TestComponentTheOrganizerAddsAnInternalParticipantByMembership(t *testing.T) {
@@ -85,14 +85,14 @@ func TestComponentTheLimitsOnAParticipantAreInclusive(t *testing.T) {
 	}
 }
 
-func TestComponentOnlyTheOrganizerChangesParticipantsAndOthersLearnNothingAboutUnreadableMeetings(t *testing.T) {
+func TestComponentOnlyThePlacedOrganizerChangesParticipantsAndOthersLearnNothingAboutUnreadableMeetings(t *testing.T) {
 	store, stored := storedMeeting("organizer")
 	input := meetings.ParticipantInput{Name: "Ana"}
 	cases := map[string]struct {
 		actors fakeActors
 		want   error
 	}{
-		"department collaborator": {collaborator(), meetings.ErrAccessDenied},
+		"department collaborator": {collaborator(), meetings.ErrParticipantsDenied},
 		"stranger":                {fakeActors{actor: meetings.Actor{Membership: "x"}}, meetings.ErrMeetingNotFound},
 	}
 	for name, c := range cases {

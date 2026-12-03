@@ -8,6 +8,8 @@ import (
 
 const (
 	meetingCancelled = "meeting_cancelled"
+	editDenied       = "edit_denied"
+	cancelDenied     = "cancel_denied"
 	secretTitle      = "Fusao confidencial"
 	secretAgenda     = "Proposta de aquisicao"
 )
@@ -59,10 +61,11 @@ func TestAcceptanceNobodyElseEditsOrCancelsAMeeting(t *testing.T) {
 	for name, session := range map[string]string{"collaborator": collaborator.session, "reader": s.reader.session, "auditor": s.auditor.session} {
 		edit := s.m.editMeeting(session, id, `{"title":"Invadido"}`)
 		cancel := s.m.cancelMeeting(session, id)
-		for _, res := range []apiResponse{edit, cancel} {
-			if res.status != http.StatusForbidden || res.errorCode(t) != accessDenied {
-				t.Errorf("%s: %d %s", name, res.status, res.body)
-			}
+		if edit.status != http.StatusForbidden || edit.errorCode(t) != editDenied || !strings.Contains(string(edit.body), "Meeting Organizer") {
+			t.Errorf("%s edits: %d %s", name, edit.status, edit.body)
+		}
+		if cancel.status != http.StatusForbidden || cancel.errorCode(t) != cancelDenied || !strings.Contains(string(cancel.body), "Meeting Organizer") {
+			t.Errorf("%s cancels: %d %s", name, cancel.status, cancel.body)
 		}
 	}
 	missing := s.m.readMeeting(s.admin, "8f14e45f-ceea-467f-a0e6-9f0f5d6a1b2c")

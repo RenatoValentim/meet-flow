@@ -13,6 +13,7 @@ import (
 const (
 	participantsPath    = "/participants"
 	participantNotFound = "participant_not_found"
+	participantsDenied  = "participants_denied"
 )
 
 func (m *member) addParticipant(session, meeting, body string) apiResponse {
@@ -108,14 +109,16 @@ func TestAcceptanceAnExternalParticipantNeverGetsAccess(t *testing.T) {
 	}
 }
 
-func TestAcceptanceOnlyTheOrganizerChangesParticipantsAndOnlyReadersListThem(t *testing.T) {
+func TestAcceptanceOnlyTheOrganizerAndTheDepartmentManagersChangeParticipantsAndOnlyReadersListThem(t *testing.T) {
 	s := newMeetingSetting(t)
 	id := s.m.createMeeting(s.collaborator.session, s.health, planningMeeting).field(t, "id")
 	missing := s.m.listParticipants(s.admin, "8f14e45f-ceea-467f-a0e6-9f0f5d6a1b2c")
 	body := `{"name":"Ana"}`
 
-	for name, session := range map[string]string{"manager": s.manager.session, "reader": s.reader.session, "auditor": s.auditor.session} {
-		if res := s.m.addParticipant(session, id, body); res.status != http.StatusForbidden || res.errorCode(t) != accessDenied {
+	colleague := s.m.personIn(t, "colega@exemplo.example", s.health, "collaborator")
+	for name, session := range map[string]string{"collaborator": colleague.session, "reader": s.reader.session, "auditor": s.auditor.session} {
+		res := s.m.addParticipant(session, id, body)
+		if res.status != http.StatusForbidden || res.errorCode(t) != participantsDenied || !strings.Contains(string(res.body), "Meeting Organizer") {
 			t.Errorf("%s adds: %d %s", name, res.status, res.body)
 		}
 		if res := s.m.listParticipants(session, id); res.status != http.StatusOK {

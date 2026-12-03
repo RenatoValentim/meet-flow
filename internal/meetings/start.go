@@ -53,8 +53,8 @@ func (s *Service) Start(
 	if err != nil {
 		return Confirmation{}, err
 	}
-	if !Allows(actor, AccessRequest{Action: ActionStart, Department: found.Department, Organizer: found.Organizer}) {
-		return Confirmation{}, ErrStartDenied
+	if err := authorize(actor, found, ActionStart); err != nil {
+		return Confirmation{}, err
 	}
 	if found.Status != StatusScheduled {
 		return Confirmation{}, ErrMeetingNotScheduled

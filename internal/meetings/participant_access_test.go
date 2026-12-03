@@ -7,7 +7,7 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
 )
 
-func TestComponentOnlyTheOrganizerChangesParticipantsAndAParticipantReads(t *testing.T) {
+func TestComponentAParticipantOfAnotherDepartmentReadsButDoesNotChangeParticipants(t *testing.T) {
 	request := func(action meetings.Action, participant bool) meetings.AccessRequest {
 		return meetings.AccessRequest{Action: action, Department: otherDepartment, Organizer: someoneElse, Participant: participant}
 	}
@@ -16,8 +16,8 @@ func TestComponentOnlyTheOrganizerChangesParticipantsAndAParticipantReads(t *tes
 		request meetings.AccessRequest
 		want    bool
 	}{
-		"organizer adds":             {meetings.Actor{Membership: someoneElse}, request(meetings.ActionAddParticipant, false), true},
-		"department manager adds":    {actorOnlyIn(otherDepartment, directory.RoleDepartmentManager), request(meetings.ActionAddParticipant, false), false},
+		"organizer without a place":  {meetings.Actor{Membership: someoneElse}, request(meetings.ActionAddParticipant, false), false},
+		"department manager adds":    {actorOnlyIn(otherDepartment, directory.RoleDepartmentManager), request(meetings.ActionAddParticipant, false), true},
 		"participant adds":           {actorIn(directory.RoleDepartmentManager), request(meetings.ActionAddParticipant, true), false},
 		"participant of other reads": {actorIn(directory.RoleDepartmentManager), request(meetings.ActionRead, true), true},
 		"non participant elsewhere":  {actorIn(directory.RoleDepartmentManager), request(meetings.ActionRead, false), false},

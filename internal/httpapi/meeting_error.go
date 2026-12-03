@@ -13,18 +13,39 @@ const (
 	codeMeetingNotFound      errorCode = "meeting_not_found"
 	codeDepartmentInactive   errorCode = "department_inactive"
 	codeMeetingCancelled     errorCode = "meeting_cancelled"
+	codeEditDenied           errorCode = "edit_denied"
+	codeCancelDenied         errorCode = "cancel_denied"
+	codeParticipantsDenied   errorCode = "participants_denied"
 	codeInvalidParticipant   errorCode = "invalid_participant"
 	codeParticipantNotFound  errorCode = "participant_not_found"
 	codeTooManyParticipants  errorCode = "too_many_participants"
 )
 
-func classifyMeeting(err error) (apiError, bool) {
+func classifyMeetingDenial(err error) (apiError, bool) {
 	switch {
 	case errors.Is(err, meetings.ErrAccessDenied):
 		return apiError{http.StatusForbidden, codeAccessDenied,
-			"You may not do that with this meeting. Creating needs the Department Manager or Collaborator role, " +
-				"and editing or cancelling needs the Meeting Organizer or a Department Manager. " +
-				"Ask an Organization Admin to place you in the Department with the role you need."}, true
+			"Only a Department Manager or Collaborator of the Department creates a meeting there. " +
+				"Ask an Organization Admin to place you in the Department with one of those roles."}, true
+	case errors.Is(err, meetings.ErrEditDenied):
+		return apiError{http.StatusForbidden, codeEditDenied,
+			"Only the Meeting Organizer or a Department Manager of the meeting's Department edits it, and the Meeting Organizer " +
+				"only while placed in the Department as Manager or Collaborator. Ask one of them to make the change."}, true
+	case errors.Is(err, meetings.ErrCancelDenied):
+		return apiError{http.StatusForbidden, codeCancelDenied,
+			"Only the Meeting Organizer or a Department Manager of the meeting's Department cancels it, and the Meeting Organizer " +
+				"only while placed in the Department as Manager or Collaborator. Ask one of them to cancel it."}, true
+	case errors.Is(err, meetings.ErrParticipantsDenied):
+		return apiError{http.StatusForbidden, codeParticipantsDenied,
+			"Only the Meeting Organizer or a Department Manager of the meeting's Department adds or removes participants, and the " +
+				"Meeting Organizer only while placed in the Department as Manager or Collaborator. Ask one of them to change the participants."}, true
+	default:
+		return classifyMeeting(err)
+	}
+}
+
+func classifyMeeting(err error) (apiError, bool) {
+	switch {
 	case errors.Is(err, meetings.ErrMeetingCancelled):
 		return apiError{http.StatusConflict, codeMeetingCancelled,
 			"This meeting was cancelled and can no longer be changed. You can still read it, " +

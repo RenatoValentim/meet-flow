@@ -3,8 +3,16 @@ package meetings
 import "errors"
 
 var (
-	// ErrAccessDenied means the Access policy does not allow the action.
+	// ErrAccessDenied means the caller may not create a meeting in the Department.
 	ErrAccessDenied = errors.New("access denied")
+	// ErrEditDenied means the caller is neither a Department Manager of the meeting's Department nor its
+	// Meeting Organizer still holding a Department Manager or Collaborator Assignment there.
+	ErrEditDenied = errors.New("edit denied")
+	// ErrCancelDenied means the caller may not cancel the meeting, for the reasons of ErrEditDenied.
+	ErrCancelDenied = errors.New("cancel denied")
+	// ErrParticipantsDenied means the caller may not add or remove participants of the meeting, for the
+	// reasons of ErrEditDenied.
+	ErrParticipantsDenied = errors.New("participants denied")
 	// ErrMeetingNotFound means the meeting does not exist or the caller may not read it. Both look the
 	// same on purpose.
 	ErrMeetingNotFound = errors.New("meeting not found")
