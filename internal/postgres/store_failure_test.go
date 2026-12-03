@@ -31,7 +31,7 @@ func TestIntegrationAccountStoresReportAnUnavailableDatabase(t *testing.T) {
 			return err
 		},
 		"admin anywhere":  func() error { _, err := store.IsOrganizationAdminAnywhere(ctx, admin.UserID); return err },
-		"admin roles":     func() error { _, err := store.AdminMemberships(ctx, admin.UserID); return err },
+		"admin roles":     func() error { _, err := store.AdminMemberships(ctx, admin.UserID, now); return err },
 		"start hold":      func() error { return store.StartHold(ctx, identity.HoldStart{Token: hashOf(1)}) },
 		"hold until":      func() error { _, err := store.HoldUntil(ctx, hashOf(1), now); return err },
 		"cancel hold":     func() error { return store.CancelHold(ctx, hashOf(1), now, record.ID) },
