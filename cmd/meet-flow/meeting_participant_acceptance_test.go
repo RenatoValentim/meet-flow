@@ -49,10 +49,12 @@ func TestAcceptanceTheOrganizerAddsInternalAndExternalParticipantsAndAnInternalO
 	external := s.m.addParticipant(s.collaborator.session, id, `{"name":"Ana Souza","role":"Auditora externa"}`)
 	nameOnly := s.m.addParticipant(s.collaborator.session, id, `{"name":"Bruno"}`)
 
-	if internal.status != http.StatusCreated || internal.field(t, "membership_id") != s.outsider.membership {
+	if internal.status != http.StatusCreated || internal.field(t, "membership_id") != s.outsider.membership ||
+		!strings.Contains(string(internal.body), `"internal":true`) {
 		t.Fatalf("internal: %d %s", internal.status, internal.body)
 	}
-	if external.status != http.StatusCreated || external.field(t, "name") != "Ana Souza" || external.field(t, "role") != "Auditora externa" {
+	if external.status != http.StatusCreated || external.field(t, "name") != "Ana Souza" || external.field(t, "role") != "Auditora externa" ||
+		!strings.Contains(string(external.body), `"internal":false`) {
 		t.Fatalf("external: %d %s", external.status, external.body)
 	}
 	if nameOnly.status != http.StatusCreated || strings.Contains(string(nameOnly.body), `"role"`) {
