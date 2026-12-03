@@ -12,15 +12,19 @@ import (
 const (
 	routeCreateMeeting = "POST /organizations/{organization}/departments/{department}/meetings"
 	routeReadMeeting   = "GET /organizations/{organization}/meetings/{meeting}"
+	routeEditMeeting   = "PATCH /organizations/{organization}/meetings/{meeting}"
+	routeCancelMeeting = "POST /organizations/{organization}/meetings/{meeting}/cancel"
 	pathMeeting        = "meeting"
 
 	maxMeetingBodyBytes int64 = 64 << 10
 )
 
-// MeetingManager creates and reads meetings.
+// MeetingManager creates, reads, edits, and cancels meetings.
 type MeetingManager interface {
 	Create(ctx context.Context, member organizations.Member, id organizations.ID, input meetings.Input) (meetings.Meeting, error)
 	Read(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (meetings.Meeting, error)
+	Edit(ctx context.Context, member organizations.Member, id organizations.ID, meeting string, changes meetings.Changes) (meetings.Meeting, error)
+	Cancel(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (meetings.Meeting, error)
 }
 
 type meetingRequest struct {
@@ -40,12 +44,14 @@ type meetingResponse struct {
 	Status       string  `json:"status"`
 }
 
-// WithMeetings adds the routes that create and read meetings.
+// WithMeetings adds the routes that create, read, edit, and cancel meetings.
 func WithMeetings(manager MeetingManager) Option {
 	return func(a *api, mux *http.ServeMux) {
 		a.meetings = manager
 		mux.HandleFunc(routeCreateMeeting, a.createMeeting)
 		mux.HandleFunc(routeReadMeeting, a.readMeeting)
+		mux.HandleFunc(routeEditMeeting, a.editMeeting)
+		mux.HandleFunc(routeCancelMeeting, a.cancelMeeting)
 	}
 }
 

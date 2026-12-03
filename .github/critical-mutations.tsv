@@ -140,3 +140,6 @@ sql-meeting-organizer-membership	internal/postgres/meeting_store.go	FROM departm
 sql-meeting-read-organization	internal/postgres/meeting_store.go	mt.organization_id::text	mt.department_id::text
 sql-meeting-read-join	internal/postgres/meeting_store.go	JOIN organizations o ON o.id = mt.organization_id	JOIN organizations o ON o.id <> mt.organization_id
 sql-meeting-actor-own-membership	internal/postgres/meeting_actor_store.go	WHERE m.status = 'active' AND m.user_id = $1`	WHERE m.status = 'active'`
+sql-meeting-update-scheduled-only	internal/postgres/meeting_change_store.go	scheduled_at = $4 WHERE id = $1 AND status = 'scheduled'`	scheduled_at = $4 WHERE id = $1`
+sql-meeting-cancel-scheduled-only	internal/postgres/meeting_change_store.go	SET status = 'cancelled' WHERE id = $1 AND status = 'scheduled'`	SET status = 'cancelled' WHERE id = $1`
+sql-meeting-change-existence	internal/postgres/meeting_change_store.go	SELECT EXISTS (SELECT 1 FROM meetings WHERE id = $1)	SELECT true
