@@ -48,7 +48,7 @@ func WithRecordingNotices(manager NoticeManager) Option {
 }
 
 func presentNotice(notice meetings.Notice) noticeResponse {
-	return noticeResponse{ID: notice.ID, Version: notice.Version, Source: string(notice.Source), Text: notice.Text,
+	return noticeResponse{ID: string(notice.ID), Version: notice.Version, Source: string(notice.Source), Text: notice.Text,
 		PublishedAt: notice.PublishedAt}
 }
 

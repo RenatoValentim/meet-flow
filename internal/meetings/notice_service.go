@@ -67,7 +67,7 @@ func (s *NoticeService) prepare(
 		return NewNotice{}, audit.Record{}, err
 	}
 	now := s.Clock.Now()
-	notice := NewNotice{ID: noticeID, Organization: organization, Text: parsed, PublishedBy: actor.User, PublishedAt: now}
+	notice := NewNotice{ID: NoticeID(noticeID), Organization: organization, Text: parsed, PublishedBy: actor.User, PublishedAt: now}
 	record := audit.Record{ID: recordID, Actor: actor.User, Action: action, OrganizationID: string(organization), OccurredAt: now}
 	return notice, record, nil
 }

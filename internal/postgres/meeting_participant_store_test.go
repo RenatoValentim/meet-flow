@@ -57,7 +57,7 @@ func auditChange(s participantSetting) audit.Record {
 	return audit.Record{
 		ID: uuid.NewString(), Actor: identity.UserID(s.first.user), Action: audit.ActionMeetingChanged,
 		OrganizationID: s.first.organization, OccurredAt: storeNow(), MeetingID: string(s.meeting.ID),
-		ChangedFields: []string{"participants"},
+		ChangedFields: []audit.ChangedField{"participants"},
 	}
 }
 

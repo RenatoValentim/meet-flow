@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/google/uuid"
-
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
@@ -25,8 +23,8 @@ type NewRecording struct {
 	Organization organizations.ID
 	Meeting      MeetingID
 	Membership   directory.MembershipID
-	Notice       string
-	Present      []string
+	Notice       NoticeID
+	Present      []ParticipantID
 	ConfirmedAt  time.Time
 }
 
@@ -36,10 +34,10 @@ type Confirmation struct {
 	Meeting       MeetingID
 	Membership    directory.MembershipID
 	NoticeSource  NoticeSource
-	NoticeID      string
+	NoticeID      NoticeID
 	NoticeVersion int
 	ConfirmedAt   time.Time
-	Present       []string
+	Present       []ParticipantID
 }
 
 // Start confirms the Recording Notice input.Notice and starts recording the meeting of Organization
@@ -79,28 +77,24 @@ func (s *Service) Start(
 	return confirmed, nil
 }
 
-func parseStart(input StartInput) (string, []string, error) {
-	if !isIdentifier(input.Notice) {
+func parseStart(input StartInput) (NoticeID, []ParticipantID, error) {
+	if !isCanonicalUUID(input.Notice) {
 		return "", nil, ErrNoticeNotConfirmed
 	}
 	if len(input.Present) > MaxParticipants {
 		return "", nil, ErrPresentUnknown
 	}
-	seen := make(map[string]bool, len(input.Present))
-	present := make([]string, 0, len(input.Present))
+	seen := make(map[ParticipantID]bool, len(input.Present))
+	present := make([]ParticipantID, 0, len(input.Present))
 	for _, raw := range input.Present {
-		if !isIdentifier(raw) {
+		if !isCanonicalUUID(raw) {
 			return "", nil, ErrPresentUnknown
 		}
-		if !seen[raw] {
-			seen[raw] = true
-			present = append(present, raw)
+		participant := ParticipantID(raw)
+		if !seen[participant] {
+			seen[participant] = true
+			present = append(present, participant)
 		}
 	}
-	return input.Notice, present, nil
-}
-
-func isIdentifier(raw string) bool {
-	parsed, err := uuid.Parse(raw)
-	return err == nil && parsed.String() == raw
+	return NoticeID(input.Notice), present, nil
 }

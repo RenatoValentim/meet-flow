@@ -79,10 +79,10 @@ func TestComponentAnEditRecordsTheActorTimeAndChangedFieldNamesButNoContent(t *t
 	record := store.updates[0].Record
 	if record.Action != audit.ActionMeetingChanged || record.Actor != actingMember().User || record.OccurredAt != now() ||
 		record.MeetingID != string(stored.ID) || record.OrganizationID != string(organization) ||
-		strings.Join(record.ChangedFields, ",") != "title,agenda" {
+		strings.Join(audit.FieldNames(record.ChangedFields), ",") != "title,agenda" {
 		t.Fatalf("record %+v", record)
 	}
-	if strings.Contains(strings.Join(record.ChangedFields, ""), "Secret") {
+	if strings.Contains(strings.Join(audit.FieldNames(record.ChangedFields), ""), "Secret") {
 		t.Fatal("the Audit Record must not carry meeting content")
 	}
 }

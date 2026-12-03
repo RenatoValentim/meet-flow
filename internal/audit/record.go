@@ -19,6 +19,27 @@ const ActionOrganizationAdminInvited Action = "organization_admin_invited"
 // ActionInvitationAccepted is an invited person accepting an Invitation.
 const ActionInvitationAccepted Action = "invitation_accepted"
 
+// ChangedField names a field of a record that changed. It is a name, never a value.
+type ChangedField string
+
+// FieldNames returns fields as plain names, for adapters that store or present them.
+func FieldNames(fields []ChangedField) []string {
+	names := make([]string, len(fields))
+	for i, field := range fields {
+		names[i] = string(field)
+	}
+	return names
+}
+
+// ChangedFieldsOf returns names as ChangedFields, for adapters that read them back.
+func ChangedFieldsOf(names []string) []ChangedField {
+	fields := make([]ChangedField, len(names))
+	for i, name := range names {
+		fields[i] = ChangedField(name)
+	}
+	return fields
+}
+
 // Record is an immutable entry made of structured fields only, never of free text. MeetingID and
 // ChangedFields are set only by actions on a meeting: the meeting identifier and the names of the
 // fields that changed, never their values.
@@ -29,7 +50,7 @@ type Record struct {
 	OrganizationID string
 	OccurredAt     time.Time
 	MeetingID      string
-	ChangedFields  []string
+	ChangedFields  []ChangedField
 }
 
 // ActionOrganizationSettingsChanged is an Organization Admin changing the Organization's settings.

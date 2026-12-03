@@ -80,10 +80,11 @@ func confirmedNotice(ctx context.Context, tx pgx.Tx, start meetings.NewRecording
 
 func storeConfirmation(ctx context.Context, tx pgx.Tx, start meetings.NewRecording, notice meetings.Notice) error {
 	var organizationNotice, platformNotice *string
+	noticeID := string(notice.ID)
 	if notice.Source == meetings.NoticeSourceOrganization {
-		organizationNotice = &notice.ID
+		organizationNotice = &noticeID
 	} else {
-		platformNotice = &notice.ID
+		platformNotice = &noticeID
 	}
 	tag, err := tx.Exec(ctx, insertConfirmation, start.ID, string(start.Meeting), organizationNotice, platformNotice,
 		notice.Version, start.ConfirmedAt, string(start.Membership))
@@ -96,7 +97,7 @@ func storeConfirmation(ctx context.Context, tx pgx.Tx, start meetings.NewRecordi
 	if len(start.Present) == 0 {
 		return nil
 	}
-	tag, err = tx.Exec(ctx, insertAttendances, start.ID, string(start.Meeting), start.Present)
+	tag, err = tx.Exec(ctx, insertAttendances, start.ID, string(start.Meeting), participantIDs(start.Present))
 	if err != nil {
 		return err
 	}
@@ -104,6 +105,14 @@ func storeConfirmation(ctx context.Context, tx pgx.Tx, start meetings.NewRecordi
 		return meetings.ErrPresentUnknown
 	}
 	return nil
+}
+
+func participantIDs(present []meetings.ParticipantID) []string {
+	ids := make([]string, len(present))
+	for i, participant := range present {
+		ids[i] = string(participant)
+	}
+	return ids
 }
 
 func noticeInEffect(ctx context.Context, tx pgx.Tx) (meetings.Notice, error) {

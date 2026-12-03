@@ -62,8 +62,10 @@ func (s *Store) OrganizationAuditRecords(ctx context.Context, organization organ
 		}
 		records, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (audit.Record, error) {
 			record := audit.Record{OrganizationID: string(organization)}
+			var fields []string
 			err := row.Scan(&record.ID, (*string)(&record.Actor), (*string)(&record.Action), &record.OccurredAt,
-				&record.MeetingID, &record.ChangedFields)
+				&record.MeetingID, &fields)
+			record.ChangedFields = audit.ChangedFieldsOf(fields)
 			return record, err
 		})
 		return err

@@ -22,7 +22,7 @@ func (f *fakeStore) AddParticipant(
 	if f.participants == nil {
 		f.participants = map[meetings.MeetingID][]meetings.Participant{}
 	}
-	participant.ID = uuid.NewString()
+	participant.ID = meetings.ParticipantID(uuid.NewString())
 	f.participants[id] = append(f.participants[id], participant)
 	f.changes = append(f.changes, change)
 	return participant, nil

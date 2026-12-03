@@ -17,10 +17,13 @@ const (
 	NoticeSourcePlatform NoticeSource = "platform"
 )
 
+// NoticeID identifies a published Recording Notice version. It is a random identifier and never changes.
+type NoticeID string
+
 // Notice is one published, immutable version of a Recording Notice. Version counts from 1 within its
 // source.
 type Notice struct {
-	ID          string
+	ID          NoticeID
 	Version     int
 	Source      NoticeSource
 	Text        string
@@ -30,7 +33,7 @@ type Notice struct {
 // NewNotice is a Recording Notice version ready to be stored. Organization is empty for the
 // platform's default.
 type NewNotice struct {
-	ID           string
+	ID           NoticeID
 	Organization organizations.ID
 	Text         string
 	PublishedBy  identity.UserID

@@ -15,7 +15,7 @@ import (
 )
 
 func noticeFor(owner tenant, text string) meetings.NewNotice {
-	return meetings.NewNotice{ID: uuid.NewString(), Organization: organizations.ID(owner.organization), Text: text,
+	return meetings.NewNotice{ID: meetings.NoticeID(uuid.NewString()), Organization: organizations.ID(owner.organization), Text: text,
 		PublishedBy: identity.UserID(owner.user), PublishedAt: storeNow()}
 }
 

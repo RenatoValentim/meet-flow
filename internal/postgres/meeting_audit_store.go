@@ -25,6 +25,6 @@ func recordMeetingChange(ctx context.Context, tx pgx.Tx, change audit.Record) er
 		return nil
 	}
 	_, err := tx.Exec(ctx, recordMeeting, change.ID, string(change.Actor), string(change.Action),
-		change.OrganizationID, change.OccurredAt, change.MeetingID, change.ChangedFields)
+		change.OrganizationID, change.OccurredAt, change.MeetingID, audit.FieldNames(change.ChangedFields))
 	return err
 }

@@ -61,14 +61,14 @@ func (a *api) startRecording(w http.ResponseWriter, r *http.Request) {
 		a.writeFailure(w, r, err)
 		return
 	}
-	present := confirmed.Present
-	if present == nil {
-		present = []string{}
+	present := make([]string, len(confirmed.Present))
+	for i, participant := range confirmed.Present {
+		present[i] = string(participant)
 	}
 	writeJSON(w, http.StatusCreated, confirmationResponse{
 		MeetingID: string(confirmed.Meeting), Status: string(meetings.StatusRecording), ConfirmedBy: string(confirmed.Membership),
 		ConfirmedAt: confirmed.ConfirmedAt,
-		Notice:      confirmedNoticeResponse{ID: confirmed.NoticeID, Version: confirmed.NoticeVersion, Source: string(confirmed.NoticeSource)},
+		Notice:      confirmedNoticeResponse{ID: string(confirmed.NoticeID), Version: confirmed.NoticeVersion, Source: string(confirmed.NoticeSource)},
 		PresentIDs:  present,
 	})
 }

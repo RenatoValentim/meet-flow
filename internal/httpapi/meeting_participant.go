@@ -47,7 +47,7 @@ func WithMeetingParticipants(manager MeetingParticipants) Option {
 
 func presentParticipant(participant meetings.Participant) participantResponse {
 	return participantResponse{
-		ID: participant.ID, Internal: participant.Membership != "", MembershipID: string(participant.Membership),
+		ID: string(participant.ID), Internal: participant.Membership != "", MembershipID: string(participant.Membership),
 		Name: participant.Name, Role: participant.Role,
 	}
 }

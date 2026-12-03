@@ -3,8 +3,6 @@ package meetings
 import (
 	"context"
 
-	"github.com/google/uuid"
-
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
@@ -17,12 +15,4 @@ func (s *Service) Read(ctx context.Context, member organizations.Member, id orga
 		return Meeting{}, err
 	}
 	return presented(found)
-}
-
-func parseMeetingID(raw string) (MeetingID, error) {
-	parsed, err := uuid.Parse(raw)
-	if err != nil || parsed.String() != raw {
-		return "", ErrMeetingNotFound
-	}
-	return MeetingID(raw), nil
 }

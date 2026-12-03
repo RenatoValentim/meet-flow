@@ -61,7 +61,7 @@ func (s *Store) changeMeeting(
 			return refusedMeetingChange(ctx, tx, id)
 		}
 		if _, err := tx.Exec(ctx, recordMeeting, record.ID, string(record.Actor), string(record.Action),
-			record.OrganizationID, record.OccurredAt, record.MeetingID, record.ChangedFields); err != nil {
+			record.OrganizationID, record.OccurredAt, record.MeetingID, audit.FieldNames(record.ChangedFields)); err != nil {
 			return err
 		}
 		changed, err = scanMeeting(tx.QueryRow(ctx, selectMeeting, string(id)))

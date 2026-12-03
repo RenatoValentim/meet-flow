@@ -33,7 +33,7 @@ func (s *Service) AddParticipant(
 	if err != nil {
 		return Participant{}, err
 	}
-	change.ChangedFields = []string{fieldParticipants}
+	change.ChangedFields = []audit.ChangedField{fieldParticipants}
 	added, err := s.Roster.AddParticipant(ctx, id, found.ID, participant, s.Clock.Now(), change)
 	if err != nil {
 		return Participant{}, fmt.Errorf("add participant: %w", err)
@@ -64,11 +64,10 @@ func (s *Service) readableMeeting(
 	if err != nil {
 		return Actor{}, Meeting{}, err
 	}
-	meetingID, err := parseMeetingID(rawMeeting)
-	if err != nil {
-		return Actor{}, Meeting{}, err
+	if !isCanonicalUUID(rawMeeting) {
+		return Actor{}, Meeting{}, ErrMeetingNotFound
 	}
-	found, err := s.Store.FindMeeting(ctx, id, meetingID)
+	found, err := s.Store.FindMeeting(ctx, id, MeetingID(rawMeeting))
 	if err != nil {
 		return Actor{}, Meeting{}, fmt.Errorf("find meeting: %w", err)
 	}

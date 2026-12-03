@@ -6,16 +6,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/google/uuid"
-
 	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
 const (
-	fieldParticipants = "participants"
-
 	maxParticipantNameLength = 200
 	maxParticipantRoleLength = 200
 
@@ -23,10 +19,13 @@ const (
 	MaxParticipants = 100
 )
 
+// ParticipantID identifies a participant of a meeting. It is a random identifier and never changes.
+type ParticipantID string
+
 // Participant is a person invited to a meeting. An internal participant has a Membership and no Name.
 // An external participant has a Name and an optional Role, and never has a login or access.
 type Participant struct {
-	ID         string
+	ID         ParticipantID
 	Membership directory.MembershipID
 	Name       string
 	Role       string
@@ -76,8 +75,7 @@ func parseInternalParticipant(input ParticipantInput) (Participant, error) {
 	if strings.TrimSpace(input.Name) != "" || strings.TrimSpace(input.Role) != "" {
 		return Participant{}, ErrInvalidParticipant
 	}
-	parsed, err := uuid.Parse(input.Membership)
-	if err != nil || parsed.String() != input.Membership {
+	if !isCanonicalUUID(input.Membership) {
 		return Participant{}, ErrParticipantNotFound
 	}
 	return Participant{Membership: directory.MembershipID(input.Membership)}, nil

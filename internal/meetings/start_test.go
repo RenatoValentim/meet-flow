@@ -37,15 +37,15 @@ func TestComponentTheOrganizerStartsRecordingByConfirmingTheNoticeAndMarkingWhoI
 	confirmed, err := newService(organizerIn(directory.RoleCollaborator), store).Start(context.Background(), actingMember(),
 		organization, string(stored.ID), meetings.StartInput{Notice: notice, Present: present})
 
-	if err != nil || confirmed.NoticeID != notice || confirmed.NoticeVersion != 3 || confirmed.Meeting != stored.ID {
+	if err != nil || confirmed.NoticeID != meetings.NoticeID(notice) || confirmed.NoticeVersion != 3 || confirmed.Meeting != stored.ID {
 		t.Fatalf("confirmed %+v, error %v", confirmed, err)
 	}
 	if len(store.started) != 1 {
 		t.Fatalf("started %+v", store.started)
 	}
 	got := store.started[0]
-	if got.Meeting != stored.ID || got.Organization != organization || got.Membership != "organizer" || got.Notice != notice ||
-		!got.ConfirmedAt.Equal(now()) || strings.Join(got.Present, ",") != strings.Join(present, ",") || got.ID == "" {
+	if got.Meeting != stored.ID || got.Organization != organization || got.Membership != "organizer" || got.Notice != meetings.NoticeID(notice) ||
+		!got.ConfirmedAt.Equal(now()) || joinParticipants(got.Present) != strings.Join(present, ",") || got.ID == "" {
 		t.Fatalf("recording %+v", got)
 	}
 }
@@ -147,4 +147,12 @@ func TestComponentAMeetingInRecordingCannotBeCancelledAndACancelledOneTakesNoPar
 		!errors.Is(addErr, meetings.ErrMeetingCancelled) || len(store.participants[stored.ID]) != 0 {
 		t.Fatalf("cancel error %v, add error %v", cancelErr, addErr)
 	}
+}
+
+func joinParticipants(ids []meetings.ParticipantID) string {
+	names := make([]string, len(ids))
+	for i, id := range ids {
+		names[i] = string(id)
+	}
+	return strings.Join(names, ",")
 }

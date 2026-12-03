@@ -9,12 +9,6 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
-const (
-	fieldTitle       = "title"
-	fieldAgenda      = "agenda"
-	fieldScheduledAt = "scheduled_at"
-)
-
 // MeetingUpdate is the new title, agenda, and scheduled time (in UTC) of a Scheduled or Recording
 // meeting, with the Audit Record of the change.
 type MeetingUpdate struct {

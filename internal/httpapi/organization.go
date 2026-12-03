@@ -116,7 +116,7 @@ func toAuditRecordsResponse(records []audit.Record) auditRecordsResponse {
 			Action:         string(record.Action),
 			OrganizationID: record.OrganizationID,
 			MeetingID:      record.MeetingID,
-			ChangedFields:  record.ChangedFields,
+			ChangedFields:  audit.FieldNames(record.ChangedFields),
 			OccurredAt:     record.OccurredAt,
 		})
 	}

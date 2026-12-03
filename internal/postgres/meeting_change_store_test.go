@@ -19,7 +19,7 @@ import (
 const selectMeetingRecords = `SELECT action, actor_user_id::text, organization_id::text, occurred_at,
 	meeting_id::text, COALESCE(array_to_string(changed_fields, ','), '') FROM audit_records WHERE meeting_id = $1`
 
-func meetingRecordFor(owner tenant, meeting meetings.NewMeeting, action audit.Action, fields ...string) audit.Record {
+func meetingRecordFor(owner tenant, meeting meetings.NewMeeting, action audit.Action, fields ...audit.ChangedField) audit.Record {
 	return audit.Record{
 		ID: uuid.NewString(), Actor: identity.UserID(owner.user), Action: action, OrganizationID: owner.organization,
 		OccurredAt: storeNow().Add(time.Hour), MeetingID: string(meeting.ID), ChangedFields: fields,

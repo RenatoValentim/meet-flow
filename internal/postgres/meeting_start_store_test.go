@@ -18,7 +18,7 @@ const (
 		WHERE c.meeting_id = $1`
 )
 
-func (s participantSetting) recording(notice string, present ...string) meetings.NewRecording {
+func (s participantSetting) recording(notice meetings.NoticeID, present ...meetings.ParticipantID) meetings.NewRecording {
 	return meetings.NewRecording{
 		ID: uuid.NewString(), Organization: s.meeting.Organization, Meeting: s.meeting.ID, Membership: s.meeting.Organizer,
 		Notice: notice, Present: present, ConfirmedAt: storeNow(),
@@ -43,7 +43,7 @@ func (s participantSetting) confirmations(ctx context.Context, t *testing.T) int
 	return count
 }
 
-func (s participantSetting) addExternal(ctx context.Context, t *testing.T, name string) string {
+func (s participantSetting) addExternal(ctx context.Context, t *testing.T, name string) meetings.ParticipantID {
 	t.Helper()
 	added, err := s.store.AddParticipant(ctx, s.meeting.Organization, s.meeting.ID, meetings.Participant{Name: name}, storeNow(), auditChange(s))
 	if err != nil || added.ID == "" {
@@ -74,7 +74,7 @@ func TestIntegrationStartingRecordsWhoConfirmedWhichNoticeVersionAndWhoWasPresen
 	if err := s.database.owner.QueryRow(ctx, countAttendances, string(s.meeting.ID)).Scan(&present); err != nil {
 		t.Fatalf("count present: %v", err)
 	}
-	if membership != string(s.meeting.Organizer) || organizationNotice != current.ID || platformNotice != "" || version != 2 || present != 1 || bruno == ana {
+	if membership != string(s.meeting.Organizer) || organizationNotice != string(current.ID) || platformNotice != "" || version != 2 || present != 1 || bruno == ana {
 		t.Fatalf("stored membership %s, organization notice %s, platform notice %s, version %d, present %d", membership, organizationNotice, platformNotice, version, present)
 	}
 	if got := s.status(ctx, t); got != meetings.StatusRecording {
@@ -95,7 +95,7 @@ func TestIntegrationTheConfirmationReferencesThePlatformNoticeWhenTheOrganizatio
 	at := storeNow()
 	readErr := s.database.owner.QueryRow(ctx, selectConfirmation, string(s.meeting.ID)).Scan(&membership, &organizationNotice, &platformNotice, &version, &at)
 
-	if err != nil || readErr != nil || confirmed.NoticeSource != meetings.NoticeSourcePlatform || platformNotice != current.ID ||
+	if err != nil || readErr != nil || confirmed.NoticeSource != meetings.NoticeSourcePlatform || platformNotice != string(current.ID) ||
 		organizationNotice != "" || version != 2 {
 		t.Fatalf("confirmed %+v (%v), stored %s/%s v%d (%v)", confirmed, err, organizationNotice, platformNotice, version, readErr)
 	}
@@ -112,8 +112,8 @@ func TestIntegrationAStartThatCannotBeConfirmedLeavesTheMeetingScheduledWithNoCo
 		want  error
 	}{
 		"a notice that is no longer in effect": {s.recording(stale.ID), meetings.ErrNoticeSuperseded},
-		"an unknown notice":                    {s.recording(uuid.NewString()), meetings.ErrNoticeSuperseded},
-		"someone who is not a participant":     {s.recording(current.ID, uuid.NewString()), meetings.ErrPresentUnknown},
+		"an unknown notice":                    {s.recording(meetings.NoticeID(uuid.NewString())), meetings.ErrNoticeSuperseded},
+		"someone who is not a participant":     {s.recording(current.ID, meetings.ParticipantID(uuid.NewString())), meetings.ErrPresentUnknown},
 		"a meeting that does not exist":        {meetings.NewRecording{ID: uuid.NewString(), Organization: s.meeting.Organization, Meeting: elsewhere, Membership: s.meeting.Organizer, Notice: stale.ID, ConfirmedAt: storeNow()}, meetings.ErrMeetingNotFound},
 	}
 
@@ -131,7 +131,7 @@ func TestIntegrationWithNoNoticeInEffectRecordingDoesNotStart(t *testing.T) {
 	ctx := context.Background()
 	s := newParticipantSetting(ctx, t)
 
-	_, err := s.store.StartRecording(ctx, s.recording(uuid.NewString()))
+	_, err := s.store.StartRecording(ctx, s.recording(meetings.NoticeID(uuid.NewString())))
 
 	if !errors.Is(err, meetings.ErrNoticeNotFound) || s.status(ctx, t) != meetings.StatusScheduled {
 		t.Fatalf("error %v, status %s", err, s.status(ctx, t))
