@@ -1,0 +1,17 @@
+package meetings
+
+import "errors"
+
+var (
+	// ErrAccessDenied means the Access policy does not allow the action.
+	ErrAccessDenied = errors.New("access denied")
+	// ErrMeetingNotFound means the meeting does not exist or the caller may not read it. Both look the
+	// same on purpose.
+	ErrMeetingNotFound = errors.New("meeting not found")
+	// ErrInvalidTitle means the title is empty or longer than 200 characters.
+	ErrInvalidTitle = errors.New("invalid meeting title")
+	// ErrInvalidAgenda means the agenda is longer than 10,000 characters.
+	ErrInvalidAgenda = errors.New("invalid meeting agenda")
+	// ErrDepartmentInactive means the Department is inactive and takes no new meetings.
+	ErrDepartmentInactive = errors.New("department inactive")
+)

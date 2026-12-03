@@ -1,0 +1,51 @@
+package meetings
+
+import (
+	"time"
+
+	"github.com/RenatoValentim/meet-flow/internal/directory"
+	"github.com/RenatoValentim/meet-flow/internal/organizations"
+)
+
+// MeetingID identifies a meeting. It is a random identifier and never changes.
+type MeetingID string
+
+// Status is the lifecycle state of a meeting.
+type Status string
+
+// StatusScheduled marks a meeting that was prepared and has not started.
+const StatusScheduled Status = "scheduled"
+
+// Meeting is a meeting of one Department. ScheduledAt is nil when no time was set. TimeZone is the
+// Organization time zone in which ScheduledAt is presented.
+type Meeting struct {
+	ID           MeetingID
+	Organization organizations.ID
+	Department   organizations.DepartmentID
+	Organizer    directory.MembershipID
+	Title        string
+	Agenda       string
+	ScheduledAt  *time.Time
+	Status       Status
+	TimeZone     string
+}
+
+// NewMeeting is a meeting ready to be stored. ScheduledAt is in UTC.
+type NewMeeting struct {
+	ID           MeetingID
+	Organization organizations.ID
+	Department   organizations.DepartmentID
+	Organizer    directory.MembershipID
+	Title        string
+	Agenda       string
+	ScheduledAt  *time.Time
+	CreatedAt    time.Time
+}
+
+// Input is what a Meeting Organizer supplies to create a meeting. Only Title is required.
+type Input struct {
+	Department  string
+	Title       string
+	Agenda      string
+	ScheduledAt *time.Time
+}
