@@ -100,11 +100,11 @@ func TestIntegrationConfirmationsAreForcedUnderRowLevelSecurityAndNeverChangedOr
 	}
 }
 
-func TestIntegrationTheApplicationNeverChangesWhoOrganizesAMeetingOrWhetherItIsConfidential(t *testing.T) {
+func TestIntegrationTheApplicationNeverChangesWhoOrganizesOrWhichDepartmentOwnsAMeeting(t *testing.T) {
 	ctx := context.Background()
 	f := newIsolationFixture(ctx, t)
 
-	for column, want := range map[string]bool{"status": true, "organizer_membership_id": false, "department_id": false, "confidential": false} {
+	for column, want := range map[string]bool{"status": true, "organizer_membership_id": false, "department_id": false, "confidential": true} {
 		var held bool
 		err := f.database.restricted.QueryRow(ctx, `SELECT has_column_privilege(current_user, 'meetings', $1, 'UPDATE')`, column).Scan(&held)
 		if err != nil || held != want {

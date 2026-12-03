@@ -50,6 +50,23 @@ func TestComponentTheOrganizerStartsRecordingByConfirmingTheNoticeAndMarkingWhoI
 	}
 }
 
+func TestComponentStartingRecordingCarriesAnAuditRecordWithIdentifiersOnly(t *testing.T) {
+	store, stored := storedMeeting("organizer")
+
+	_, err := newService(organizerIn(directory.RoleCollaborator), store).Start(context.Background(), actingMember(),
+		organization, string(stored.ID), meetings.StartInput{Notice: uuid.NewString(), Present: []string{uuid.NewString()}})
+
+	if err != nil || len(store.started) != 1 {
+		t.Fatalf("error %v, started %+v", err, store.started)
+	}
+	record := store.started[0].Record
+	if record.Action != audit.ActionRecordingStarted || record.Actor != actingMember().User || !record.OccurredAt.Equal(now()) ||
+		record.MeetingID != string(stored.ID) || record.OrganizationID != string(organization) || record.ID == "" ||
+		len(record.ChangedFields) != 0 || record.ID == store.started[0].ID {
+		t.Fatalf("record %+v", record)
+	}
+}
+
 func TestComponentRecordingDoesNotStartUnlessTheRightPersonConfirmsTheNoticeOnAScheduledMeeting(t *testing.T) {
 	notice := uuid.NewString()
 	manager := fakeActors{actor: meetings.Actor{Membership: "manager",

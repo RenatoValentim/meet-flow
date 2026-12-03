@@ -7,27 +7,27 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
 const (
-	updateMeeting = `UPDATE meetings SET title = $2, agenda = $3, scheduled_at = $4 WHERE id = $1 AND status IN ('scheduled', 'recording')`
+	updateMeeting = `UPDATE meetings SET title = $2, agenda = $3, scheduled_at = $4, confidential = $5 WHERE id = $1 AND status IN ('scheduled', 'recording')`
 	cancelMeeting = `UPDATE meetings SET status = 'cancelled' WHERE id = $1 AND status = 'scheduled'`
 	meetingStatus = `SELECT status FROM meetings WHERE id = $1`
-	recordMeeting = `INSERT INTO audit_records (id, actor_user_id, action, organization_id, occurred_at, meeting_id, changed_fields)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)`
 )
 
-// UpdateMeeting changes a Scheduled meeting and stores its Audit Record in one transaction. It returns
-// meetings.ErrMeetingCancelled when the meeting is no longer Scheduled and meetings.ErrMeetingNotFound
-// when the Organization has no such meeting.
+// UpdateMeeting changes a Scheduled or Recording meeting within one transaction. Once recording has
+// started it also stores update's Audit Record in that transaction; while the meeting is Scheduled it
+// stores none. It returns meetings.ErrMeetingCancelled when the meeting was cancelled and
+// meetings.ErrMeetingNotFound when the Organization has no such meeting.
 func (s *Store) UpdateMeeting(ctx context.Context, update meetings.MeetingUpdate) (meetings.Meeting, error) {
-	changed, err := s.changeMeeting(ctx, update.Organization, update.ID, update.Record, func(tx pgx.Tx) (int64, error) {
-		tag, err := tx.Exec(ctx, updateMeeting, string(update.ID), update.Title, update.Agenda, update.ScheduledAt)
-		return tag.RowsAffected(), err
-	})
+	changed, err := s.changeMeeting(ctx, update.Organization, update.ID,
+		func(tx pgx.Tx) (int64, error) {
+			tag, err := tx.Exec(ctx, updateMeeting, string(update.ID), update.Title, update.Agenda, update.ScheduledAt, update.Confidential)
+			return tag.RowsAffected(), err
+		},
+		func(tx pgx.Tx) error { return recordMeetingChange(ctx, tx, update.Record) })
 	if err != nil {
 		return meetings.Meeting{}, fmt.Errorf("update meeting: %w", err)
 	}
@@ -35,12 +35,15 @@ func (s *Store) UpdateMeeting(ctx context.Context, update meetings.MeetingUpdate
 }
 
 // CancelMeeting cancels a Scheduled meeting and stores its Audit Record in one transaction. It returns
-// the same errors as UpdateMeeting.
+// meetings.ErrMeetingCancelled when the meeting was cancelled, meetings.ErrMeetingNotScheduled once
+// recording started, and meetings.ErrMeetingNotFound when the Organization has no such meeting.
 func (s *Store) CancelMeeting(ctx context.Context, cancellation meetings.MeetingCancellation) (meetings.Meeting, error) {
-	changed, err := s.changeMeeting(ctx, cancellation.Organization, cancellation.ID, cancellation.Record, func(tx pgx.Tx) (int64, error) {
-		tag, err := tx.Exec(ctx, cancelMeeting, string(cancellation.ID))
-		return tag.RowsAffected(), err
-	})
+	changed, err := s.changeMeeting(ctx, cancellation.Organization, cancellation.ID,
+		func(tx pgx.Tx) (int64, error) {
+			tag, err := tx.Exec(ctx, cancelMeeting, string(cancellation.ID))
+			return tag.RowsAffected(), err
+		},
+		func(tx pgx.Tx) error { return insertMeetingRecord(ctx, tx, cancellation.Record) })
 	if err != nil {
 		return meetings.Meeting{}, fmt.Errorf("cancel meeting: %w", err)
 	}
@@ -48,8 +51,8 @@ func (s *Store) CancelMeeting(ctx context.Context, cancellation meetings.Meeting
 }
 
 func (s *Store) changeMeeting(
-	ctx context.Context, organization organizations.ID, id meetings.MeetingID, record audit.Record,
-	change func(tx pgx.Tx) (int64, error),
+	ctx context.Context, organization organizations.ID, id meetings.MeetingID,
+	change func(tx pgx.Tx) (int64, error), record func(tx pgx.Tx) error,
 ) (meetings.Meeting, error) {
 	var changed meetings.Meeting
 	err := s.inScope(ctx, activeOrganizationScope(organization), func(tx pgx.Tx) error {
@@ -60,8 +63,7 @@ func (s *Store) changeMeeting(
 		if rows != 1 {
 			return refusedMeetingChange(ctx, tx, id)
 		}
-		if _, err := tx.Exec(ctx, recordMeeting, record.ID, string(record.Actor), string(record.Action),
-			record.OrganizationID, record.OccurredAt, record.MeetingID, audit.FieldNames(record.ChangedFields)); err != nil {
+		if err := record(tx); err != nil {
 			return err
 		}
 		changed, err = scanMeeting(tx.QueryRow(ctx, selectMeeting, string(id)))

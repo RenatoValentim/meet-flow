@@ -12,4 +12,6 @@ type Changes struct {
 	Title    *string
 	Agenda   *string
 	Schedule *Schedule
+
+	Confidential *bool
 }

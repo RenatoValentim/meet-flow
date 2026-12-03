@@ -51,6 +51,13 @@ type ParticipantStore interface {
 		ctx context.Context, organization organizations.ID, meeting MeetingID, participant Participant, createdAt time.Time,
 		change audit.Record,
 	) (Participant, error)
+	// RemoveParticipant removes the participant from the meeting. When the meeting is no longer
+	// Scheduled it also stores change, in the same transaction. It returns ErrParticipantNotListed when
+	// the meeting has no such participant, and ErrParticipantRecorded when the participant was marked
+	// present at the start of recording.
+	RemoveParticipant(
+		ctx context.Context, organization organizations.ID, meeting MeetingID, participant ParticipantID, change audit.Record,
+	) error
 	// ListParticipants returns the participants of the meeting in the order they were added.
 	ListParticipants(ctx context.Context, organization organizations.ID, meeting MeetingID) ([]Participant, error)
 	// IsParticipant tells whether membership is an internal participant of the meeting.

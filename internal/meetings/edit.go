@@ -9,14 +9,15 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
-// MeetingUpdate is the new title, agenda, and scheduled time (in UTC) of a Scheduled or Recording
-// meeting, with the Audit Record of the change.
+// MeetingUpdate is the new title, agenda, scheduled time (in UTC), and Confidential flag of a Scheduled or
+// Recording meeting, with the Audit Record the store keeps once recording has started.
 type MeetingUpdate struct {
 	Organization organizations.ID
 	ID           MeetingID
 	Title        string
 	Agenda       string
 	ScheduledAt  *time.Time
+	Confidential bool
 	Record       audit.Record
 }
 
@@ -27,10 +28,12 @@ type MeetingCancellation struct {
 	Record       audit.Record
 }
 
-// Edit changes the title, agenda, and scheduled time of a Scheduled or Recording meeting of Organization id and
-// records the names of the changed fields. An edit that changes nothing stores nothing. It returns
-// ErrMeetingNotFound for a meeting member may not read, ErrEditDenied for one member may read but
-// not edit, ErrMeetingCancelled once it was cancelled, ErrInvalidTitle, or ErrInvalidAgenda.
+// Edit changes the title, agenda, scheduled time, and Confidential flag of a Scheduled or Recording
+// meeting of Organization id. An edit while the meeting is Scheduled leaves no Audit Record; once
+// recording has started, each edit leaves one that names the changed fields, never their values. An
+// edit that changes nothing stores nothing. It returns ErrMeetingNotFound for a meeting member may not
+// read, ErrEditDenied for one member may read but not edit, ErrMeetingCancelled once it was cancelled,
+// ErrInvalidTitle, or ErrInvalidAgenda.
 func (s *Service) Edit(
 	ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string, changes Changes,
 ) (Meeting, error) {
@@ -59,33 +62,48 @@ func (s *Service) Edit(
 func updateOf(record audit.Record, found Meeting, changes Changes) (MeetingUpdate, error) {
 	update := MeetingUpdate{
 		Organization: found.Organization, ID: found.ID, Title: found.Title, Agenda: found.Agenda, ScheduledAt: found.ScheduledAt,
-		Record: record,
+		Confidential: found.Confidential, Record: record,
 	}
+	if err := update.applyText(found, changes); err != nil {
+		return MeetingUpdate{}, err
+	}
+	update.applySettings(found, changes)
+	return update, nil
+}
+
+func (u *MeetingUpdate) applyText(found Meeting, changes Changes) error {
 	if changes.Title != nil {
 		title, err := parseTitle(*changes.Title)
 		if err != nil {
-			return MeetingUpdate{}, err
+			return err
 		}
 		if title != found.Title {
-			update.Title = title
-			update.Record.ChangedFields = append(update.Record.ChangedFields, fieldTitle)
+			u.Title = title
+			u.Record.ChangedFields = append(u.Record.ChangedFields, fieldTitle)
 		}
 	}
 	if changes.Agenda != nil {
 		agenda, err := parseAgenda(*changes.Agenda)
 		if err != nil {
-			return MeetingUpdate{}, err
+			return err
 		}
 		if agenda != found.Agenda {
-			update.Agenda = agenda
-			update.Record.ChangedFields = append(update.Record.ChangedFields, fieldAgenda)
+			u.Agenda = agenda
+			u.Record.ChangedFields = append(u.Record.ChangedFields, fieldAgenda)
 		}
 	}
+	return nil
+}
+
+func (u *MeetingUpdate) applySettings(found Meeting, changes Changes) {
 	if changes.Schedule != nil && !sameInstant(changes.Schedule.At, found.ScheduledAt) {
-		update.ScheduledAt = inUTC(changes.Schedule.At)
-		update.Record.ChangedFields = append(update.Record.ChangedFields, fieldScheduledAt)
+		u.ScheduledAt = inUTC(changes.Schedule.At)
+		u.Record.ChangedFields = append(u.Record.ChangedFields, fieldScheduledAt)
 	}
-	return update, nil
+	if changes.Confidential != nil && *changes.Confidential != found.Confidential {
+		u.Confidential = *changes.Confidential
+		u.Record.ChangedFields = append(u.Record.ChangedFields, fieldConfidential)
+	}
 }
 
 func sameInstant(a, b *time.Time) bool {

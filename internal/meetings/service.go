@@ -31,8 +31,9 @@ type Store interface {
 	CreateMeeting(ctx context.Context, meeting NewMeeting) (Meeting, error)
 	// FindMeeting returns ErrMeetingNotFound when the Organization has no such meeting.
 	FindMeeting(ctx context.Context, organization organizations.ID, id MeetingID) (Meeting, error)
-	// UpdateMeeting changes a Scheduled or Recording meeting and stores update's Audit Record in the
-	// same transaction. It returns ErrMeetingCancelled when the meeting was cancelled.
+	// UpdateMeeting changes a Scheduled or Recording meeting. Once recording has started it stores
+	// update's Audit Record in the same transaction; while Scheduled it stores none. It returns
+	// ErrMeetingCancelled when the meeting was cancelled.
 	UpdateMeeting(ctx context.Context, update MeetingUpdate) (Meeting, error)
 	// CancelMeeting cancels a Scheduled meeting and stores its Audit Record in the same transaction. It
 	// returns ErrMeetingCancelled when the meeting was cancelled and ErrMeetingNotScheduled once
@@ -49,7 +50,8 @@ type RecordingStore interface {
 	// Recording in one transaction, or changes nothing. It returns ErrMeetingNotScheduled when the
 	// meeting is not Scheduled, ErrNoticeNotFound when no Recording Notice is in effect,
 	// ErrNoticeSuperseded when start.Notice is not the one in effect, and ErrPresentUnknown when someone
-	// marked present is not a participant of the meeting.
+	// marked present is not a participant of the meeting. It stores start.Record, the Audit Record of the
+	// start, in the same transaction.
 	StartRecording(ctx context.Context, start NewRecording) (Confirmation, error)
 }
 

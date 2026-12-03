@@ -9,7 +9,11 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
 )
 
-const lockMeetingStatus = `SELECT status FROM meetings WHERE id = $1 FOR SHARE`
+const (
+	lockMeetingStatus = `SELECT status FROM meetings WHERE id = $1 FOR SHARE`
+	recordMeeting     = `INSERT INTO audit_records (id, actor_user_id, action, organization_id, occurred_at, meeting_id, changed_fields)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`
+)
 
 // recordMeetingChange stores change in tx when the meeting is no longer Scheduled, so that every
 // change after recording starts leaves an Audit Record. It locks the meeting row until tx ends, which
@@ -24,7 +28,11 @@ func recordMeetingChange(ctx context.Context, tx pgx.Tx, change audit.Record) er
 	if meetings.Status(status) == meetings.StatusScheduled {
 		return nil
 	}
-	_, err := tx.Exec(ctx, recordMeeting, change.ID, string(change.Actor), string(change.Action),
-		change.OrganizationID, change.OccurredAt, change.MeetingID, audit.FieldNames(change.ChangedFields))
+	return insertMeetingRecord(ctx, tx, change)
+}
+
+func insertMeetingRecord(ctx context.Context, tx pgx.Tx, record audit.Record) error {
+	_, err := tx.Exec(ctx, recordMeeting, record.ID, string(record.Actor), string(record.Action),
+		record.OrganizationID, record.OccurredAt, record.MeetingID, audit.FieldNames(record.ChangedFields))
 	return err
 }

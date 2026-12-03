@@ -17,6 +17,38 @@ func (s participantSetting) startRecording(ctx context.Context, t *testing.T) {
 	}
 }
 
+func (s participantSetting) recordsOf(ctx context.Context, t *testing.T, action audit.Action) int {
+	t.Helper()
+	var count int
+	err := s.database.owner.QueryRow(ctx, `SELECT count(*) FROM audit_records WHERE meeting_id = $1 AND action = $2`,
+		string(s.meeting.ID), string(action)).Scan(&count)
+	if err != nil {
+		t.Fatalf("count records: %v", err)
+	}
+	return count
+}
+
+func TestIntegrationStartingStoresItsAuditRecordWithoutFieldsAndARefusedStartStoresNone(t *testing.T) {
+	ctx := context.Background()
+	s := newParticipantSetting(ctx, t)
+	stale := publishOrganization(ctx, t, s.store, s.first, "Own 1")
+	current := publishOrganization(ctx, t, s.store, s.first, "Own 2")
+
+	_, refused := s.store.StartRecording(ctx, s.recording(stale.ID))
+	if !errors.Is(refused, meetings.ErrNoticeSuperseded) || s.recordsOf(ctx, t, audit.ActionRecordingStarted) != 0 {
+		t.Fatalf("refused start: error %v, records %d", refused, s.recordsOf(ctx, t, audit.ActionRecordingStarted))
+	}
+	start := s.recording(current.ID)
+	_, err := s.store.StartRecording(ctx, start)
+
+	var fields string
+	scanErr := s.database.owner.QueryRow(ctx, `SELECT COALESCE(array_to_string(changed_fields, ','), '') FROM audit_records WHERE id = $1`,
+		start.Record.ID).Scan(&fields)
+	if err != nil || s.recordsOf(ctx, t, audit.ActionRecordingStarted) != 1 || scanErr != nil || fields != "" {
+		t.Fatalf("start: error %v, records %d, fields %q, %v", err, s.recordsOf(ctx, t, audit.ActionRecordingStarted), fields, scanErr)
+	}
+}
+
 func TestIntegrationAMeetingInRecordingStillAcceptsEditsAndEachLeavesItsAuditRecord(t *testing.T) {
 	ctx := context.Background()
 	s := newParticipantSetting(ctx, t)
@@ -30,8 +62,8 @@ func TestIntegrationAMeetingInRecordingStillAcceptsEditsAndEachLeavesItsAuditRec
 	}
 	var action, fields string
 	err = s.database.owner.QueryRow(ctx,
-		`SELECT action, array_to_string(changed_fields, ',') FROM audit_records WHERE meeting_id = $1`, string(s.meeting.ID)).Scan(&action, &fields)
-	if err != nil || action != "meeting_changed" || fields != "title,agenda,scheduled_at" {
+		`SELECT action, array_to_string(changed_fields, ',') FROM audit_records WHERE meeting_id = $1 AND action = 'meeting_changed'`, string(s.meeting.ID)).Scan(&action, &fields)
+	if err != nil || action != "meeting_changed" || fields != "title,agenda,scheduled_at,confidential" {
 		t.Fatalf("record %s %s, error %v", action, fields, err)
 	}
 }

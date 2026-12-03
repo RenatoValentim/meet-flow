@@ -19,6 +19,8 @@ const (
 	codeInvalidParticipant   errorCode = "invalid_participant"
 	codeParticipantNotFound  errorCode = "participant_not_found"
 	codeTooManyParticipants  errorCode = "too_many_participants"
+	codeParticipantNotListed errorCode = "participant_not_listed"
+	codeParticipantRecorded  errorCode = "participant_recorded"
 )
 
 func classifyMeetingDenial(err error) (apiError, bool) {
@@ -77,6 +79,13 @@ func classifyParticipant(err error) (apiError, bool) {
 		return apiError{http.StatusNotFound, codeParticipantNotFound,
 			"We could not find that person among the active members of your Organization. " +
 				"Check the membership_id, or add them as a guest with a name."}, true
+	case errors.Is(err, meetings.ErrParticipantNotListed):
+		return apiError{http.StatusNotFound, codeParticipantNotListed,
+			"That person is not in this meeting's participant list. Open the list and use the id it shows."}, true
+	case errors.Is(err, meetings.ErrParticipantRecorded):
+		return apiError{http.StatusConflict, codeParticipantRecorded,
+			"That person was marked present when recording started, so the record keeps them as a participant. " +
+				"Leave them on the list."}, true
 	case errors.Is(err, meetings.ErrTooManyParticipants):
 		return apiError{http.StatusConflict, codeTooManyParticipants,
 			"A meeting can have at most 100 participants. Create another meeting for the rest of the people."}, true

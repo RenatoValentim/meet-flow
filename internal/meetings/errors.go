@@ -28,6 +28,11 @@ var (
 	// ErrParticipantNotFound means the Membership is not an active Membership of the Organization. It
 	// looks the same whether it does not exist, is inactive, or belongs to another Organization.
 	ErrParticipantNotFound = errors.New("participant not found")
+	// ErrParticipantNotListed means the meeting has no participant with that identifier.
+	ErrParticipantNotListed = errors.New("participant not listed")
+	// ErrParticipantRecorded means the participant was marked present when recording started, so the
+	// record keeps them.
+	ErrParticipantRecorded = errors.New("participant was marked present")
 	// ErrTooManyParticipants means the meeting holds 100 participants already.
 	ErrTooManyParticipants = errors.New("too many participants")
 	// ErrInvalidNotice means the Recording Notice is empty or longer than 20,000 characters.

@@ -56,7 +56,7 @@ func TestIntegrationAnActiveOrganizationCannotWriteParticipantsForAnother(t *tes
 	})
 }
 
-func TestIntegrationRowLevelSecurityIsEnabledAndForcedOnMeetingParticipantsAndNeverUpdatedDirectly(t *testing.T) {
+func TestIntegrationRowLevelSecurityIsEnabledAndForcedOnMeetingParticipantsAndOnlyLosesRowsNeverUpdatesThem(t *testing.T) {
 	ctx := context.Background()
 	f := newIsolationFixture(ctx, t)
 
@@ -66,11 +66,11 @@ func TestIntegrationRowLevelSecurityIsEnabledAndForcedOnMeetingParticipantsAndNe
 	if err != nil || !enabled || !forced {
 		t.Fatalf("enabled %v, forced %v, error %v", enabled, forced, err)
 	}
-	for _, privilege := range []string{"UPDATE", "DELETE", "TRUNCATE"} {
+	for privilege, want := range map[string]bool{"UPDATE": false, "DELETE": true, "TRUNCATE": false} {
 		var held bool
 		err := f.database.restricted.QueryRow(ctx, `SELECT has_table_privilege(current_user, 'meeting_participants', $1)`, privilege).Scan(&held)
-		if err != nil || held {
-			t.Errorf("%s: held = %v, error %v", privilege, held, err)
+		if err != nil || held != want {
+			t.Errorf("%s: held = %v, error %v, want %v", privilege, held, err, want)
 		}
 	}
 }

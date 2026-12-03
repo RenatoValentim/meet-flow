@@ -3,7 +3,6 @@ package postgres_test
 import (
 	"context"
 	"errors"
-	"strings"
 	"testing"
 	"time"
 
@@ -29,8 +28,8 @@ func meetingRecordFor(owner tenant, meeting meetings.NewMeeting, action audit.Ac
 func updateOfMeeting(owner tenant, meeting meetings.NewMeeting) meetings.MeetingUpdate {
 	moved := meeting.ScheduledAt.Add(24 * time.Hour)
 	return meetings.MeetingUpdate{
-		Organization: meeting.Organization, ID: meeting.ID, Title: "Retro", Agenda: "Wins", ScheduledAt: &moved,
-		Record: meetingRecordFor(owner, meeting, audit.ActionMeetingChanged, "title", "agenda", "scheduled_at"),
+		Organization: meeting.Organization, ID: meeting.ID, Title: "Retro", Agenda: "Wins", ScheduledAt: &moved, Confidential: true,
+		Record: meetingRecordFor(owner, meeting, audit.ActionMeetingChanged, "title", "agenda", "scheduled_at", "confidential"),
 	}
 }
 
@@ -44,7 +43,7 @@ func createdMeeting(ctx context.Context, t *testing.T, f isolationFixture) (*pos
 	return store, meeting
 }
 
-func TestIntegrationAnUpdateChangesTheMeetingAndStoresItsAuditRecordWithoutContent(t *testing.T) {
+func TestIntegrationAnUpdateOfAScheduledMeetingChangesItAndStoresNoAuditRecord(t *testing.T) {
 	ctx := context.Background()
 	f := newIsolationFixture(ctx, t)
 	store, meeting := createdMeeting(ctx, t, f)
@@ -56,18 +55,12 @@ func TestIntegrationAnUpdateChangesTheMeetingAndStoresItsAuditRecordWithoutConte
 		t.Fatalf("update: %v", err)
 	}
 	if changed.Title != "Retro" || changed.Agenda != "Wins" || !changed.ScheduledAt.Equal(*update.ScheduledAt) ||
-		changed.Status != meetings.StatusScheduled {
+		changed.Status != meetings.StatusScheduled || !changed.Confidential {
 		t.Fatalf("changed %+v", changed)
 	}
-	var action, actor, organization, meetingID, fields string
-	var at time.Time
-	err = f.database.owner.QueryRow(ctx, selectMeetingRecords, string(meeting.ID)).Scan(&action, &actor, &organization, &at, &meetingID, &fields)
-	if err != nil {
-		t.Fatalf("record: %v", err)
-	}
-	if action != "meeting_changed" || actor != f.first.user || organization != f.first.organization ||
-		!at.Equal(update.Record.OccurredAt) || fields != "title,agenda,scheduled_at" || strings.Contains(fields, "Retro") {
-		t.Fatalf("record %s %s %s %v %s", action, actor, organization, at, fields)
+	var count int
+	if err := f.database.owner.QueryRow(ctx, `SELECT count(*) FROM audit_records WHERE meeting_id = $1`, string(meeting.ID)).Scan(&count); err != nil || count != 0 {
+		t.Fatalf("%d Audit Records for an edit while Scheduled, error %v; edits before recording are free", count, err)
 	}
 }
 

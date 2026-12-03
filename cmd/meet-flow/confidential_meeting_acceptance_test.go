@@ -42,3 +42,27 @@ func TestAcceptanceAMeetingIsNotConfidentialByDefault(t *testing.T) {
 		t.Fatalf("create: %d %s", res.status, res.body)
 	}
 }
+
+func TestAcceptanceTheOrganizerAndTheDepartmentManagersMakeAMeetingConfidentialAndPublicAgain(t *testing.T) {
+	s := newMeetingSetting(t)
+	id := s.m.createMeeting(s.collaborator.session, s.health, planningMeeting).field(t, "id")
+	colleague := s.m.personIn(t, "colega@exemplo.example", s.health, "collaborator")
+
+	hidden := s.m.editMeeting(s.collaborator.session, id, `{"confidential":true}`)
+	hiddenFromColleague := s.m.readMeeting(colleague.session, id)
+	shown := s.m.editMeeting(s.manager.session, id, `{"confidential":false}`)
+	shownToColleague := s.m.readMeeting(colleague.session, id)
+	denied := s.m.editMeeting(colleague.session, id, `{"confidential":true}`)
+
+	if hidden.status != http.StatusOK || !strings.Contains(string(hidden.body), `"confidential":true`) ||
+		hiddenFromColleague.status != http.StatusNotFound {
+		t.Errorf("hide: %d %s, colleague %d", hidden.status, hidden.body, hiddenFromColleague.status)
+	}
+	if shown.status != http.StatusOK || !strings.Contains(string(shown.body), `"confidential":false`) ||
+		shownToColleague.status != http.StatusOK {
+		t.Errorf("show: %d %s, colleague %d", shown.status, shown.body, shownToColleague.status)
+	}
+	if denied.status != http.StatusForbidden || denied.errorCode(t) != editDenied {
+		t.Errorf("a colleague changes the flag: %d %s", denied.status, denied.body)
+	}
+}

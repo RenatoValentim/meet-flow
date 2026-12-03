@@ -34,10 +34,12 @@ type meetingChangeRequest struct {
 	Title       *string      `json:"title"`
 	Agenda      *string      `json:"agenda"`
 	ScheduledAt optionalTime `json:"scheduled_at"`
+
+	Confidential *bool `json:"confidential"`
 }
 
 func (r meetingChangeRequest) changes() meetings.Changes {
-	changes := meetings.Changes{Title: r.Title, Agenda: r.Agenda}
+	changes := meetings.Changes{Title: r.Title, Agenda: r.Agenda, Confidential: r.Confidential}
 	if r.ScheduledAt.present {
 		changes.Schedule = &meetings.Schedule{At: r.ScheduledAt.at}
 	}

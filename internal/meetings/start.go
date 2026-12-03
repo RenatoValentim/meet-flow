@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
@@ -17,7 +18,8 @@ type StartInput struct {
 	Present []string
 }
 
-// NewRecording is a start of recording ready to be stored. Notice is the confirmed Recording Notice.
+// NewRecording is a start of recording ready to be stored. Notice is the confirmed Recording Notice and
+// Record is the Audit Record of the start, which holds identifiers only.
 type NewRecording struct {
 	ID           string
 	Organization organizations.ID
@@ -26,6 +28,7 @@ type NewRecording struct {
 	Notice       NoticeID
 	Present      []ParticipantID
 	ConfirmedAt  time.Time
+	Record       audit.Record
 }
 
 // Confirmation is the stored proof that a Recording Notice was confirmed before recording started:
@@ -63,13 +66,17 @@ func (s *Service) Start(
 	if err != nil {
 		return Confirmation{}, err
 	}
-	recordID, err := s.newID()
+	confirmationID, err := s.newID()
+	if err != nil {
+		return Confirmation{}, err
+	}
+	record, err := s.meetingRecord(member, found, audit.ActionRecordingStarted)
 	if err != nil {
 		return Confirmation{}, err
 	}
 	confirmed, err := s.Recording.StartRecording(ctx, NewRecording{
-		ID: string(recordID), Organization: id, Meeting: found.ID, Membership: actor.Membership, Notice: notice,
-		Present: present, ConfirmedAt: s.Clock.Now(),
+		ID: string(confirmationID), Organization: id, Meeting: found.ID, Membership: actor.Membership, Notice: notice,
+		Present: present, ConfirmedAt: s.Clock.Now(), Record: record,
 	})
 	if err != nil {
 		return Confirmation{}, fmt.Errorf("start recording: %w", err)

@@ -13,6 +13,7 @@ func (f *fakeStore) UpdateMeeting(_ context.Context, update meetings.MeetingUpda
 	f.updates = append(f.updates, update)
 	changed := f.stored[update.ID]
 	changed.Title, changed.Agenda, changed.ScheduledAt = update.Title, update.Agenda, update.ScheduledAt
+	changed.Confidential = update.Confidential
 	f.stored[update.ID] = changed
 	return changed, nil
 }

@@ -23,7 +23,7 @@ func TestIntegrationAParticipantAddedAfterRecordingStartsLeavesAnAuditRecordWith
 	s.addExternal(ctx, t, "Depois Segredo")
 
 	var meeting, fields, action string
-	err := s.database.owner.QueryRow(ctx, `SELECT meeting_id::text, array_to_string(changed_fields, ','), action FROM audit_records WHERE meeting_id IS NOT NULL`).
+	err := s.database.owner.QueryRow(ctx, `SELECT meeting_id::text, array_to_string(changed_fields, ','), action FROM audit_records WHERE meeting_id IS NOT NULL AND action <> 'recording_started'`).
 		Scan(&meeting, &fields, &action)
 	if err != nil || meeting != string(s.meeting.ID) || fields != "participants" || action != "meeting_changed" {
 		t.Fatalf("record %s %s %s, error %v", meeting, fields, action, err)
@@ -38,7 +38,7 @@ func TestIntegrationAParticipantAddedAfterRecordingStartsLeavesAnAuditRecordWith
 func (s participantSetting) meetingRecords(ctx context.Context, t *testing.T) int {
 	t.Helper()
 	var count int
-	if err := s.database.owner.QueryRow(ctx, `SELECT count(*) FROM audit_records WHERE meeting_id IS NOT NULL`).Scan(&count); err != nil {
+	if err := s.database.owner.QueryRow(ctx, `SELECT count(*) FROM audit_records WHERE meeting_id IS NOT NULL AND action <> 'recording_started'`).Scan(&count); err != nil {
 		t.Fatalf("count records: %v", err)
 	}
 	return count

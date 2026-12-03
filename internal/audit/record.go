@@ -147,3 +147,7 @@ const ActionMeetingChanged Action = "meeting_changed"
 
 // ActionMeetingCancelled is a Meeting Organizer or Department Manager cancelling a meeting.
 const ActionMeetingCancelled Action = "meeting_cancelled"
+
+// ActionRecordingStarted is a Meeting Organizer confirming the Recording Notice and starting the
+// recording of a meeting.
+const ActionRecordingStarted Action = "recording_started"

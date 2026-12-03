@@ -20,8 +20,8 @@ const (
 		SELECT $1, p.id FROM meeting_participants p WHERE p.meeting_id = $2 AND p.id = ANY($3::uuid[])`
 )
 
-// StartRecording stores the confirmation of start and moves the meeting from Scheduled to Recording
-// in one transaction, within the scope of its Organization. The confirmation references the
+// StartRecording stores the confirmation of start and its Audit Record, and moves the meeting from
+// Scheduled to Recording, in one transaction within the scope of its Organization. The confirmation references the
 // Recording Notice in effect, which must be the one start confirms. It returns
 // meetings.ErrMeetingNotFound, meetings.ErrMeetingNotScheduled, meetings.ErrNoticeNotFound,
 // meetings.ErrNoticeSuperseded, meetings.ErrPresentUnknown, or meetings.ErrStartDenied when the
@@ -37,6 +37,9 @@ func (s *Store) StartRecording(ctx context.Context, start meetings.NewRecording)
 			return err
 		}
 		if err := storeConfirmation(ctx, tx, start, notice); err != nil {
+			return err
+		}
+		if err := insertMeetingRecord(ctx, tx, start.Record); err != nil {
 			return err
 		}
 		confirmed = meetings.Confirmation{

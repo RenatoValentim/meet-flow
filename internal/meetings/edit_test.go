@@ -90,6 +90,31 @@ func TestComponentAnEditRecordsTheActorTimeAndChangedFieldNamesButNoContent(t *t
 	}
 }
 
+func TestComponentAnEditChangesTheConfidentialFlagAndRecordsOnlyItsName(t *testing.T) {
+	store, stored := storedMeeting("organizer")
+	confidential := true
+
+	edited, err := newService(manager(), store).Edit(context.Background(), actingMember(), organization, string(stored.ID),
+		meetings.Changes{Confidential: &confidential})
+
+	if err != nil || !edited.Confidential || len(store.updates) != 1 || !store.updates[0].Confidential ||
+		strings.Join(audit.FieldNames(store.updates[0].Record.ChangedFields), ",") != "confidential" {
+		t.Fatalf("edited %+v, error %v, updates %+v", edited, err, store.updates)
+	}
+}
+
+func TestComponentAnEditThatRepeatsTheConfidentialFlagStoresNothing(t *testing.T) {
+	store, stored := storedMeeting("organizer")
+	same := stored.Confidential
+
+	_, err := newService(manager(), store).Edit(context.Background(), actingMember(), organization, string(stored.ID),
+		meetings.Changes{Confidential: &same})
+
+	if err != nil || len(store.updates) != 0 {
+		t.Fatalf("error %v, updates %d", err, len(store.updates))
+	}
+}
+
 func TestComponentAnEditThatChangesNothingStoresNothing(t *testing.T) {
 	store, stored := storedMeeting("organizer")
 

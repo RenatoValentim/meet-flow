@@ -121,7 +121,7 @@ func TestAcceptanceACancelledMeetingStaysReadableAndRefusesEveryChangeSayingItWa
 	}
 }
 
-func TestAcceptanceChangesAndCancellationsLeaveAuditRecordsWithoutMeetingContent(t *testing.T) {
+func TestAcceptanceEditsBeforeRecordingAreFreeAndACancellationLeavesAnAuditRecordWithoutMeetingContent(t *testing.T) {
 	s := newMeetingSetting(t)
 	id := s.m.createMeeting(s.manager.session, s.health, planningMeeting).field(t, "id")
 	s.m.editMeeting(s.manager.session, id, `{"title":"`+secretTitle+`","agenda":"`+secretAgenda+`"}`)
@@ -138,11 +138,11 @@ func TestAcceptanceChangesAndCancellationsLeaveAuditRecordsWithoutMeetingContent
 			cancelled = !record.OccurredAt.IsZero() && record.ActorID != ""
 		}
 	}
-	if !changed || !cancelled {
-		t.Fatalf("missing records (changed %v, cancelled %v): %s", changed, cancelled, res.body)
+	if changed || !cancelled {
+		t.Fatalf("records (changed %v, cancelled %v): edits while Scheduled are free and a cancellation is always recorded: %s", changed, cancelled, res.body)
 	}
-	if !strings.Contains(string(res.body), id) || !strings.Contains(string(res.body), `"changed_fields":["title","agenda"]`) {
-		t.Errorf("records lack the meeting identifier or changed field names: %s", res.body)
+	if !strings.Contains(string(res.body), id) {
+		t.Errorf("the cancellation lacks the meeting identifier: %s", res.body)
 	}
 	for _, secret := range []string{secretTitle, secretAgenda, "Planejamento"} {
 		if strings.Contains(string(res.body), secret) {

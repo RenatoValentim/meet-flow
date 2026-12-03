@@ -28,6 +28,22 @@ func (f *fakeStore) AddParticipant(
 	return participant, nil
 }
 
+func (f *fakeStore) RemoveParticipant(
+	_ context.Context, _ organizations.ID, id meetings.MeetingID, participant meetings.ParticipantID, change audit.Record,
+) error {
+	if f.err != nil || f.participantErr != nil {
+		return errors.Join(f.err, f.participantErr)
+	}
+	for i, listed := range f.participants[id] {
+		if listed.ID == participant {
+			f.participants[id] = append(f.participants[id][:i:i], f.participants[id][i+1:]...)
+			f.changes = append(f.changes, change)
+			return nil
+		}
+	}
+	return meetings.ErrParticipantNotListed
+}
+
 func (f *fakeStore) StartRecording(_ context.Context, start meetings.NewRecording) (meetings.Confirmation, error) {
 	if f.err != nil || f.startErr != nil {
 		return meetings.Confirmation{}, errors.Join(f.err, f.startErr)

@@ -9,21 +9,17 @@ import (
 )
 
 // AddParticipant adds an internal or external participant to a meeting of Organization id and returns
-// it. It returns ErrMeetingNotFound for a meeting member may not read, ErrParticipantsDenied unless member
-// may change the participants, ErrInvalidParticipant, ErrParticipantNotFound for an internal participant
-// that is not an active Membership of the Organization, or ErrTooManyParticipants.
+// it. Once recording has started, it leaves an Audit Record naming the field participants. It returns
+// ErrMeetingNotFound for a meeting member may not read, ErrParticipantsDenied unless member may change
+// the participants, ErrMeetingCancelled once the meeting was cancelled, ErrInvalidParticipant,
+// ErrParticipantNotFound for an internal participant that is not an active Membership of the
+// Organization, or ErrTooManyParticipants.
 func (s *Service) AddParticipant(
 	ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string, input ParticipantInput,
 ) (Participant, error) {
-	actor, found, err := s.readableMeeting(ctx, member, id, rawMeeting)
+	found, err := s.changeable(ctx, member, id, rawMeeting, ActionAddParticipant)
 	if err != nil {
 		return Participant{}, err
-	}
-	if err := authorize(actor, found, ActionAddParticipant); err != nil {
-		return Participant{}, err
-	}
-	if found.Status == StatusCancelled {
-		return Participant{}, ErrMeetingCancelled
 	}
 	participant, err := parseParticipant(input)
 	if err != nil {

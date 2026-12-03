@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
 )
 
@@ -22,6 +23,7 @@ func (s participantSetting) recording(notice meetings.NoticeID, present ...meeti
 	return meetings.NewRecording{
 		ID: uuid.NewString(), Organization: s.meeting.Organization, Meeting: s.meeting.ID, Membership: s.meeting.Organizer,
 		Notice: notice, Present: present, ConfirmedAt: storeNow(),
+		Record: meetingRecordFor(s.first, s.meeting, audit.ActionRecordingStarted),
 	}
 }
 
