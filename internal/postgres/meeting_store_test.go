@@ -141,6 +141,9 @@ func TestIntegrationAnAuditorIsRecognizedAndAUserOfAnotherOrganizationHoldsNothi
 	ctx := context.Background()
 	f := newIsolationFixture(ctx, t)
 	store := postgres.NewStore(f.database.restricted)
+	if _, err := f.database.owner.Exec(ctx, `DELETE FROM department_assignments WHERE membership_id = $1`, f.first.membership); err != nil {
+		t.Fatalf("leave the Department: %v", err)
+	}
 	if _, err := f.database.owner.Exec(ctx, `UPDATE memberships SET organization_role = 'organization_auditor' WHERE id = $1`, f.first.membership); err != nil {
 		t.Fatalf("make auditor: %v", err)
 	}
