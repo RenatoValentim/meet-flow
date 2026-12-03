@@ -55,6 +55,10 @@ _Avoid_: Owner, Host, Creator
 A meeting whose content an Organization Auditor cannot read without explicit authorization.
 _Avoid_: Private meeting, Secret meeting
 
+**Recording Notice**:
+The text people are told before a meeting is recorded, published by the platform as a default or by an Organization as its own. Each publication is a new immutable version.
+_Avoid_: Consent text, Disclaimer, Terms
+
 ### Roles
 
 **Organization Admin**:

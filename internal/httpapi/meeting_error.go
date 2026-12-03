@@ -33,6 +33,6 @@ func classifyMeeting(err error) (apiError, bool) {
 		return apiError{http.StatusConflict, codeDepartmentInactive,
 			"That Department is inactive and takes no new meetings. Ask an Organization Admin to reactivate it."}, true
 	default:
-		return apiError{}, false
+		return classifyNotice(err)
 	}
 }

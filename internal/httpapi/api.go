@@ -49,6 +49,7 @@ type api struct {
 	platform      PlatformAdminManager
 	blocker       UserBlocker
 	meetings      MeetingManager
+	notices       NoticeManager
 	trustedProxy  string
 	logger        *slog.Logger
 }
