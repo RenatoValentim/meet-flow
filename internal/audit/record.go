@@ -19,13 +19,38 @@ const ActionOrganizationAdminInvited Action = "organization_admin_invited"
 // ActionInvitationAccepted is an invited person accepting an Invitation.
 const ActionInvitationAccepted Action = "invitation_accepted"
 
-// Record is an immutable entry made of structured fields only, never of free text.
+// ChangedField names a field of a record that changed. It is a name, never a value.
+type ChangedField string
+
+// FieldNames returns fields as plain names, for adapters that store or present them.
+func FieldNames(fields []ChangedField) []string {
+	names := make([]string, len(fields))
+	for i, field := range fields {
+		names[i] = string(field)
+	}
+	return names
+}
+
+// ChangedFieldsOf returns names as ChangedFields, for adapters that read them back.
+func ChangedFieldsOf(names []string) []ChangedField {
+	fields := make([]ChangedField, len(names))
+	for i, name := range names {
+		fields[i] = ChangedField(name)
+	}
+	return fields
+}
+
+// Record is an immutable entry made of structured fields only, never of free text. MeetingID and
+// ChangedFields are set only by actions on a meeting: the meeting identifier and the names of the
+// fields that changed, never their values.
 type Record struct {
 	ID             string
 	Actor          identity.UserID
 	Action         Action
 	OrganizationID string
 	OccurredAt     time.Time
+	MeetingID      string
+	ChangedFields  []ChangedField
 }
 
 // ActionOrganizationSettingsChanged is an Organization Admin changing the Organization's settings.
@@ -108,3 +133,21 @@ const ActionUserBlocked Action = "user_blocked"
 
 // ActionUserUnblocked is a Platform Admin lifting a User's block.
 const ActionUserUnblocked Action = "user_unblocked"
+
+// ActionDefaultRecordingNoticePublished is a Platform Admin publishing a version of the platform's
+// default Recording Notice.
+const ActionDefaultRecordingNoticePublished Action = "default_recording_notice_published"
+
+// ActionRecordingNoticePublished is an Organization Admin publishing a version of the Organization's
+// Recording Notice.
+const ActionRecordingNoticePublished Action = "recording_notice_published"
+
+// ActionMeetingChanged is a Meeting Organizer or Department Manager changing a meeting's details.
+const ActionMeetingChanged Action = "meeting_changed"
+
+// ActionMeetingCancelled is a Meeting Organizer or Department Manager cancelling a meeting.
+const ActionMeetingCancelled Action = "meeting_cancelled"
+
+// ActionRecordingStarted is a Meeting Organizer confirming the Recording Notice and starting the
+// recording of a meeting.
+const ActionRecordingStarted Action = "recording_started"

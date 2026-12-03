@@ -131,3 +131,61 @@ sql-platform-recovery-authorized	internal/postgres/platform_recovery_store.go	WH
 sql-blocked-cannot-log-in	internal/postgres/credential_store.go	WHERE u.email = $1 AND u.blocked_at IS NULL AND	WHERE u.email = $1 AND
 sql-block-ends-own-sessions	internal/postgres/user_block_store.go	SELECT id::text FROM users WHERE email = $1`	SELECT id::text FROM users WHERE email <> $1 LIMIT 1`
 sql-hold-effective-contact	internal/postgres/admin_hold_store.go	effective_contact(o, $2))	o.contact_email)
+rls-enable-meetings	internal/postgres/migrations/0025_meetings.sql	ALTER TABLE meetings ENABLE ROW LEVEL SECURITY	ALTER TABLE meetings DISABLE ROW LEVEL SECURITY
+rls-force-meetings	internal/postgres/migrations/0025_meetings.sql	ALTER TABLE meetings FORCE ROW LEVEL SECURITY	ALTER TABLE meetings NO FORCE ROW LEVEL SECURITY
+rls-read-meetings	internal/postgres/migrations/0025_meetings.sql	meetings_in_scope ON meetings USING (organization_id = active_organization())	meetings_in_scope ON meetings USING (true)
+rls-write-meetings	internal/postgres/migrations/0025_meetings.sql	WITH CHECK (organization_id = active_organization());	WITH CHECK (true);
+sql-meeting-active-department	internal/postgres/meeting_store.go	WHERE d.id = $2 AND d.status = 'active'`	WHERE d.id = $2`
+sql-meeting-organizer-membership	internal/postgres/meeting_store.go	FROM departments d JOIN memberships m ON m.id = $3	FROM departments d JOIN memberships m ON m.id <> $3
+sql-meeting-read-organization	internal/postgres/meeting_store.go	mt.organization_id::text	mt.department_id::text
+sql-meeting-read-join	internal/postgres/meeting_store.go	JOIN organizations o ON o.id = mt.organization_id	JOIN organizations o ON o.id <> mt.organization_id
+sql-meeting-actor-own-membership	internal/postgres/meeting_actor_store.go	WHERE m.status = 'active' AND m.user_id = $1`	WHERE m.status = 'active'`
+rls-enable-org-notices	internal/postgres/migrations/0029_recording_notices.sql	ALTER TABLE organization_recording_notices ENABLE ROW LEVEL SECURITY	ALTER TABLE organization_recording_notices DISABLE ROW LEVEL SECURITY
+rls-force-org-notices	internal/postgres/migrations/0029_recording_notices.sql	ALTER TABLE organization_recording_notices FORCE ROW LEVEL SECURITY	ALTER TABLE organization_recording_notices NO FORCE ROW LEVEL SECURITY
+rls-read-org-notices	internal/postgres/migrations/0029_recording_notices.sql	USING (organization_id = active_organization()) WITH CHECK	USING (true) WITH CHECK
+rls-write-org-notices	internal/postgres/migrations/0029_recording_notices.sql	WITH CHECK (organization_id = active_organization());	WITH CHECK (true);
+rls-enable-platform-notices	internal/postgres/migrations/0029_recording_notices.sql	ALTER TABLE platform_recording_notices ENABLE ROW LEVEL SECURITY	ALTER TABLE platform_recording_notices DISABLE ROW LEVEL SECURITY
+rls-force-platform-notices	internal/postgres/migrations/0029_recording_notices.sql	ALTER TABLE platform_recording_notices FORCE ROW LEVEL SECURITY	ALTER TABLE platform_recording_notices NO FORCE ROW LEVEL SECURITY
+rls-write-platform-notices	internal/postgres/migrations/0029_recording_notices.sql	FOR INSERT WITH CHECK (in_platform_scope())	FOR INSERT WITH CHECK (true)
+grant-immutable-org-notices	internal/postgres/migrations/0029_recording_notices.sql	GRANT SELECT, INSERT ON organization_recording_notices TO	GRANT SELECT, INSERT, UPDATE, DELETE ON organization_recording_notices TO
+grant-immutable-platform-notices	internal/postgres/migrations/0029_recording_notices.sql	GRANT SELECT, INSERT ON platform_recording_notices TO	GRANT SELECT, INSERT, UPDATE, DELETE ON platform_recording_notices TO
+sql-notice-org-latest	internal/postgres/notice_store.go	published_at FROM organization_recording_notices ORDER BY version DESC LIMIT 1	published_at FROM organization_recording_notices ORDER BY version ASC LIMIT 1
+sql-notice-platform-latest	internal/postgres/notice_store.go	published_at FROM platform_recording_notices ORDER BY version DESC LIMIT 1	published_at FROM platform_recording_notices ORDER BY version ASC LIMIT 1
+sql-notice-org-next-version	internal/postgres/notice_store.go	COALESCE(MAX(version), 0) + 1, $2, $3, $4 FROM organization_recording_notices	COALESCE(MAX(version), 0) + 2, $2, $3, $4 FROM organization_recording_notices
+sql-notice-platform-next-version	internal/postgres/notice_store.go	COALESCE(MAX(version), 0) + 1, $2, $3, $4 FROM platform_recording_notices	COALESCE(MAX(version), 0) + 2, $2, $3, $4 FROM platform_recording_notices
+rls-read-platform-notices	internal/postgres/migrations/0029_recording_notices.sql	FOR SELECT USING (true)	FOR SELECT USING (false)
+sql-meeting-update-scheduled-only	internal/postgres/meeting_change_store.go	confidential = $5 WHERE id = $1 AND status IN ('scheduled', 'recording')`	confidential = $5 WHERE id = $1`
+sql-meeting-cancel-scheduled-only	internal/postgres/meeting_change_store.go	SET status = 'cancelled' WHERE id = $1 AND status = 'scheduled'`	SET status = 'cancelled' WHERE id = $1`
+sql-meeting-change-existence	internal/postgres/meeting_change_store.go	SELECT status FROM meetings WHERE id = $1	SELECT 'cancelled'
+sql-meeting-record-fields	internal/postgres/meeting_audit_store.go	occurred_at, meeting_id, changed_fields)	occurred_at, changed_fields, meeting_id)
+sql-meeting-list-organization	internal/postgres/meeting_store.go	WHERE mt.organization_id = $1`	WHERE mt.organization_id <> $1`
+sql-meeting-store-confidential	internal/postgres/meeting_store.go	SELECT $1, d.id, m.id, $4, $5, $6, $8, $7, $9	SELECT $1, d.id, m.id, $4, $5, $6, $8, $7, false
+sql-meeting-read-confidential	internal/postgres/meeting_store.go	o.time_zone, mt.confidential	o.time_zone, false
+rls-enable-meeting_participants	internal/postgres/migrations/0026_meeting_participants.sql	ALTER TABLE meeting_participants ENABLE ROW LEVEL SECURITY	ALTER TABLE meeting_participants DISABLE ROW LEVEL SECURITY
+rls-force-meeting_participants	internal/postgres/migrations/0026_meeting_participants.sql	ALTER TABLE meeting_participants FORCE ROW LEVEL SECURITY	ALTER TABLE meeting_participants NO FORCE ROW LEVEL SECURITY
+rls-read-meeting_participants	internal/postgres/migrations/0026_meeting_participants.sql	meeting_participants_in_scope ON meeting_participants USING (organization_id = active_organization())	meeting_participants_in_scope ON meeting_participants USING (true)
+rls-write-meeting_participants	internal/postgres/migrations/0026_meeting_participants.sql	WITH CHECK (organization_id = active_organization());	WITH CHECK (true);
+sql-participant-active-membership	internal/postgres/meeting_participant_store.go	WHERE id = $1 AND status = 'active')`	WHERE id = $1)`
+sql-participant-meeting	internal/postgres/meeting_participant_store.go	FROM meetings mt WHERE mt.id = $1	FROM meetings mt WHERE mt.id <> $1
+sql-participant-list-meeting	internal/postgres/meeting_participant_store.go	FROM meeting_participants WHERE meeting_id = $1 ORDER BY	FROM meeting_participants WHERE meeting_id <> $1 ORDER BY
+sql-participant-is-member	internal/postgres/meeting_participant_store.go	WHERE meeting_id = $1 AND membership_id = $2)`	WHERE meeting_id = $1 AND membership_id <> $2)`
+sql-participant-limit-count	internal/postgres/meeting_participant_store.go	FROM meeting_participants WHERE meeting_id = $1`	FROM meeting_participants WHERE meeting_id <> $1`
+rls-enable-recording_confirmations	internal/postgres/migrations/0030_start_recording.sql	ALTER TABLE recording_confirmations ENABLE ROW LEVEL SECURITY	ALTER TABLE recording_confirmations DISABLE ROW LEVEL SECURITY
+rls-force-recording_confirmations	internal/postgres/migrations/0030_start_recording.sql	ALTER TABLE recording_confirmations FORCE ROW LEVEL SECURITY	ALTER TABLE recording_confirmations NO FORCE ROW LEVEL SECURITY
+rls-read-recording_confirmations	internal/postgres/migrations/0030_start_recording.sql	recording_confirmations_in_scope ON recording_confirmations USING (organization_id = active_organization())	recording_confirmations_in_scope ON recording_confirmations USING (true)
+rls-write-recording_confirmations	internal/postgres/migrations/0030_start_recording.sql	recording_confirmations_in_scope ON recording_confirmations USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	recording_confirmations_in_scope ON recording_confirmations USING (organization_id = active_organization()) WITH CHECK (true);
+grant-immutable-recording_confirmations	internal/postgres/migrations/0030_start_recording.sql	GRANT SELECT, INSERT ON recording_confirmations TO	GRANT SELECT, INSERT, UPDATE, DELETE ON recording_confirmations TO
+rls-enable-recording_attendances	internal/postgres/migrations/0030_start_recording.sql	ALTER TABLE recording_attendances ENABLE ROW LEVEL SECURITY	ALTER TABLE recording_attendances DISABLE ROW LEVEL SECURITY
+rls-force-recording_attendances	internal/postgres/migrations/0030_start_recording.sql	ALTER TABLE recording_attendances FORCE ROW LEVEL SECURITY	ALTER TABLE recording_attendances NO FORCE ROW LEVEL SECURITY
+rls-read-recording_attendances	internal/postgres/migrations/0030_start_recording.sql	recording_attendances_in_scope ON recording_attendances USING (organization_id = active_organization())	recording_attendances_in_scope ON recording_attendances USING (true)
+rls-write-recording_attendances	internal/postgres/migrations/0030_start_recording.sql	recording_attendances_in_scope ON recording_attendances USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	recording_attendances_in_scope ON recording_attendances USING (organization_id = active_organization()) WITH CHECK (true);
+grant-immutable-recording_attendances	internal/postgres/migrations/0030_start_recording.sql	GRANT SELECT, INSERT ON recording_attendances TO	GRANT SELECT, INSERT, UPDATE, DELETE ON recording_attendances TO
+sql-start-scheduled-only	internal/postgres/meeting_start_store.go	WHERE id = $1 AND status = $3`	WHERE id = $1 AND $3::text IS NOT NULL`
+sql-start-confirming-organizer	internal/postgres/meeting_start_store.go	AND mt.organizer_membership_id = $7`	AND mt.organizer_membership_id <> $7`
+sql-start-present-meeting	internal/postgres/meeting_start_store.go	WHERE p.meeting_id = $2 AND	WHERE p.meeting_id <> $2 AND
+sql-start-present-listed	internal/postgres/meeting_start_store.go	p.id = ANY($3::uuid[])	$3::uuid[] IS NOT NULL
+sql-meeting-update-confidential	internal/postgres/meeting_change_store.go	scheduled_at = $4, confidential = $5 WHERE	scheduled_at = $4, confidential = NOT $5 WHERE
+sql-participant-remove-meeting	internal/postgres/meeting_participant_removal_store.go	WHERE meeting_id = $1 AND	WHERE meeting_id <> $1 AND
+sql-participant-remove-identifier	internal/postgres/meeting_participant_removal_store.go	AND id = $2`	AND id <> $2`
+grant-participant-delete-only	internal/postgres/migrations/0032_remove_participants.sql	GRANT DELETE ON meeting_participants TO	GRANT UPDATE, DELETE ON meeting_participants TO
+grant-meeting-confidential-only	internal/postgres/migrations/0031_recording_started_and_confidential.sql	GRANT UPDATE (confidential) ON meetings TO	GRANT UPDATE (confidential, organizer_membership_id) ON meetings TO

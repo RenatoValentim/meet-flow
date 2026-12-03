@@ -1,0 +1,98 @@
+package meetings
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/RenatoValentim/meet-flow/internal/organizations"
+)
+
+// Clock tells the current time.
+type Clock interface {
+	Now() time.Time
+}
+
+// ActorReader tells what a Membership may do in the active Organization, from its current Department
+// Assignments.
+type ActorReader interface {
+	// MeetingActor returns the Membership, Organization role, and Department roles of member's active
+	// Membership. A User without one gets an Actor that holds nothing.
+	MeetingActor(ctx context.Context, member organizations.Member) (Actor, error)
+}
+
+// Store keeps meetings within the active Organization.
+type Store interface {
+	// CreateMeeting stores meeting as Scheduled and returns it with the Organization time zone. It
+	// returns ErrDepartmentInactive when the Department takes no new meetings.
+	CreateMeeting(ctx context.Context, meeting NewMeeting) (Meeting, error)
+	// FindMeeting returns ErrMeetingNotFound when the Organization has no such meeting.
+	FindMeeting(ctx context.Context, organization organizations.ID, id MeetingID) (Meeting, error)
+	// UpdateMeeting changes a Scheduled or Recording meeting. Once recording has started it stores
+	// update's Audit Record in the same transaction; while Scheduled it stores none. It returns
+	// ErrMeetingCancelled when the meeting was cancelled.
+	UpdateMeeting(ctx context.Context, update MeetingUpdate) (Meeting, error)
+	// CancelMeeting cancels a Scheduled meeting and stores its Audit Record in the same transaction. It
+	// returns ErrMeetingCancelled when the meeting was cancelled and ErrMeetingNotScheduled once
+	// recording started.
+	CancelMeeting(ctx context.Context, cancellation MeetingCancellation) (Meeting, error)
+	// ListMeetings returns every meeting of the Organization, in no particular order. The caller keeps
+	// only those its Actor may read.
+	ListMeetings(ctx context.Context, organization organizations.ID) ([]Meeting, error)
+}
+
+// RecordingStore starts the recording of meetings within the active Organization.
+type RecordingStore interface {
+	// StartRecording records the confirmation of start and moves the meeting from Scheduled to
+	// Recording in one transaction, or changes nothing. It returns ErrMeetingNotScheduled when the
+	// meeting is not Scheduled, ErrNoticeNotFound when no Recording Notice is in effect,
+	// ErrNoticeSuperseded when start.Notice is not the one in effect, and ErrPresentUnknown when someone
+	// marked present is not a participant of the meeting. It stores start.Record, the Audit Record of the
+	// start, in the same transaction.
+	StartRecording(ctx context.Context, start NewRecording) (Confirmation, error)
+}
+
+// Dependencies are the collaborators of a Service.
+type Dependencies struct {
+	Clock      Clock
+	Randomness io.Reader
+	Actors     ActorReader
+	Store      Store
+	Roster     ParticipantStore
+	Recording  RecordingStore
+}
+
+// Service runs meeting operations.
+type Service struct {
+	Dependencies
+}
+
+// NewService returns a Service that uses dependencies.
+func NewService(dependencies Dependencies) *Service {
+	return &Service{Dependencies: dependencies}
+}
+
+func (s *Service) actorOf(ctx context.Context, member organizations.Member, id organizations.ID) (Actor, error) {
+	if member.Organization == "" {
+		return Actor{}, organizations.ErrActiveOrganizationRequired
+	}
+	if id != member.Organization {
+		return Actor{}, organizations.ErrNotFound
+	}
+	actor, err := s.Actors.MeetingActor(ctx, member)
+	if err != nil {
+		return Actor{}, fmt.Errorf("read actor: %w", err)
+	}
+	return actor, nil
+}
+
+func (s *Service) newID() (MeetingID, error) {
+	id, err := uuid.NewRandomFromReader(s.Randomness)
+	if err != nil {
+		return "", fmt.Errorf("generate identifier: %w", err)
+	}
+	return MeetingID(id.String()), nil
+}

@@ -18,11 +18,16 @@ type requestBody interface {
 		*accountRequest | *acceptRequest | *chooseOrganizationRequest | *settingsRequest | *departmentRequest |
 		*memberInvitationRequest | *loginAcceptanceRequest | *assignRequest |
 		*membershipStatusRequest | *endDateRequest | *recoveryRequest | *completeRecoveryRequest |
-		*lostFactorRequest | *departureRequest | *platformAccountRequest | *blockRequest
+		*lostFactorRequest | *departureRequest | *platformAccountRequest | *blockRequest | *meetingRequest |
+		*participantRequest | *noticeRequest | *startRequest | *meetingChangeRequest
 }
 
 func decodeStrict[T requestBody](w http.ResponseWriter, r *http.Request, target T) bool {
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	return decodeStrictUpTo(w, r, target, maxBodyBytes)
+}
+
+func decodeStrictUpTo[T requestBody](w http.ResponseWriter, r *http.Request, target T, limit int64) bool {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	decoder.DisallowUnknownFields()
 
 	err := decoder.Decode(target)
@@ -56,7 +61,8 @@ func writeJSON[T tokenResponse | sessionResponse | organizationResponse | auditR
 	invitationSentResponse | invitationViewResponse | proofResponse | authenticatorResponse |
 	memberSessionResponse | departmentResponse | departmentsResponse | assignmentResponse | peopleResponse |
 	profileResponse | organizationRoleResponse | membershipStatusResponse | endDateResponse |
-	recoveryAcceptedResponse | recoveryViewResponse | holdResponse | appointmentViewResponse | platformAdminsResponse](w http.ResponseWriter, status int, body T) {
+	recoveryAcceptedResponse | recoveryViewResponse | holdResponse | appointmentViewResponse | platformAdminsResponse | meetingResponse | meetingListResponse |
+	participantResponse | participantsResponse | noticeResponse | confirmationResponse](w http.ResponseWriter, status int, body T) {
 	w.Header().Set(contentTypeHeader, contentTypeJSON)
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)

@@ -17,7 +17,8 @@ const (
 	checkViolation            = "23514"
 	auditorNoDepartment       = "auditor_holds_no_department"
 	setOrganizationRole       = `UPDATE memberships SET organization_role = NULLIF($2, '') WHERE id = $1 AND status <> 'ended'`
-	selectOrganizationRecords = `SELECT id::text, actor_user_id::text, action, occurred_at FROM audit_records
+	selectOrganizationRecords = `SELECT id::text, actor_user_id::text, action, occurred_at, COALESCE(meeting_id::text, ''),
+		COALESCE(changed_fields, '{}') FROM audit_records
 		ORDER BY occurred_at, id`
 )
 
@@ -61,7 +62,10 @@ func (s *Store) OrganizationAuditRecords(ctx context.Context, organization organ
 		}
 		records, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (audit.Record, error) {
 			record := audit.Record{OrganizationID: string(organization)}
-			err := row.Scan(&record.ID, (*string)(&record.Actor), (*string)(&record.Action), &record.OccurredAt)
+			var fields []string
+			err := row.Scan(&record.ID, (*string)(&record.Actor), (*string)(&record.Action), &record.OccurredAt,
+				&record.MeetingID, &fields)
+			record.ChangedFields = audit.ChangedFieldsOf(fields)
 			return record, err
 		})
 		return err

@@ -48,6 +48,10 @@ type api struct {
 	governance    GovernanceManager
 	platform      PlatformAdminManager
 	blocker       UserBlocker
+	meetings      MeetingManager
+	participants  MeetingParticipants
+	notices       NoticeManager
+	recorder      MeetingRecorder
 	trustedProxy  string
 	logger        *slog.Logger
 }

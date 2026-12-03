@@ -26,6 +26,7 @@ linters:
             - "**/internal/audit/*.go"
             - "**/internal/directory/*.go"
             - "**/internal/identity/*.go"
+            - "**/internal/meetings/*.go"
             - "**/internal/organizations/*.go"
             - "**/internal/ratelimit/*.go"
             - "**/internal/totp/*.go"

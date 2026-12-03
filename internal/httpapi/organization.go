@@ -40,6 +40,8 @@ type auditRecordResponse struct {
 	Action         string    `json:"action"`
 	OrganizationID string    `json:"organization_id"`
 	OccurredAt     time.Time `json:"occurred_at"`
+	MeetingID      string    `json:"meeting_id,omitempty"`
+	ChangedFields  []string  `json:"changed_fields,omitempty"`
 }
 
 type auditRecordsResponse struct {
@@ -113,6 +115,8 @@ func toAuditRecordsResponse(records []audit.Record) auditRecordsResponse {
 			ActorID:        string(record.Actor),
 			Action:         string(record.Action),
 			OrganizationID: record.OrganizationID,
+			MeetingID:      record.MeetingID,
+			ChangedFields:  audit.FieldNames(record.ChangedFields),
 			OccurredAt:     record.OccurredAt,
 		})
 	}
