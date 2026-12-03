@@ -31,6 +31,9 @@ type Store interface {
 	CreateMeeting(ctx context.Context, meeting NewMeeting) (Meeting, error)
 	// FindMeeting returns ErrMeetingNotFound when the Organization has no such meeting.
 	FindMeeting(ctx context.Context, organization organizations.ID, id MeetingID) (Meeting, error)
+	// ListMeetings returns every meeting of the Organization, in no particular order. The caller keeps
+	// only those its Actor may read.
+	ListMeetings(ctx context.Context, organization organizations.ID) ([]Meeting, error)
 }
 
 // Dependencies are the collaborators of a Service.

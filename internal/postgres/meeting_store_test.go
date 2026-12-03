@@ -195,3 +195,24 @@ func TestIntegrationMeetingStoresReportAnUnavailableDatabase(t *testing.T) {
 		}
 	}
 }
+
+func TestIntegrationAnOrganizationListsOnlyItsOwnMeetingsWithTheirCreationTime(t *testing.T) {
+	ctx := context.Background()
+	f := newIsolationFixture(ctx, t)
+	store := postgres.NewStore(f.database.restricted)
+	own, foreign := newMeetingFor(f.first), newMeetingFor(f.second)
+	for _, m := range []meetings.NewMeeting{own, foreign} {
+		if _, err := store.CreateMeeting(ctx, m); err != nil {
+			t.Fatalf("create: %v", err)
+		}
+	}
+
+	listed, err := store.ListMeetings(ctx, own.Organization)
+
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if len(listed) != 1 || listed[0].ID != own.ID || !listed[0].CreatedAt.Equal(own.CreatedAt) {
+		t.Fatalf("listed %+v, want only %s created at %s", listed, own.ID, own.CreatedAt)
+	}
+}

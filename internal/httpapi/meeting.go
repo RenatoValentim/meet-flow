@@ -12,15 +12,18 @@ import (
 const (
 	routeCreateMeeting = "POST /organizations/{organization}/departments/{department}/meetings"
 	routeReadMeeting   = "GET /organizations/{organization}/meetings/{meeting}"
+	routeListMeetings  = "GET /organizations/{organization}/meetings"
 	pathMeeting        = "meeting"
+	queryDepartment    = "department"
 
 	maxMeetingBodyBytes int64 = 64 << 10
 )
 
-// MeetingManager creates and reads meetings.
+// MeetingManager creates, reads, and lists meetings.
 type MeetingManager interface {
 	Create(ctx context.Context, member organizations.Member, id organizations.ID, input meetings.Input) (meetings.Meeting, error)
 	Read(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (meetings.Meeting, error)
+	List(ctx context.Context, member organizations.Member, id organizations.ID, filter meetings.Filter) ([]meetings.Meeting, error)
 }
 
 type meetingRequest struct {
@@ -40,12 +43,13 @@ type meetingResponse struct {
 	Status       string  `json:"status"`
 }
 
-// WithMeetings adds the routes that create and read meetings.
+// WithMeetings adds the routes that create, read, and list meetings.
 func WithMeetings(manager MeetingManager) Option {
 	return func(a *api, mux *http.ServeMux) {
 		a.meetings = manager
 		mux.HandleFunc(routeCreateMeeting, a.createMeeting)
 		mux.HandleFunc(routeReadMeeting, a.readMeeting)
+		mux.HandleFunc(routeListMeetings, a.listMeetings)
 	}
 }
 
@@ -91,4 +95,26 @@ func (a *api) readMeeting(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, presentMeeting(found))
+}
+
+type meetingListResponse struct {
+	Meetings []meetingResponse `json:"meetings"`
+}
+
+func (a *api) listMeetings(w http.ResponseWriter, r *http.Request) {
+	session, ok := a.authenticateRequest(w, r)
+	if !ok {
+		return
+	}
+	filter := meetings.Filter{Department: r.URL.Query().Get(queryDepartment)}
+	listed, err := a.meetings.List(r.Context(), memberOf(session), pathOrganizationID(r), filter)
+	if err != nil {
+		a.writeFailure(w, r, err)
+		return
+	}
+	response := meetingListResponse{Meetings: make([]meetingResponse, 0, len(listed))}
+	for _, meeting := range listed {
+		response.Meetings = append(response.Meetings, presentMeeting(meeting))
+	}
+	writeJSON(w, http.StatusOK, response)
 }

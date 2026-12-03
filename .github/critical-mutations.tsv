@@ -140,3 +140,4 @@ sql-meeting-organizer-membership	internal/postgres/meeting_store.go	FROM departm
 sql-meeting-read-organization	internal/postgres/meeting_store.go	mt.organization_id::text	mt.department_id::text
 sql-meeting-read-join	internal/postgres/meeting_store.go	JOIN organizations o ON o.id = mt.organization_id	JOIN organizations o ON o.id <> mt.organization_id
 sql-meeting-actor-own-membership	internal/postgres/meeting_actor_store.go	WHERE m.status = 'active' AND m.user_id = $1`	WHERE m.status = 'active'`
+sql-meeting-list-organization	internal/postgres/meeting_store.go	WHERE mt.organization_id = $1`	WHERE mt.organization_id <> $1`

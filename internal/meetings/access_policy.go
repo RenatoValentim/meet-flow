@@ -49,3 +49,9 @@ func Allows(actor Actor, request AccessRequest) bool {
 func isOrganizer(actor Actor, request AccessRequest) bool {
 	return actor.Membership != "" && actor.Membership == request.Organizer
 }
+
+// CanRead reports whether actor may read meeting. It is the one read rule: Read and List both
+// apply it, so a change to who reads a meeting changes both.
+func CanRead(actor Actor, meeting Meeting) bool {
+	return Allows(actor, AccessRequest{Action: ActionRead, Department: meeting.Department, Organizer: meeting.Organizer})
+}
