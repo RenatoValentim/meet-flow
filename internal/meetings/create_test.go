@@ -68,6 +68,17 @@ func (f *fakeStore) FindMeeting(_ context.Context, _ organizations.ID, id meetin
 	return found, nil
 }
 
+func (f *fakeStore) ListMeetings(context.Context, organizations.ID) ([]meetings.Meeting, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	all := make([]meetings.Meeting, 0, len(f.stored))
+	for _, m := range f.stored {
+		all = append(all, m)
+	}
+	return all, nil
+}
+
 func newService(actors fakeActors, store *fakeStore) *meetings.Service {
 	return meetings.NewService(meetings.Dependencies{Clock: fakeClock{}, Randomness: rand.Reader, Actors: actors, Store: store})
 }

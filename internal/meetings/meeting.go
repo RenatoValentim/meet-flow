@@ -17,7 +17,7 @@ type Status string
 const StatusScheduled Status = "scheduled"
 
 // Meeting is a meeting of one Department. ScheduledAt is nil when no time was set. TimeZone is the
-// Organization time zone in which ScheduledAt is presented.
+// Organization time zone in which ScheduledAt is presented. CreatedAt is when the meeting was created.
 type Meeting struct {
 	ID           MeetingID
 	Organization organizations.ID
@@ -28,6 +28,7 @@ type Meeting struct {
 	ScheduledAt  *time.Time
 	Status       Status
 	TimeZone     string
+	CreatedAt    time.Time
 }
 
 // NewMeeting is a meeting ready to be stored. ScheduledAt is in UTC.

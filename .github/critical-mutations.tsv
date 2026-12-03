@@ -154,3 +154,4 @@ sql-notice-platform-latest	internal/postgres/notice_store.go	published_at FROM p
 sql-notice-org-next-version	internal/postgres/notice_store.go	COALESCE(MAX(version), 0) + 1, $2, $3, $4 FROM organization_recording_notices	COALESCE(MAX(version), 0) + 2, $2, $3, $4 FROM organization_recording_notices
 sql-notice-platform-next-version	internal/postgres/notice_store.go	COALESCE(MAX(version), 0) + 1, $2, $3, $4 FROM platform_recording_notices	COALESCE(MAX(version), 0) + 2, $2, $3, $4 FROM platform_recording_notices
 rls-read-platform-notices	internal/postgres/migrations/0029_recording_notices.sql	FOR SELECT USING (true)	FOR SELECT USING (false)
+sql-meeting-list-organization	internal/postgres/meeting_store.go	WHERE mt.organization_id = $1`	WHERE mt.organization_id <> $1`
