@@ -12,12 +12,12 @@ import (
 )
 
 const (
-	insertMeeting = `INSERT INTO meetings (id, department_id, organizer_membership_id, title, agenda, scheduled_at, status, created_at)
-		SELECT $1, d.id, m.id, $4, $5, $6, $8, $7
+	insertMeeting = `INSERT INTO meetings (id, department_id, organizer_membership_id, title, agenda, scheduled_at, status, created_at, confidential)
+		SELECT $1, d.id, m.id, $4, $5, $6, $8, $7, $9
 		FROM departments d JOIN memberships m ON m.id = $3
 		WHERE d.id = $2 AND d.status = 'active'`
 	selectMeeting = `SELECT mt.id::text, mt.organization_id::text, mt.department_id::text, mt.organizer_membership_id::text,
-			mt.title, mt.agenda, mt.scheduled_at, mt.status, o.time_zone
+			mt.title, mt.agenda, mt.scheduled_at, mt.status, o.time_zone, mt.confidential
 		FROM meetings mt
 		JOIN organizations o ON o.id = mt.organization_id
 		WHERE mt.id = $1`
@@ -30,7 +30,7 @@ func (s *Store) CreateMeeting(ctx context.Context, meeting meetings.NewMeeting) 
 	var created meetings.Meeting
 	err := s.inScope(ctx, activeOrganizationScope(meeting.Organization), func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, insertMeeting, string(meeting.ID), string(meeting.Department), string(meeting.Organizer),
-			meeting.Title, meeting.Agenda, meeting.ScheduledAt, meeting.CreatedAt, string(meetings.StatusScheduled))
+			meeting.Title, meeting.Agenda, meeting.ScheduledAt, meeting.CreatedAt, string(meetings.StatusScheduled), meeting.Confidential)
 		if err != nil {
 			return err
 		}
@@ -68,6 +68,6 @@ func scanMeeting(row pgx.Row) (meetings.Meeting, error) {
 	var meeting meetings.Meeting
 	err := row.Scan((*string)(&meeting.ID), (*string)(&meeting.Organization), (*string)(&meeting.Department),
 		(*string)(&meeting.Organizer), &meeting.Title, &meeting.Agenda, &meeting.ScheduledAt, (*string)(&meeting.Status),
-		&meeting.TimeZone)
+		&meeting.TimeZone, &meeting.Confidential)
 	return meeting, err
 }

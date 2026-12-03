@@ -25,7 +25,9 @@ func (s *Service) Read(ctx context.Context, member organizations.Member, id orga
 	if err != nil {
 		return Meeting{}, fmt.Errorf("find meeting: %w", err)
 	}
-	request := AccessRequest{Action: ActionRead, Department: found.Department, Organizer: found.Organizer}
+	request := AccessRequest{
+		Action: ActionRead, Department: found.Department, Organizer: found.Organizer, Confidential: found.Confidential,
+	}
 	if !Allows(actor, request) {
 		return Meeting{}, ErrMeetingNotFound
 	}

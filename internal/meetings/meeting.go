@@ -16,7 +16,7 @@ type Status string
 // StatusScheduled marks a meeting that was prepared and has not started.
 const StatusScheduled Status = "scheduled"
 
-// Meeting is a meeting of one Department. ScheduledAt is nil when no time was set. TimeZone is the
+// Meeting is a meeting of one Department. Confidential marks a Confidential Meeting. ScheduledAt is nil when no time was set. TimeZone is the
 // Organization time zone in which ScheduledAt is presented.
 type Meeting struct {
 	ID           MeetingID
@@ -28,6 +28,7 @@ type Meeting struct {
 	ScheduledAt  *time.Time
 	Status       Status
 	TimeZone     string
+	Confidential bool
 }
 
 // NewMeeting is a meeting ready to be stored. ScheduledAt is in UTC.
@@ -40,12 +41,15 @@ type NewMeeting struct {
 	Agenda       string
 	ScheduledAt  *time.Time
 	CreatedAt    time.Time
+	Confidential bool
 }
 
-// Input is what a Meeting Organizer supplies to create a meeting. Only Title is required.
+// Input is what a Meeting Organizer supplies to create a meeting. Only Title is required. Confidential
+// makes it a Confidential Meeting.
 type Input struct {
-	Department  string
-	Title       string
-	Agenda      string
-	ScheduledAt *time.Time
+	Department   string
+	Title        string
+	Agenda       string
+	ScheduledAt  *time.Time
+	Confidential bool
 }
