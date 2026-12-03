@@ -27,6 +27,17 @@ var (
 	ErrNoticeAccessDenied = errors.New("recording notice access denied")
 	// ErrNoticeNotFound means neither the Organization nor the platform has published a Recording Notice.
 	ErrNoticeNotFound = errors.New("recording notice not found")
+	// ErrStartDenied means the caller is not the Meeting Organizer, or no longer holds a Department
+	// Manager or Collaborator Assignment in the meeting's Department.
+	ErrStartDenied = errors.New("start denied")
+	// ErrMeetingNotScheduled means recording already started, or the meeting is no longer Scheduled.
+	ErrMeetingNotScheduled = errors.New("meeting not scheduled")
+	// ErrNoticeNotConfirmed means the Meeting Organizer did not confirm a Recording Notice.
+	ErrNoticeNotConfirmed = errors.New("recording notice not confirmed")
+	// ErrNoticeSuperseded means the confirmed Recording Notice is not the one in effect any more.
+	ErrNoticeSuperseded = errors.New("recording notice superseded")
+	// ErrPresentUnknown means someone marked as present is not a participant of the meeting.
+	ErrPresentUnknown = errors.New("present person is not a participant")
 	// ErrDepartmentInactive means the Department is inactive and takes no new meetings.
 	ErrDepartmentInactive = errors.New("department inactive")
 )

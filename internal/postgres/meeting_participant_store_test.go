@@ -9,7 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/directory"
+	"github.com/RenatoValentim/meet-flow/internal/identity"
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 	"github.com/RenatoValentim/meet-flow/internal/postgres"
@@ -46,8 +48,19 @@ func (s participantSetting) colleague(ctx context.Context, t *testing.T, status 
 
 func (s participantSetting) add(ctx context.Context, participant meetings.Participant) error {
 	*s.added++
-	return s.store.AddParticipant(ctx, s.meeting.Organization, s.meeting.ID, participant,
-		storeNow().Add(time.Duration(*s.added)*time.Second))
+	_, err := s.store.AddParticipant(ctx, s.meeting.Organization, s.meeting.ID, participant,
+		storeNow().Add(time.Duration(*s.added)*time.Second), auditChange(s))
+	return err
+}
+
+func auditChange(s participantSetting) audit.MeetingRecord {
+	return audit.MeetingRecord{
+		Record: audit.Record{
+			ID: uuid.NewString(), Actor: identity.UserID(s.first.user), Action: audit.ActionMeetingParticipantAdded,
+			OrganizationID: s.first.organization, OccurredAt: storeNow(),
+		},
+		MeetingID: string(s.meeting.ID), Fields: []string{"participants"},
+	}
 }
 
 func TestIntegrationInternalAndExternalParticipantsAreStoredAndListedInOrder(t *testing.T) {
@@ -65,6 +78,12 @@ func TestIntegrationInternalAndExternalParticipantsAreStoredAndListedInOrder(t *
 	internal, internalErr := s.store.IsParticipant(ctx, s.meeting.Organization, s.meeting.ID, colleague)
 	outsider, outsiderErr := s.store.IsParticipant(ctx, s.meeting.Organization, s.meeting.ID, directory.MembershipID(s.first.membership))
 
+	for i := range listed {
+		if listed[i].ID == "" {
+			t.Fatalf("participant %d has no identifier", i)
+		}
+		listed[i].ID = ""
+	}
 	if err != nil || fmt.Sprint(listed) != fmt.Sprint(want) {
 		t.Fatalf("listed %+v, error %v, want %+v", listed, err, want)
 	}
@@ -153,7 +172,7 @@ func TestIntegrationAnotherOrganizationCannotListOrChangeParticipants(t *testing
 	other := organizations.ID(s.second.organization)
 
 	listed, listErr := s.store.ListParticipants(ctx, other, s.meeting.ID)
-	addErr := s.store.AddParticipant(ctx, other, s.meeting.ID, meetings.Participant{Name: "Intruder"}, storeNow())
+	_, addErr := s.store.AddParticipant(ctx, other, s.meeting.ID, meetings.Participant{Name: "Intruder"}, storeNow(), auditChange(s))
 	member, memberErr := s.store.IsParticipant(ctx, other, s.meeting.ID, directory.MembershipID(s.second.membership))
 
 	if listErr != nil || len(listed) != 0 || member || memberErr != nil {
@@ -174,7 +193,7 @@ func TestIntegrationParticipantStoresReportAnUnavailableDatabase(t *testing.T) {
 	cancel()
 	organization, meeting := organizations.ID(uuid.NewString()), meetings.MeetingID(uuid.NewString())
 
-	addErr := store.AddParticipant(ctx, organization, meeting, meetings.Participant{Name: "Ana"}, storeNow())
+	_, addErr := store.AddParticipant(ctx, organization, meeting, meetings.Participant{Name: "Ana"}, storeNow(), audit.MeetingRecord{})
 	_, listErr := store.ListParticipants(ctx, organization, meeting)
 	_, memberErr := store.IsParticipant(ctx, organization, meeting, "x")
 

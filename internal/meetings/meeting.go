@@ -16,6 +16,9 @@ type Status string
 // StatusScheduled marks a meeting that was prepared and has not started.
 const StatusScheduled Status = "scheduled"
 
+// StatusRecording marks a meeting whose Recording Notice was confirmed and whose recording started.
+const StatusRecording Status = "recording"
+
 // Meeting is a meeting of one Department. Confidential marks a Confidential Meeting. ScheduledAt is
 // nil when no time was set. TimeZone is the Organization time zone in which ScheduledAt is presented.
 // CreatedAt is when the meeting was created.

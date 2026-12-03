@@ -3,11 +3,13 @@ package meetings_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 
+	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
@@ -168,5 +170,25 @@ func TestComponentTheStoreRefusalsOfAParticipantReachTheCaller(t *testing.T) {
 		if !errors.Is(err, want) {
 			t.Errorf("error %v, want %v", err, want)
 		}
+	}
+}
+
+func TestComponentEveryParticipantAddedLeavesAnAuditRecordNamingTheFieldAndNeverTheContent(t *testing.T) {
+	store, stored := storedMeeting("organizer")
+
+	_, err := newService(organizerActors(), store).AddParticipant(context.Background(), actingMember(), organization,
+		string(stored.ID), meetings.ParticipantInput{Name: "Ana Souza", Role: "Auditora"})
+
+	if err != nil || len(store.changes) != 1 {
+		t.Fatalf("error %v, changes %+v", err, store.changes)
+	}
+	change := store.changes[0]
+	if change.MeetingID != string(stored.ID) || change.Action != audit.ActionMeetingParticipantAdded ||
+		change.OrganizationID != string(organization) || change.Actor != actingMember().User ||
+		!change.OccurredAt.Equal(now()) || len(change.Fields) != 1 || change.Fields[0] != "participants" || change.ID == "" {
+		t.Fatalf("change %+v", change)
+	}
+	if text := fmt.Sprintf("%+v", change); strings.Contains(text, "Ana") || strings.Contains(text, "Auditora") {
+		t.Fatalf("the Audit Record carries content: %s", text)
 	}
 }

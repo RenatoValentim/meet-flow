@@ -25,6 +25,7 @@ type participantRequest struct {
 }
 
 type participantResponse struct {
+	ID           string `json:"id"`
 	Internal     bool   `json:"internal"`
 	MembershipID string `json:"membership_id,omitempty"`
 	Name         string `json:"name,omitempty"`
@@ -46,7 +47,7 @@ func WithMeetingParticipants(manager MeetingParticipants) Option {
 
 func presentParticipant(participant meetings.Participant) participantResponse {
 	return participantResponse{
-		Internal: participant.Membership != "", MembershipID: string(participant.Membership),
+		ID: participant.ID, Internal: participant.Membership != "", MembershipID: string(participant.Membership),
 		Name: participant.Name, Role: participant.Role,
 	}
 }

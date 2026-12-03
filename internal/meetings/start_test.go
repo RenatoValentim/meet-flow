@@ -1,0 +1,116 @@
+package meetings_test
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/RenatoValentim/meet-flow/internal/directory"
+	"github.com/RenatoValentim/meet-flow/internal/meetings"
+	"github.com/RenatoValentim/meet-flow/internal/organizations"
+)
+
+func organizerIn(role directory.Role) fakeActors {
+	actor := meetings.Actor{Membership: "organizer"}
+	if role != "" {
+		actor.Departments = map[organizations.DepartmentID]directory.Role{department: role}
+	}
+	return fakeActors{actor: actor}
+}
+
+func manyIDs(count int) []string {
+	ids := make([]string, count)
+	for i := range ids {
+		ids[i] = uuid.NewString()
+	}
+	return ids
+}
+
+func TestComponentTheOrganizerStartsRecordingByConfirmingTheNoticeAndMarkingWhoIsPresent(t *testing.T) {
+	store, stored := storedMeeting("organizer")
+	notice, present := uuid.NewString(), []string{uuid.NewString(), uuid.NewString()}
+
+	confirmed, err := newService(organizerIn(directory.RoleCollaborator), store).Start(context.Background(), actingMember(),
+		organization, string(stored.ID), meetings.StartInput{Notice: notice, Present: present})
+
+	if err != nil || confirmed.NoticeID != notice || confirmed.NoticeVersion != 3 || confirmed.Meeting != stored.ID {
+		t.Fatalf("confirmed %+v, error %v", confirmed, err)
+	}
+	if len(store.started) != 1 {
+		t.Fatalf("started %+v", store.started)
+	}
+	got := store.started[0]
+	if got.Meeting != stored.ID || got.Organization != organization || got.Membership != "organizer" || got.Notice != notice ||
+		!got.ConfirmedAt.Equal(now()) || strings.Join(got.Present, ",") != strings.Join(present, ",") || got.ID == "" {
+		t.Fatalf("recording %+v", got)
+	}
+}
+
+func TestComponentRecordingDoesNotStartUnlessTheRightPersonConfirmsTheNoticeOnAScheduledMeeting(t *testing.T) {
+	notice := uuid.NewString()
+	manager := fakeActors{actor: meetings.Actor{Membership: "manager",
+		Departments: map[organizations.DepartmentID]directory.Role{department: directory.RoleDepartmentManager}}}
+	collaboratorOrganizer := organizerIn(directory.RoleCollaborator)
+	withNotice := meetings.StartInput{Notice: notice}
+	cases := map[string]struct {
+		actors fakeActors
+		status meetings.Status
+		input  meetings.StartInput
+		want   error
+	}{
+		"another manager of the Department":  {manager, meetings.StatusScheduled, withNotice, meetings.ErrStartDenied},
+		"a stranger":                         {fakeActors{actor: meetings.Actor{Membership: "x"}}, meetings.StatusScheduled, withNotice, meetings.ErrMeetingNotFound},
+		"an organizer without an assignment": {organizerIn(""), meetings.StatusScheduled, withNotice, meetings.ErrStartDenied},
+		"an organizer who only reads":        {organizerIn(directory.RoleDepartmentReader), meetings.StatusScheduled, withNotice, meetings.ErrStartDenied},
+		"a meeting already recording":        {collaboratorOrganizer, meetings.StatusRecording, withNotice, meetings.ErrMeetingNotScheduled},
+		"no confirmation":                    {collaboratorOrganizer, meetings.StatusScheduled, meetings.StartInput{}, meetings.ErrNoticeNotConfirmed},
+		"a present person that is no id": {collaboratorOrganizer, meetings.StatusScheduled,
+			meetings.StartInput{Notice: notice, Present: []string{"../x"}}, meetings.ErrPresentUnknown},
+		"too many present": {collaboratorOrganizer, meetings.StatusScheduled,
+			meetings.StartInput{Notice: notice, Present: manyIDs(meetings.MaxParticipants + 1)}, meetings.ErrPresentUnknown},
+	}
+	for name, c := range cases {
+		store, stored := storedMeeting("organizer")
+		stored.Status = c.status
+		store.stored[stored.ID] = stored
+
+		_, err := newService(c.actors, store).Start(context.Background(), actingMember(), organization, string(stored.ID), c.input)
+
+		if !errors.Is(err, c.want) || len(store.started) != 0 {
+			t.Errorf("%s: error %v, started %d", name, err, len(store.started))
+		}
+	}
+}
+
+func TestComponentTheStoreRefusalsOfAStartReachTheCaller(t *testing.T) {
+	refusals := []error{meetings.ErrNoticeNotFound, meetings.ErrNoticeSuperseded, meetings.ErrMeetingNotScheduled, meetings.ErrPresentUnknown}
+	for _, want := range refusals {
+		store, stored := storedMeeting("organizer")
+		store.startErr = want
+
+		_, err := newService(organizerIn(directory.RoleCollaborator), store).Start(context.Background(), actingMember(),
+			organization, string(stored.ID), meetings.StartInput{Notice: uuid.NewString()})
+
+		if !errors.Is(err, want) {
+			t.Errorf("error %v, want %v", err, want)
+		}
+	}
+}
+
+func TestComponentTheStartChecksTheOrganizationAndHidesUnreadableMeetings(t *testing.T) {
+	store, stored := storedMeeting("organizer")
+	input := meetings.StartInput{Notice: uuid.NewString()}
+	service := newService(organizerIn(directory.RoleCollaborator), store)
+
+	_, noOrganization := service.Start(context.Background(), organizations.Member{User: actingMember().User}, organization, string(stored.ID), input)
+	_, elsewhere := service.Start(context.Background(), actingMember(), organizations.ID(uuid.NewString()), string(stored.ID), input)
+	_, missing := service.Start(context.Background(), actingMember(), organization, uuid.NewString(), input)
+
+	if !errors.Is(noOrganization, organizations.ErrActiveOrganizationRequired) || !errors.Is(elsewhere, organizations.ErrNotFound) ||
+		!errors.Is(missing, meetings.ErrMeetingNotFound) || len(store.started) != 0 {
+		t.Fatalf("errors %v, %v, %v", noOrganization, elsewhere, missing)
+	}
+}

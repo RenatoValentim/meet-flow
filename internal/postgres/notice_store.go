@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -66,15 +65,9 @@ func (s *Store) NoticeInEffect(ctx context.Context, organization organizations.I
 	var found meetings.Notice
 	err := s.inScope(ctx, activeOrganizationScope(organization), func(tx pgx.Tx) error {
 		var err error
-		found, err = scanNotice(tx.QueryRow(ctx, selectOrganizationNotice), meetings.NoticeSourceOrganization)
-		if errors.Is(err, pgx.ErrNoRows) {
-			found, err = scanNotice(tx.QueryRow(ctx, selectPlatformNotice), meetings.NoticeSourcePlatform)
-		}
+		found, err = noticeInEffect(ctx, tx)
 		return err
 	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return meetings.Notice{}, meetings.ErrNoticeNotFound
-	}
 	if err != nil {
 		return meetings.Notice{}, fmt.Errorf("find recording notice in effect: %w", err)
 	}

@@ -5,20 +5,38 @@ import (
 	"errors"
 	"time"
 
+	"github.com/google/uuid"
+
+	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
-func (f *fakeStore) AddParticipant(_ context.Context, _ organizations.ID, id meetings.MeetingID, participant meetings.Participant, _ time.Time) error {
+func (f *fakeStore) AddParticipant(
+	_ context.Context, _ organizations.ID, id meetings.MeetingID, participant meetings.Participant, _ time.Time, change audit.MeetingRecord,
+) (meetings.Participant, error) {
 	if f.err != nil || f.participantErr != nil {
-		return errors.Join(f.err, f.participantErr)
+		return meetings.Participant{}, errors.Join(f.err, f.participantErr)
 	}
 	if f.participants == nil {
 		f.participants = map[meetings.MeetingID][]meetings.Participant{}
 	}
+	participant.ID = uuid.NewString()
 	f.participants[id] = append(f.participants[id], participant)
-	return nil
+	f.changes = append(f.changes, change)
+	return participant, nil
+}
+
+func (f *fakeStore) StartRecording(_ context.Context, start meetings.NewRecording) (meetings.Confirmation, error) {
+	if f.err != nil || f.startErr != nil {
+		return meetings.Confirmation{}, errors.Join(f.err, f.startErr)
+	}
+	f.started = append(f.started, start)
+	return meetings.Confirmation{
+		Meeting: start.Meeting, Membership: start.Membership, NoticeID: start.Notice, NoticeVersion: 3,
+		NoticeSource: meetings.NoticeSourceOrganization, ConfirmedAt: start.ConfirmedAt, Present: start.Present,
+	}, nil
 }
 
 func (f *fakeStore) ListParticipants(_ context.Context, _ organizations.ID, id meetings.MeetingID) ([]meetings.Participant, error) {

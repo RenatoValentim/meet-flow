@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
@@ -46,6 +47,10 @@ type fakeStore struct {
 
 	participants   map[meetings.MeetingID][]meetings.Participant
 	participantErr error
+	changes        []audit.MeetingRecord
+
+	started  []meetings.NewRecording
+	startErr error
 }
 
 func (f *fakeStore) CreateMeeting(_ context.Context, meeting meetings.NewMeeting) (meetings.Meeting, error) {

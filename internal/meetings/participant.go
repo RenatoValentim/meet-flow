@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
@@ -23,6 +24,7 @@ const (
 // Participant is a person invited to a meeting. An internal participant has a Membership and no Name.
 // An external participant has a Name and an optional Role, and never has a login or access.
 type Participant struct {
+	ID         string
 	Membership directory.MembershipID
 	Name       string
 	Role       string
@@ -38,13 +40,16 @@ type ParticipantInput struct {
 
 // ParticipantStore keeps the participants of meetings within the active Organization.
 type ParticipantStore interface {
-	// AddParticipant adds participant to the meeting at createdAt. Adding an internal participant that
-	// is already there changes nothing. It returns ErrMeetingNotFound when the Organization has no such
-	// meeting, ErrParticipantNotFound when an internal participant is not an active Membership of the
-	// Organization, and ErrTooManyParticipants when the meeting holds MaxParticipants already.
+	// AddParticipant adds participant to the meeting at createdAt and returns it with its identifier.
+	// Adding an internal participant that is already there changes nothing and returns the existing
+	// one. When the meeting is no longer Scheduled it also stores change, in the same transaction. It
+	// returns ErrMeetingNotFound when the Organization has no such meeting, ErrParticipantNotFound when
+	// an internal participant is not an active Membership of the Organization, and
+	// ErrTooManyParticipants when the meeting holds MaxParticipants already.
 	AddParticipant(
 		ctx context.Context, organization organizations.ID, meeting MeetingID, participant Participant, createdAt time.Time,
-	) error
+		change audit.MeetingRecord,
+	) (Participant, error)
 	// ListParticipants returns the participants of the meeting in the order they were added.
 	ListParticipants(ctx context.Context, organization organizations.ID, meeting MeetingID) ([]Participant, error)
 	// IsParticipant tells whether membership is an internal participant of the meeting.

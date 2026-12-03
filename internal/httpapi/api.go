@@ -51,6 +51,7 @@ type api struct {
 	meetings      MeetingManager
 	participants  MeetingParticipants
 	notices       NoticeManager
+	recorder      MeetingRecorder
 	trustedProxy  string
 	logger        *slog.Logger
 }

@@ -25,6 +25,6 @@ func classifyNotice(err error) (apiError, bool) {
 		return apiError{http.StatusNotFound, codeNoticeNotFound,
 			"No Recording Notice has been published yet. Ask an Organization Admin to publish one."}, true
 	default:
-		return apiError{}, false
+		return classifyStart(err)
 	}
 }

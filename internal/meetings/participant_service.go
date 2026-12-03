@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
@@ -25,10 +26,15 @@ func (s *Service) AddParticipant(
 	if err != nil {
 		return Participant{}, err
 	}
-	if err := s.Roster.AddParticipant(ctx, id, found.ID, participant, s.Clock.Now()); err != nil {
+	change, err := s.ChangeRecord(member, id, found.ID, audit.ActionMeetingParticipantAdded, FieldParticipants)
+	if err != nil {
+		return Participant{}, err
+	}
+	added, err := s.Roster.AddParticipant(ctx, id, found.ID, participant, s.Clock.Now(), change)
+	if err != nil {
 		return Participant{}, fmt.Errorf("add participant: %w", err)
 	}
-	return participant, nil
+	return added, nil
 }
 
 // Participants lists the participants of a meeting of Organization id that member may read. It

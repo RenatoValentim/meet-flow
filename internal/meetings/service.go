@@ -34,6 +34,12 @@ type Store interface {
 	// ListMeetings returns every meeting of the Organization, in no particular order. The caller keeps
 	// only those its Actor may read.
 	ListMeetings(ctx context.Context, organization organizations.ID) ([]Meeting, error)
+	// StartRecording records the confirmation of start and moves the meeting from Scheduled to
+	// Recording in one transaction, or changes nothing. It returns ErrMeetingNotScheduled when the
+	// meeting is not Scheduled, ErrNoticeNotFound when no Recording Notice is in effect,
+	// ErrNoticeSuperseded when start.Notice is not the one in effect, and ErrPresentUnknown when someone
+	// marked present is not a participant of the meeting.
+	StartRecording(ctx context.Context, start NewRecording) (Confirmation, error)
 }
 
 // Dependencies are the collaborators of a Service.

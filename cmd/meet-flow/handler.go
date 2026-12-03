@@ -75,6 +75,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		httpapi.WithUserBlocks(service),
 		httpapi.WithMeetings(meetingService),
 		httpapi.WithMeetingParticipants(meetingService),
+		httpapi.WithMeetingRecording(meetingService),
 		httpapi.WithRecordingNotices(meetings.NewNoticeService(meetings.NoticeDependencies{
 			Clock: deps.clock, Randomness: rand.Reader, PlatformAdmins: store, OrganizationAdmins: store, Actors: store, Store: store,
 		})),

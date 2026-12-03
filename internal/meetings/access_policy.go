@@ -18,6 +18,9 @@ const ActionRead Action = "read"
 // ActionAddParticipant adds a participant to a meeting.
 const ActionAddParticipant Action = "add_participant"
 
+// ActionStart starts recording a meeting.
+const ActionStart Action = "start"
+
 // Actor is what the Access policy knows about a Membership in the active Organization.
 type Actor struct {
 	Membership          directory.MembershipID
@@ -41,16 +44,19 @@ type AccessRequest struct {
 // Meeting Organizer, its internal participants, everyone placed in the meeting's Department, and the
 // Organization Auditor read a meeting; a Confidential Meeting is read only by the Meeting Organizer,
 // its internal participants, and the Department Managers of its Department. Only the Meeting
-// Organizer adds participants. An Organization Admin or Platform Admin has no access of their own.
+// Organizer adds participants, and only while holding a Department Manager or Collaborator Assignment
+// in its Department, starts recording. An Organization Admin or Platform Admin has no access of their own.
 func Allows(actor Actor, request AccessRequest) bool {
 	role := actor.Departments[request.Department]
 	switch request.Action {
 	case ActionCreate:
-		return role == directory.RoleDepartmentManager || role == directory.RoleCollaborator
+		return createsMeetings(role)
 	case ActionRead:
 		return isOrganizer(actor, request) || request.Participant || canReadByPlacement(actor, role, request.Confidential)
 	case ActionAddParticipant:
 		return isOrganizer(actor, request)
+	case ActionStart:
+		return isOrganizer(actor, request) && createsMeetings(role)
 	default:
 		return false
 	}
@@ -75,4 +81,8 @@ func canReadByPlacement(actor Actor, role directory.Role, confidential bool) boo
 		return role == directory.RoleDepartmentManager
 	}
 	return actor.OrganizationAuditor || role != ""
+}
+
+func createsMeetings(role directory.Role) bool {
+	return role == directory.RoleDepartmentManager || role == directory.RoleCollaborator
 }

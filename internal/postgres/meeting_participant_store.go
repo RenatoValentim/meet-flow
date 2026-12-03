@@ -2,11 +2,13 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/RenatoValentim/meet-flow/internal/audit"
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
@@ -18,19 +20,24 @@ const (
 	selectParticipantCount  = `SELECT count(*), COALESCE(bool_or(membership_id = $2), false)
 		FROM meeting_participants WHERE meeting_id = $1`
 	insertParticipant = `INSERT INTO meeting_participants (meeting_id, membership_id, name, role, created_at)
-		SELECT mt.id, $2, $3, $4, $5 FROM meetings mt WHERE mt.id = $1`
-	selectParticipants = `SELECT COALESCE(membership_id::text, ''), COALESCE(name, ''), role
+		SELECT mt.id, $2, $3, $4, $5 FROM meetings mt WHERE mt.id = $1
+		RETURNING id::text`
+	selectParticipantID = `SELECT id::text FROM meeting_participants WHERE meeting_id = $1 AND membership_id = $2`
+	selectParticipants  = `SELECT id::text, COALESCE(membership_id::text, ''), COALESCE(name, ''), role
 		FROM meeting_participants WHERE meeting_id = $1 ORDER BY created_at, id`
 	selectIsParticipant = `SELECT EXISTS (SELECT 1 FROM meeting_participants WHERE meeting_id = $1 AND membership_id = $2)`
 )
 
 // AddParticipant adds participant to the meeting of organization within the scope of that
-// Organization. An internal participant must be an active Membership of the Organization. It returns
+// Organization and returns it with its identifier. An internal participant must be an active
+// Membership of the Organization, and one that is already there is returned unchanged. When the
+// meeting is no longer Scheduled, change is stored in the same transaction. It returns
 // meetings.ErrMeetingNotFound, meetings.ErrParticipantNotFound, or meetings.ErrTooManyParticipants.
 func (s *Store) AddParticipant(
 	ctx context.Context, organization organizations.ID, meeting meetings.MeetingID, participant meetings.Participant,
-	createdAt time.Time,
-) error {
+	createdAt time.Time, change audit.MeetingRecord,
+) (meetings.Participant, error) {
+	added := participant
 	err := s.inScope(ctx, activeOrganizationScope(organization), func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, lockMeetingParticipants, string(meeting)); err != nil {
 			return err
@@ -39,23 +46,29 @@ func (s *Store) AddParticipant(
 			return err
 		}
 		count, already, err := countParticipants(ctx, tx, meeting, participant)
-		if err != nil || already {
+		if err != nil {
 			return err
+		}
+		if already {
+			return tx.QueryRow(ctx, selectParticipantID, string(meeting), string(participant.Membership)).Scan(&added.ID)
 		}
 		if count >= meetings.MaxParticipants {
 			return meetings.ErrTooManyParticipants
 		}
-		tag, err := tx.Exec(ctx, insertParticipant, string(meeting), nullable(string(participant.Membership)),
-			nullable(participant.Name), participant.Role, createdAt)
-		if err == nil && tag.RowsAffected() != 1 {
+		err = tx.QueryRow(ctx, insertParticipant, string(meeting), nullable(string(participant.Membership)),
+			nullable(participant.Name), participant.Role, createdAt).Scan(&added.ID)
+		if errors.Is(err, pgx.ErrNoRows) {
 			return meetings.ErrMeetingNotFound
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		return recordMeetingChange(ctx, tx, change)
 	})
 	if err != nil {
-		return fmt.Errorf("add participant: %w", err)
+		return meetings.Participant{}, fmt.Errorf("add participant: %w", err)
 	}
-	return nil
+	return added, nil
 }
 
 func requireActiveMembership(ctx context.Context, tx pgx.Tx, participant meetings.Participant) error {
@@ -102,7 +115,7 @@ func (s *Store) ListParticipants(
 		}
 		listed, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (meetings.Participant, error) {
 			var participant meetings.Participant
-			err := row.Scan((*string)(&participant.Membership), &participant.Name, &participant.Role)
+			err := row.Scan(&participant.ID, (*string)(&participant.Membership), &participant.Name, &participant.Role)
 			return participant, err
 		})
 		return err
