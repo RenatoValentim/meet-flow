@@ -30,7 +30,7 @@ func (f *fakeHolds) StageRecoveryFactor(_ context.Context, _ identity.TokenHash,
 	return nil
 }
 
-func (f *fakeHolds) AdminMemberships(context.Context, identity.UserID) ([]identity.AdminMembership, error) {
+func (f *fakeHolds) AdminMemberships(context.Context, identity.UserID, time.Time) ([]identity.AdminMembership, error) {
 	return f.memberships, nil
 }
 

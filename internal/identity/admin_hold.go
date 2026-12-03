@@ -44,18 +44,18 @@ type HoldNoticeMessage struct {
 // AdminHolds withholds Organization Admin powers after a lost second factor is replaced.
 type AdminHolds interface {
 	// AdminMemberships returns every Organization where user holds an active Organization Admin
-	// Membership.
-	AdminMemberships(ctx context.Context, user UserID) ([]AdminMembership, error)
+	// Membership, with the Organization Contact in effect at now.
+	AdminMemberships(ctx context.Context, user UserID, now time.Time) ([]AdminMembership, error)
 	// StartHold stores the hold and its Audit Record.
 	StartHold(ctx context.Context, hold HoldStart) error
 }
 
 func (s *Service) startAdminHolds(ctx context.Context, user UserID) ([]HoldNoticeMessage, error) {
-	memberships, err := s.Holds.AdminMemberships(ctx, user)
+	now := s.Clock.Now()
+	memberships, err := s.Holds.AdminMemberships(ctx, user, now)
 	if err != nil {
 		return nil, fmt.Errorf("read admin memberships: %w", err)
 	}
-	now := s.Clock.Now()
 	var notices []HoldNoticeMessage
 	for _, membership := range memberships {
 		token, err := GenerateToken(s.Randomness)

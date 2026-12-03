@@ -99,3 +99,18 @@ func TestAcceptanceCancellingAnAdminRecoveryHoldSuspendsTheMembership(t *testing
 		t.Fatal("the cancellation left no Audit Record")
 	}
 }
+
+func TestAcceptanceAHoldNoticeGoesToTheContactInEffect(t *testing.T) {
+	m := newMember(t)
+	res := m.h.request(http.MethodPut, organizationURL+m.organization+"/contact", m.platform, `{"email":"`+newContact+`"}`)
+	if res.status != http.StatusAccepted {
+		t.Fatalf("change contact: %d %s", res.status, res.body)
+	}
+	m.h.clock.advance(contactChange)
+
+	m.replaceLostFactor(t)
+
+	if notices := m.h.mail.holdNotices(); len(notices) != 1 || notices[0].To != newContact {
+		t.Fatalf("hold notices %+v", notices)
+	}
+}

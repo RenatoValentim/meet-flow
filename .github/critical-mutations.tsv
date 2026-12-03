@@ -130,3 +130,4 @@ sql-leave-only-own-role	internal/postgres/governance_store.go	WHERE user_id = $1
 sql-platform-recovery-authorized	internal/postgres/platform_recovery_store.go	WHERE user_id = $1 AND recovery_authorized_until > $2	WHERE user_id = $1 AND $2::timestamptz IS NOT NULL
 sql-blocked-cannot-log-in	internal/postgres/credential_store.go	WHERE u.email = $1 AND u.blocked_at IS NULL AND	WHERE u.email = $1 AND
 sql-block-ends-own-sessions	internal/postgres/user_block_store.go	SELECT id::text FROM users WHERE email = $1`	SELECT id::text FROM users WHERE email <> $1 LIMIT 1`
+sql-hold-effective-contact	internal/postgres/admin_hold_store.go	effective_contact(o, $2))	o.contact_email)
