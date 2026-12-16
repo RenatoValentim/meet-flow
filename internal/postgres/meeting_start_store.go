@@ -16,7 +16,8 @@ const (
 		(id, meeting_id, membership_id, organization_notice_id, platform_notice_id, notice_version, confirmed_at)
 		SELECT $1, mt.id, mt.organizer_membership_id, $3, $4, $5, $6 FROM meetings mt
 		WHERE mt.id = $2 AND mt.organizer_membership_id = $7`
-	insertAttendances = `INSERT INTO recording_attendances (confirmation_id, participant_id)
+	insertRecordingDevice = `INSERT INTO recording_devices (meeting_id, secret_hash, created_at) VALUES ($1, $2, $3)`
+	insertAttendances     = `INSERT INTO recording_attendances (confirmation_id, participant_id)
 		SELECT $1, p.id FROM meeting_participants p WHERE p.meeting_id = $2 AND p.id = ANY($3::uuid[])`
 )
 
@@ -37,6 +38,9 @@ func (s *Store) StartRecording(ctx context.Context, start meetings.NewRecording)
 			return err
 		}
 		if err := storeConfirmation(ctx, tx, start, notice); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, insertRecordingDevice, string(start.Meeting), start.DeviceSecretHash[:], start.ConfirmedAt); err != nil {
 			return err
 		}
 		if err := insertMeetingRecord(ctx, tx, start.Record); err != nil {

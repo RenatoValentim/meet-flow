@@ -29,10 +29,13 @@ type NewRecording struct {
 	Present      []ParticipantID
 	ConfirmedAt  time.Time
 	Record       audit.Record
+
+	DeviceSecretHash DeviceSecretHash
 }
 
 // Confirmation is the stored proof that a Recording Notice was confirmed before recording started:
-// who confirmed, when, which version of which notice, and who was present.
+// who confirmed, when, which version of which notice, and who was present. DeviceSecret is the secret of
+// the recording device that started the recording, shown once, when recording starts.
 type Confirmation struct {
 	Meeting       MeetingID
 	Membership    directory.MembershipID
@@ -41,6 +44,7 @@ type Confirmation struct {
 	NoticeVersion int
 	ConfirmedAt   time.Time
 	Present       []ParticipantID
+	DeviceSecret  string
 }
 
 // Start confirms the Recording Notice input.Notice and starts recording the meeting of Organization
@@ -48,7 +52,8 @@ type Confirmation struct {
 // unless member is the Meeting Organizer and still a Department Manager or Collaborator of its
 // Department, ErrMeetingNotScheduled when recording already started, ErrNoticeNotConfirmed without a
 // notice, ErrTooManyPresent, ErrPresentUnknown, ErrNoticeNotFound when no notice is in effect, or ErrNoticeSuperseded
-// when a newer notice has been published than the one confirmed.
+// when a newer notice has been published than the one confirmed. The Confirmation carries the secret
+// of the recording device, which the platform keeps only as a hash and never shows again.
 func (s *Service) Start(
 	ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string, input StartInput,
 ) (Confirmation, error) {
@@ -74,13 +79,18 @@ func (s *Service) Start(
 	if err != nil {
 		return Confirmation{}, err
 	}
+	secret, err := newDeviceSecret(s.Randomness)
+	if err != nil {
+		return Confirmation{}, err
+	}
 	confirmed, err := s.Recording.StartRecording(ctx, NewRecording{
 		ID: string(confirmationID), Organization: id, Meeting: found.ID, Membership: actor.Membership, Notice: notice,
-		Present: present, ConfirmedAt: s.Clock.Now(), Record: record,
+		Present: present, ConfirmedAt: s.Clock.Now(), Record: record, DeviceSecretHash: HashDeviceSecret(secret),
 	})
 	if err != nil {
 		return Confirmation{}, fmt.Errorf("start recording: %w", err)
 	}
+	confirmed.DeviceSecret = secret
 	return confirmed, nil
 }
 

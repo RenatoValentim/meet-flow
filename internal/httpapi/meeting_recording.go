@@ -36,12 +36,13 @@ type confirmedNoticeResponse struct {
 }
 
 type confirmationResponse struct {
-	MeetingID   string                  `json:"meeting_id"`
-	Status      string                  `json:"status"`
-	ConfirmedBy string                  `json:"confirmed_by_membership_id"`
-	ConfirmedAt time.Time               `json:"confirmed_at"`
-	Notice      confirmedNoticeResponse `json:"notice"`
-	PresentIDs  []string                `json:"present"`
+	MeetingID    string                  `json:"meeting_id"`
+	Status       string                  `json:"status"`
+	ConfirmedBy  string                  `json:"confirmed_by_membership_id"`
+	ConfirmedAt  time.Time               `json:"confirmed_at"`
+	Notice       confirmedNoticeResponse `json:"notice"`
+	PresentIDs   []string                `json:"present"`
+	DeviceSecret string                  `json:"recording_device_secret"`
 }
 
 // WithMeetingRecording adds the routes that confirm the Recording Notice and start recording, and that
@@ -78,7 +79,7 @@ func (a *api) startRecording(w http.ResponseWriter, r *http.Request) {
 		MeetingID: string(confirmed.Meeting), Status: string(meetings.StatusRecording), ConfirmedBy: string(confirmed.Membership),
 		ConfirmedAt: confirmed.ConfirmedAt,
 		Notice:      confirmedNoticeResponse{ID: string(confirmed.NoticeID), Version: confirmed.NoticeVersion, Source: string(confirmed.NoticeSource)},
-		PresentIDs:  present,
+		PresentIDs:  present, DeviceSecret: confirmed.DeviceSecret,
 	})
 }
 

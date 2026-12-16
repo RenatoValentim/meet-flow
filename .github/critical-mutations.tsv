@@ -197,3 +197,8 @@ grant-pause-resume-time-only	internal/postgres/migrations/0033_pause_recording.s
 sql-pause-recording-only	internal/postgres/meeting_pause_store.go	SET status = 'paused' WHERE id = $1 AND status = 'recording'`	SET status = 'paused' WHERE id = $1`
 sql-resume-paused-only	internal/postgres/meeting_pause_store.go	SET status = 'recording' WHERE id = $1 AND status = 'paused'`	SET status = 'recording' WHERE id = $1`
 sql-resume-closes-meeting-pause	internal/postgres/meeting_pause_store.go	WHERE meeting_id = $1 AND resumed_at IS NULL`	WHERE meeting_id <> $1 AND resumed_at IS NULL`
+rls-enable-recording_devices	internal/postgres/migrations/0034_recording_devices.sql	ALTER TABLE recording_devices ENABLE ROW LEVEL SECURITY	ALTER TABLE recording_devices DISABLE ROW LEVEL SECURITY
+rls-force-recording_devices	internal/postgres/migrations/0034_recording_devices.sql	ALTER TABLE recording_devices FORCE ROW LEVEL SECURITY	ALTER TABLE recording_devices NO FORCE ROW LEVEL SECURITY
+rls-read-recording_devices	internal/postgres/migrations/0034_recording_devices.sql	recording_devices_in_scope ON recording_devices USING (organization_id = active_organization())	recording_devices_in_scope ON recording_devices USING (true)
+rls-write-recording_devices	internal/postgres/migrations/0034_recording_devices.sql	recording_devices_in_scope ON recording_devices USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	recording_devices_in_scope ON recording_devices USING (organization_id = active_organization()) WITH CHECK (true);
+grant-immutable-recording_devices	internal/postgres/migrations/0034_recording_devices.sql	GRANT SELECT, INSERT ON recording_devices TO	GRANT SELECT, INSERT, UPDATE, DELETE ON recording_devices TO
