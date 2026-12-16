@@ -50,6 +50,7 @@ type meetingResponse struct {
 
 	AudioState     *string            `json:"audio_state"`
 	AudioExpiresAt *string            `json:"audio_expires_at"`
+	Deadline       *string            `json:"recording_deadline,omitempty"`
 	Recording      *recordingResponse `json:"recording,omitempty"`
 }
 

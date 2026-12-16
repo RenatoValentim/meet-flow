@@ -23,6 +23,8 @@ func recordingDenialOf(action Action) error {
 		return ErrResumeDenied
 	case ActionFinish:
 		return ErrFinishDenied
+	case ActionDiscardAudio:
+		return ErrDiscardAudioDenied
 	case ActionTakeOver:
 		return ErrTakeOverDenied
 	case ActionSendAudio:

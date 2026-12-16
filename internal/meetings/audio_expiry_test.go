@@ -44,7 +44,7 @@ type fakeDeletingAudio struct {
 	failFor map[meetings.MeetingID]error
 }
 
-func (f *fakeDeletingAudio) DeleteMeetingAudio(_ context.Context, _ organizations.ID, meeting meetings.MeetingID) error {
+func (f *fakeDeletingAudio) DeleteMeeting(_ context.Context, _ organizations.ID, meeting meetings.MeetingID) error {
 	f.log.steps = append(f.log.steps, "delete "+string(meeting))
 	return f.failFor[meeting]
 }

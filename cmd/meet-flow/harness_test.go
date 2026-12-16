@@ -76,7 +76,8 @@ type harness struct {
 	logs   *syncBuffer
 	pool   *pgxpool.Pool
 	mail   *capturedMail
-	expiry *meetings.Service
+
+	meetings *meetings.Service
 
 	audioKey       []byte
 	audioDirectory string
@@ -130,12 +131,12 @@ func newHarness(t *testing.T) *harness {
 		mailer:          h.mail,
 		audio:           audioSettings{key: h.audioKey, directory: h.audioDirectory},
 	}
-	if h.expiry, err = newMeetingService(deps, postgres.NewStore(applicationPool)); err != nil {
-		t.Fatalf("new meeting service: %v", err)
-	}
 	handler, err := newHandler(ctx, deps)
 	if err != nil {
 		t.Fatalf("new handler: %v", err)
+	}
+	if h.meetings, err = newMeetingService(deps, postgres.NewStore(applicationPool)); err != nil {
+		t.Fatalf("new meeting service: %v", err)
 	}
 	h.server = httptest.NewServer(handler)
 	t.Cleanup(h.server.Close)
@@ -194,7 +195,7 @@ func (h *harness) code(secret []byte) string {
 
 func (h *harness) expireAudio(t *testing.T) meetings.ExpiryResult {
 	t.Helper()
-	result, err := h.expiry.ExpireAudio(context.Background())
+	result, err := h.meetings.ExpireAudio(context.Background())
 	if err != nil || len(result.Failures) != 0 {
 		t.Fatalf("expire audio: %+v (%v)", result, err)
 	}

@@ -64,7 +64,7 @@ func (s *Service) expire(ctx context.Context, audio ExpiringAudio, at time.Time)
 	if err != nil {
 		return false, err
 	}
-	if err := s.Audio.DeleteMeetingAudio(ctx, audio.Organization, audio.Meeting); err != nil {
+	if err := s.Audio.DeleteMeeting(ctx, audio.Organization, audio.Meeting); err != nil {
 		return false, fmt.Errorf("delete audio: %w", err)
 	}
 	expired, err := s.Expiry.ExpireAudio(ctx, NewExpiry{

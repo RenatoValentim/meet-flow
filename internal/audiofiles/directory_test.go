@@ -98,46 +98,49 @@ func TestIntegrationAKeyThatTheServerDidNotGenerateIsRefusedAndWritesNothing(t *
 func TestIntegrationDeletingAMeetingRemovesEveryFileOfThatMeetingOnlyAndCanBeRepeated(t *testing.T) {
 	root := t.TempDir()
 	store := audiofiles.New(root)
-	target := keyOf(1, 1)
-	sameOrganization := meetings.ChunkKey{Organization: target.Organization, Meeting: meetings.MeetingID(uuid.NewString()), Segment: 1, Number: 1}
-	for _, key := range []meetings.ChunkKey{target, {Organization: target.Organization, Meeting: target.Meeting, Segment: 2, Number: 3}, sameOrganization, keyOf(1, 1)} {
+	first, second := keyOf(1, 1), keyOf(1, 1)
+	sameMeeting := meetings.ChunkKey{Organization: first.Organization, Meeting: first.Meeting, Segment: 2, Number: 5}
+	for _, key := range []meetings.ChunkKey{first, sameMeeting, second} {
 		if err := store.SaveChunk(context.Background(), key, []byte("sealed")); err != nil {
 			t.Fatalf("save: %v", err)
 		}
 	}
-	leftover := filepath.Join(root, string(target.Organization), string(target.Meeting), ".saving-123")
+	leftover := filepath.Join(root, string(first.Organization), string(first.Meeting), ".saving-123")
 	if err := os.WriteFile(leftover, []byte("half"), 0o600); err != nil {
 		t.Fatalf("write leftover: %v", err)
 	}
 
-	first := store.DeleteMeetingAudio(context.Background(), target.Organization, target.Meeting)
-	second := store.DeleteMeetingAudio(context.Background(), target.Organization, target.Meeting)
+	once := store.DeleteMeeting(context.Background(), first.Organization, first.Meeting)
+	twice := store.DeleteMeeting(context.Background(), first.Organization, first.Meeting)
+	never := store.DeleteMeeting(context.Background(), first.Organization, meetings.MeetingID(uuid.NewString()))
 
-	if first != nil || second != nil || len(filesUnder(t, root)) != 2 {
-		t.Fatalf("errors %v, %v, files left %v", first, second, filesUnder(t, root))
+	files := filesUnder(t, root)
+	if once != nil || twice != nil || never != nil || len(files) != 1 || filepath.Base(filepath.Dir(files[0])) != string(second.Meeting) {
+		t.Fatalf("errors %v %v %v, files %v", once, twice, never, files)
 	}
 }
 
-func TestIntegrationDeletingNeverReachesOutsideTheMeetingFolder(t *testing.T) {
-	root := filepath.Join(t.TempDir(), "audio")
-	if err := os.MkdirAll(root, 0o700); err != nil {
-		t.Fatalf("make root: %v", err)
+func TestIntegrationDeletingRefusesAnIdentifierTheServerDidNotGenerateAndRemovesNothing(t *testing.T) {
+	root := t.TempDir()
+	store := audiofiles.New(root)
+	key := keyOf(1, 1)
+	if err := store.SaveChunk(context.Background(), key, []byte("sealed")); err != nil {
+		t.Fatalf("save: %v", err)
 	}
-	valid := keyOf(1, 1)
-	cases := map[string]meetings.ChunkKey{
-		"organization with a traversal": {Organization: "..", Meeting: valid.Meeting},
-		"meeting with a traversal":      {Organization: valid.Organization, Meeting: ".."},
-		"empty meeting":                 {Organization: valid.Organization},
-		"empty organization":            {Meeting: valid.Meeting},
-		"not canonical":                 {Organization: valid.Organization, Meeting: meetings.MeetingID(uuid.NewString() + "x")},
+	cases := map[string][2]string{
+		"empty meeting":          {string(key.Organization), ""},
+		"traversal in meeting":   {string(key.Organization), ".."},
+		"empty organization":     {"", string(key.Meeting)},
+		"separator organization": {string(key.Organization) + "/" + string(key.Meeting), string(key.Meeting)},
+		"meeting not canonical":  {string(key.Organization), string(key.Meeting) + "x"},
 	}
-	for name, key := range cases {
-		err := audiofiles.New(root).DeleteMeetingAudio(context.Background(), key.Organization, key.Meeting)
+	for name, ids := range cases {
+		err := store.DeleteMeeting(context.Background(), organizations.ID(ids[0]), meetings.MeetingID(ids[1]))
 		if !errors.Is(err, audiofiles.ErrInvalidKey) {
 			t.Errorf("%s: error %v", name, err)
 		}
 	}
-	if _, err := os.Stat(root); err != nil {
-		t.Fatalf("root is gone: %v", err)
+	if len(filesUnder(t, root)) != 1 {
+		t.Fatalf("a refused identifier removed files: %v", filesUnder(t, root))
 	}
 }

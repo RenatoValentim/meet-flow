@@ -75,6 +75,10 @@ func (a *api) finishRecording(w http.ResponseWriter, r *http.Request) {
 }
 
 func presentRecording(response meetingResponse, meeting meetings.Meeting) meetingResponse {
+	if deadline, open := meeting.RecordingDeadline(); open {
+		formatted := deadline.UTC().Format(time.RFC3339)
+		response.Deadline = &formatted
+	}
 	if meeting.AudioState != "" {
 		state := string(meeting.AudioState)
 		response.AudioState = &state

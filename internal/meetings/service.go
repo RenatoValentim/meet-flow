@@ -79,6 +79,8 @@ type Dependencies struct {
 	Recording  RecordingStore
 	Chunks     ChunkStore
 	Finishing  FinishStore
+	Discarding DiscardStore
+	AutoStops  AutoStopStore
 	Expiry     ExpiryStore
 	Audio      AudioStore
 	Sealer     ChunkSealer
