@@ -78,6 +78,6 @@ func classifyChunkIntegrity(err error) (apiError, bool) {
 			"A different chunk was already kept under this segment and number, and the platform never replaces audio. " +
 				"If this is new audio, send it with the next free number."}, true
 	default:
-		return apiError{}, false
+		return classifyFinish(err)
 	}
 }

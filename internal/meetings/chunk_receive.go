@@ -12,12 +12,14 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/ratelimit"
 )
 
-// ReceiveChunk keeps one chunk of audio sent by the recording device of the Recording or Paused meeting
-// of Organization id, sealed for its identity, and stores it once: the same chunk sent again succeeds and
-// stores nothing. It returns ErrMeetingNotFound for a meeting member may not read, ErrSendAudioDenied
+// ReceiveChunk keeps one chunk of audio sent by the recording device of the meeting of Organization id,
+// sealed for its identity, and stores it once: the same chunk sent again succeeds and stores nothing. A
+// Recording or Paused meeting takes any chunk. Once the recording was finished only the chunks it
+// declared and does not hold yet are taken, so a closed record gets no new audio. It returns ErrMeetingNotFound for a meeting member may not read, ErrSendAudioDenied
 // unless member is the Meeting Organizer and still a Department Manager or Collaborator of its
 // Department, ErrNotRecordingDevice unless input.DeviceSecret is the one returned when recording started,
-// a StateRefusal of ErrMeetingNotAcceptingAudio naming the current state, *ratelimit.TooManyError
+// a StateRefusal of ErrMeetingNotAcceptingAudio or, for a chunk the finished recording did not declare,
+// of ErrChunkNotExpected, naming the current state, *ratelimit.TooManyError
 // after 120 chunks in a minute, ErrInvalidChunk, ErrUnsupportedAudioFormat, ErrChunkTooLarge,
 // ErrChunkAfterTimeLimit, ErrChunkChecksumMismatch, or ErrChunkConflict. Nothing is stored for a
 // refused chunk.
@@ -52,7 +54,7 @@ func (s *Service) ReceiveChunk(
 func (s *Service) admitChunk(
 	ctx context.Context, id organizations.ID, found Meeting, membership directory.MembershipID, secret string,
 ) error {
-	if found.Status != StatusRecording && found.Status != StatusPaused {
+	if !found.Status.hasStartedRecording() {
 		return StateRefusal{Refusal: ErrMeetingNotAcceptingAudio, Current: found.Status}
 	}
 	stored, err := s.Chunks.DeviceSecretHash(ctx, id, found.ID)

@@ -47,6 +47,9 @@ type meetingResponse struct {
 	TimeZone     string  `json:"time_zone"`
 	Status       string  `json:"status"`
 	Confidential bool    `json:"confidential"`
+
+	AudioState *string            `json:"audio_state"`
+	Recording  *recordingResponse `json:"recording,omitempty"`
 }
 
 // WithMeetings adds the routes that create, read, list, edit, and cancel meetings.
@@ -71,7 +74,7 @@ func presentMeeting(meeting meetings.Meeting) meetingResponse {
 		scheduled := meeting.ScheduledAt.Format(time.RFC3339)
 		response.ScheduledAt = &scheduled
 	}
-	return response
+	return presentRecording(response, meeting)
 }
 
 func (a *api) createMeeting(w http.ResponseWriter, r *http.Request) {

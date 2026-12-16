@@ -39,6 +39,9 @@ const ActionResume Action = "resume"
 // ActionSendAudio sends audio chunks of a meeting that is recording.
 const ActionSendAudio Action = "send_audio"
 
+// ActionFinish finishes the recording of a meeting.
+const ActionFinish Action = "finish"
+
 // Actor is what the Access policy knows about a Membership in the active Organization.
 type Actor struct {
 	Membership          directory.MembershipID
@@ -73,6 +76,8 @@ type AccessRequest struct {
 //   - ActionStart: only the Meeting Organizer, while holding a Department Manager or Collaborator
 //     Assignment in request.Department.
 //   - ActionPause, ActionResume, ActionSendAudio: the same as ActionStart.
+//   - ActionFinish: the same as ActionEdit, so a Department Manager finishes a recording its Organizer
+//     forgot.
 //
 // An Organization Admin or Platform Admin has no access of their own. Allows judges the person and the
 // meeting only; whether the state of the meeting accepts the action is for the caller.
@@ -93,7 +98,7 @@ func allowsChange(actor Actor, request AccessRequest, role directory.Role) bool 
 	switch request.Action {
 	case ActionStart, ActionPause, ActionResume, ActionSendAudio:
 		return placedOrganizer
-	case ActionEdit, ActionCancel, ActionAddParticipant, ActionRemoveParticipant:
+	case ActionEdit, ActionCancel, ActionAddParticipant, ActionRemoveParticipant, ActionFinish:
 		return role == directory.RoleDepartmentManager || placedOrganizer
 	default:
 		return false

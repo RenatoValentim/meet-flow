@@ -37,7 +37,9 @@ type ChunkStore interface {
 	// AcceptChunk keeps chunk once. When chunk.Key is new, it calls save inside the same transaction
 	// and keeps the chunk only if save succeeds. When the key is already kept with the same checksum and
 	// position, it reports duplicate and calls nothing. It returns ErrChunkConflict when the key is kept with
-	// another checksum or position, and ErrMeetingNotFound for a meeting the Organization does not have.
+	// another checksum or position, ErrMeetingNotFound for a meeting the Organization does not have, and a
+	// StateRefusal of ErrChunkNotExpected naming the current state for a new chunk the meeting no longer
+	// takes: once the recording is finished only the declared chunks it does not hold are taken.
 	AcceptChunk(ctx context.Context, chunk NewChunk, save func(ctx context.Context) error) (duplicate bool, err error)
 }
 

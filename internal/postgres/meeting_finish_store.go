@@ -1,0 +1,109 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/RenatoValentim/meet-flow/internal/meetings"
+)
+
+const (
+	moveToUploading = `UPDATE meetings SET status = 'uploading' WHERE id = $1 AND status IN ('recording', 'paused')`
+	insertSegments  = `INSERT INTO recording_segments (meeting_id, segment, chunks, end_offset_ms)
+		SELECT $1, d.segment, d.chunks, d.end_offset_ms
+		FROM unnest($2::int[], $3::int[], $4::bigint[]) AS d(segment, chunks, end_offset_ms)`
+	countUndeclaredChunks = `SELECT count(*) FROM audio_chunks c
+		WHERE c.meeting_id = $1 AND NOT EXISTS (
+			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = c.meeting_id AND rs.segment = c.segment AND c.number <= rs.chunks)`
+	moveToRecorded = `UPDATE meetings SET status = 'recorded', audio_state = 'available', recorded_at = $2
+		WHERE id = $1 AND status = 'uploading' AND NOT EXISTS (
+			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = meetings.id AND rs.chunks >
+				(SELECT count(*) FROM audio_chunks c WHERE c.meeting_id = rs.meeting_id AND c.segment = rs.segment))`
+)
+
+// FinishRecording keeps the declared segments of the recording, closes its open pause at finish.At, and
+// moves the Recording or Paused meeting to Uploading, or to Recorded when it holds every declared chunk,
+// in one transaction within the scope of its Organization, which also stores finish.Record. A meeting
+// already Uploading or Recorded is returned unchanged and nothing is stored. It returns
+// meetings.ErrMeetingNotFound, a meetings.StateRefusal of meetings.ErrMeetingNotFinishable naming the
+// current state, and meetings.ErrDeclarationMismatch when a held chunk is not covered by the declared
+// segments, in which case nothing changes.
+func (s *Store) FinishRecording(ctx context.Context, finish meetings.NewFinish) (meetings.Meeting, error) {
+	var finished meetings.Meeting
+	err := s.inScope(ctx, activeOrganizationScope(finish.Organization), func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, moveToUploading, string(finish.Meeting))
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 1 {
+			if err := keepFinish(ctx, tx, finish); err != nil {
+				return err
+			}
+		} else if err := refuseUnlessFinished(ctx, tx, finish.Meeting); err != nil {
+			return err
+		}
+		finished, err = scanMeeting(tx.QueryRow(ctx, selectMeeting, string(finish.Meeting)))
+		return err
+	})
+	if err != nil {
+		return meetings.Meeting{}, fmt.Errorf("finish recording: %w", err)
+	}
+	return finished, nil
+}
+
+func keepFinish(ctx context.Context, tx pgx.Tx, finish meetings.NewFinish) error {
+	if _, err := tx.Exec(ctx, closeOpenPause, string(finish.Meeting), finish.At); err != nil {
+		return err
+	}
+	if err := keepSegments(ctx, tx, finish); err != nil {
+		return err
+	}
+	var undeclared int
+	if err := tx.QueryRow(ctx, countUndeclaredChunks, string(finish.Meeting)).Scan(&undeclared); err != nil {
+		return err
+	}
+	if undeclared > 0 {
+		return meetings.ErrDeclarationMismatch
+	}
+	if err := completeRecording(ctx, tx, finish.Meeting, finish.At); err != nil {
+		return err
+	}
+	return insertMeetingRecord(ctx, tx, finish.Record)
+}
+
+func keepSegments(ctx context.Context, tx pgx.Tx, finish meetings.NewFinish) error {
+	segments := make([]int, len(finish.Segments))
+	chunks := make([]int, len(finish.Segments))
+	ends := make([]int64, len(finish.Segments))
+	for i, declared := range finish.Segments {
+		segments[i], chunks[i], ends[i] = declared.Segment, declared.Chunks, declared.End.Milliseconds()
+	}
+	_, err := tx.Exec(ctx, insertSegments, string(finish.Meeting), segments, chunks, ends)
+	return err
+}
+
+func completeRecording(ctx context.Context, tx pgx.Tx, meeting meetings.MeetingID, at time.Time) error {
+	_, err := tx.Exec(ctx, moveToRecorded, string(meeting), at)
+	return err
+}
+
+func refuseUnlessFinished(ctx context.Context, tx pgx.Tx, id meetings.MeetingID) error {
+	var status string
+	err := tx.QueryRow(ctx, meetingStatus, string(id)).Scan(&status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return meetings.ErrMeetingNotFound
+	}
+	if err != nil {
+		return err
+	}
+	switch meetings.Status(status) {
+	case meetings.StatusUploading, meetings.StatusRecorded:
+		return nil
+	default:
+		return meetings.StateRefusal{Refusal: meetings.ErrMeetingNotFinishable, Current: meetings.Status(status)}
+	}
+}

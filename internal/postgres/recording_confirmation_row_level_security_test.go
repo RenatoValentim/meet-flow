@@ -104,7 +104,7 @@ func TestIntegrationTheApplicationNeverChangesWhoOrganizesOrWhichDepartmentOwnsA
 	ctx := context.Background()
 	f := newIsolationFixture(ctx, t)
 
-	for column, want := range map[string]bool{"status": true, "organizer_membership_id": false, "department_id": false, "confidential": true} {
+	for column, want := range map[string]bool{"status": true, "organizer_membership_id": false, "department_id": false, "confidential": true, "audio_state": true, "recorded_at": true} {
 		var held bool
 		err := f.database.restricted.QueryRow(ctx, `SELECT has_column_privilege(current_user, 'meetings', $1, 'UPDATE')`, column).Scan(&held)
 		if err != nil || held != want {

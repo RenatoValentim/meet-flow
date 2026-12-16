@@ -9,7 +9,7 @@ var (
 	// ErrNotRecordingDevice means the device secret is missing or is not the one of the device that
 	// started the recording, so the recording continues on another device.
 	ErrNotRecordingDevice = errors.New("not the recording device")
-	// ErrMeetingNotAcceptingAudio means the meeting is neither Recording nor Paused. It is always wrapped
+	// ErrMeetingNotAcceptingAudio means the meeting never started recording, or was cancelled. It is always wrapped
 	// in a StateRefusal that names the current state.
 	ErrMeetingNotAcceptingAudio = errors.New("meeting not accepting audio")
 	// ErrUnsupportedAudioFormat means the media type is neither MediaTypeMP4 nor MediaTypeWebM.

@@ -16,7 +16,10 @@ const (
 	selectDeviceSecretHash = `SELECT secret_hash FROM recording_devices WHERE meeting_id = $1`
 	insertChunk            = `INSERT INTO audio_chunks
 		(id, meeting_id, segment, number, offset_ms, media_type, size_bytes, checksum, received_at)
-		SELECT $1, mt.id, $3, $4, $5, $6, $7, $8, $9 FROM meetings mt WHERE mt.id = $2
+		SELECT $1, mt.id, $3, $4, $5, $6, $7, $8, $9 FROM meetings mt
+		WHERE mt.id = $2 AND (mt.status IN ('recording', 'paused') OR (mt.status = 'uploading' AND EXISTS (
+			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = mt.id AND rs.segment = $3 AND $4 <= rs.chunks)))
+		FOR NO KEY UPDATE OF mt
 		ON CONFLICT (meeting_id, segment, number) DO NOTHING`
 	selectKeptChunk = `SELECT offset_ms, checksum FROM audio_chunks WHERE meeting_id = $1 AND segment = $2 AND number = $3`
 )
@@ -58,7 +61,10 @@ func (s *Store) AcceptChunk(ctx context.Context, chunk meetings.NewChunk, save f
 			return err
 		}
 		if tag.RowsAffected() == 1 {
-			return save(ctx)
+			if err := save(ctx); err != nil {
+				return err
+			}
+			return completeRecording(ctx, tx, chunk.Key.Meeting, chunk.ReceivedAt)
 		}
 		duplicate, err = sameChunkKept(ctx, tx, chunk)
 		return err
@@ -74,7 +80,7 @@ func sameChunkKept(ctx context.Context, tx pgx.Tx, chunk meetings.NewChunk) (boo
 	var checksum []byte
 	err := tx.QueryRow(ctx, selectKeptChunk, string(chunk.Key.Meeting), chunk.Key.Segment, chunk.Key.Number).Scan(&offset, &checksum)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, meetings.ErrMeetingNotFound
+		return false, refusedChunk(ctx, tx, chunk.Key.Meeting)
 	}
 	if err != nil {
 		return false, err
@@ -83,4 +89,16 @@ func sameChunkKept(ctx context.Context, tx pgx.Tx, chunk meetings.NewChunk) (boo
 		return false, meetings.ErrChunkConflict
 	}
 	return true, nil
+}
+
+func refusedChunk(ctx context.Context, tx pgx.Tx, id meetings.MeetingID) error {
+	var status string
+	err := tx.QueryRow(ctx, meetingStatus, string(id)).Scan(&status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return meetings.ErrMeetingNotFound
+	}
+	if err != nil {
+		return err
+	}
+	return meetings.StateRefusal{Refusal: meetings.ErrChunkNotExpected, Current: meetings.Status(status)}
 }

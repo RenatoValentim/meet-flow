@@ -110,6 +110,7 @@ func TestComponentOnlyTheOrganizerStillPlacedAndTheDepartmentManagersMayChangeAM
 	}
 	actions := []meetings.Action{
 		meetings.ActionEdit, meetings.ActionCancel, meetings.ActionAddParticipant, meetings.ActionRemoveParticipant,
+		meetings.ActionFinish,
 	}
 	for _, action := range actions {
 		for name, c := range cases {

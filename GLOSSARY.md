@@ -126,3 +126,7 @@ _Avoid_: Part, Take, Session
 **Audio Chunk**:
 A numbered piece of a segment, placed in time from the recording start and stored once, encrypted.
 _Avoid_: Fragment, Upload, Packet
+
+**Gap**:
+Time between two segments of a recording that is not a pause, computed by the platform and never reported as complete audio.
+_Avoid_: Hole, Missing part, Dropout
