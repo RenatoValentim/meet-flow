@@ -57,6 +57,17 @@ type Meeting struct {
 	Confidential bool
 	AudioState   AudioState
 	Recording    *RecordingSummary
+
+	RecordingStartedAt *time.Time
+}
+
+// RecordingDeadline is when a Recording or Paused meeting stops taking audio: RecordingLimit after its
+// recording started, pauses included. It reports false for a meeting in any other state.
+func (m Meeting) RecordingDeadline() (time.Time, bool) {
+	if m.RecordingStartedAt == nil || (m.Status != StatusRecording && m.Status != StatusPaused) {
+		return time.Time{}, false
+	}
+	return m.RecordingStartedAt.Add(RecordingLimit), true
 }
 
 // NewMeeting is a meeting ready to be stored. ScheduledAt is in UTC.

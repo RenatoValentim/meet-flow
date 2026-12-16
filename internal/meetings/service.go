@@ -80,6 +80,7 @@ type Dependencies struct {
 	Chunks     ChunkStore
 	Finishing  FinishStore
 	Discarding DiscardStore
+	AutoStops  AutoStopStore
 	Audio      AudioStore
 	Sealer     ChunkSealer
 	Limits     ratelimit.Store

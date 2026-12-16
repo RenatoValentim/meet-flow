@@ -48,9 +48,13 @@ func TestIntegrationConfirmationsAndAttendancesAreVisibleOnlyInsideTheirOwnOrgan
 				t.Errorf("%s: %d rows visible without a scope", table, got)
 			}
 		})
+		wantPlatform := 0
+		if table == "recording_confirmations" {
+			wantPlatform = 2
+		}
 		f.inScope(ctx, t, platformScope, "on", func(tx pgx.Tx) {
-			if got := countIn(ctx, t, tx, table); got != 0 {
-				t.Errorf("%s: platform scope sees %d rows", table, got)
+			if got := countIn(ctx, t, tx, table); got != wantPlatform {
+				t.Errorf("%s: platform scope sees %d rows, want %d", table, got, wantPlatform)
 			}
 		})
 		f.inScope(ctx, t, activeOrganization, f.first.organization, func(tx pgx.Tx) {

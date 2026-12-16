@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/RenatoValentim/meet-flow/internal/logging"
+	"github.com/RenatoValentim/meet-flow/internal/postgres"
 	"github.com/RenatoValentim/meet-flow/internal/smtpmail"
 )
 
@@ -67,10 +68,16 @@ func serve(ctx context.Context, inv invocation) error {
 	defer pool.Close()
 
 	logHandler := logging.NewHandler(inv.stderr)
-	handler, err := newHandler(ctx, servedDependencies(inv, pool, settings, logHandler))
+	dependencies := servedDependencies(inv, pool, settings, logHandler)
+	handler, err := newHandler(ctx, dependencies)
 	if err != nil {
 		return err
 	}
+	stopAutoStop, err := startAutoStop(ctx, dependencies, postgres.NewStore(pool))
+	if err != nil {
+		return err
+	}
+	defer stopAutoStop()
 	listener, err := (&net.ListenConfig{}).Listen(ctx, networkTCP, settings.address)
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
@@ -121,4 +128,21 @@ func servedDependencies(inv invocation, pool *pgxpool.Pool, settings serveSettin
 		mailer:       backgroundMailer{mailer: smtpmail.New(settings.mail, smtp.SendMail), logger: logger},
 		trustedProxy: inv.getenv(envTrustedProxy), audio: settings.audio,
 	}
+}
+
+func startAutoStop(ctx context.Context, deps handlerDependencies, store *postgres.Store) (func(), error) {
+	stopper, err := newMeetingService(deps, store)
+	if err != nil {
+		return nil, err
+	}
+	running, cancel := context.WithCancel(ctx)
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		runAutoStop(running, stopper, autoStopInterval, deps.logger)
+	}()
+	return func() {
+		cancel()
+		<-stopped
+	}, nil
 }

@@ -49,6 +49,7 @@ type meetingResponse struct {
 	Confidential bool    `json:"confidential"`
 
 	AudioState *string            `json:"audio_state"`
+	Deadline   *string            `json:"recording_deadline,omitempty"`
 	Recording  *recordingResponse `json:"recording,omitempty"`
 }
 
