@@ -202,3 +202,13 @@ rls-force-recording_devices	internal/postgres/migrations/0034_recording_devices.
 rls-read-recording_devices	internal/postgres/migrations/0034_recording_devices.sql	recording_devices_in_scope ON recording_devices USING (organization_id = active_organization())	recording_devices_in_scope ON recording_devices USING (true)
 rls-write-recording_devices	internal/postgres/migrations/0034_recording_devices.sql	recording_devices_in_scope ON recording_devices USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	recording_devices_in_scope ON recording_devices USING (organization_id = active_organization()) WITH CHECK (true);
 grant-immutable-recording_devices	internal/postgres/migrations/0034_recording_devices.sql	GRANT SELECT, INSERT ON recording_devices TO	GRANT SELECT, INSERT, UPDATE, DELETE ON recording_devices TO
+rls-enable-audio_chunks	internal/postgres/migrations/0035_audio_chunks.sql	ALTER TABLE audio_chunks ENABLE ROW LEVEL SECURITY	ALTER TABLE audio_chunks DISABLE ROW LEVEL SECURITY
+rls-force-audio_chunks	internal/postgres/migrations/0035_audio_chunks.sql	ALTER TABLE audio_chunks FORCE ROW LEVEL SECURITY	ALTER TABLE audio_chunks NO FORCE ROW LEVEL SECURITY
+rls-read-audio_chunks	internal/postgres/migrations/0035_audio_chunks.sql	audio_chunks_in_scope ON audio_chunks USING (organization_id = active_organization())	audio_chunks_in_scope ON audio_chunks USING (true)
+rls-write-audio_chunks	internal/postgres/migrations/0035_audio_chunks.sql	audio_chunks_in_scope ON audio_chunks USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	audio_chunks_in_scope ON audio_chunks USING (organization_id = active_organization()) WITH CHECK (true);
+grant-immutable-audio_chunks	internal/postgres/migrations/0035_audio_chunks.sql	GRANT SELECT, INSERT ON audio_chunks TO	GRANT SELECT, INSERT, UPDATE, DELETE ON audio_chunks TO
+sql-device-meeting	internal/postgres/audio_chunk_store.go	FROM recording_devices WHERE meeting_id = $1`	FROM recording_devices WHERE meeting_id <> $1`
+sql-chunk-insert-meeting	internal/postgres/audio_chunk_store.go	FROM meetings mt WHERE mt.id = $2	FROM meetings mt WHERE mt.id <> $2
+sql-chunk-kept-meeting	internal/postgres/audio_chunk_store.go	FROM audio_chunks WHERE meeting_id = $1 AND	FROM audio_chunks WHERE meeting_id <> $1 AND
+sql-chunk-kept-segment	internal/postgres/audio_chunk_store.go	AND segment = $2 AND number = $3`	AND segment <> $2 AND number = $3`
+sql-chunk-kept-number	internal/postgres/audio_chunk_store.go	AND segment = $2 AND number = $3`	AND segment = $2 AND number <> $3`
