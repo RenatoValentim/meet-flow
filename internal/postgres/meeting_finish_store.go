@@ -12,13 +12,18 @@ import (
 )
 
 const (
-	moveToUploading = `UPDATE meetings SET status = 'uploading' WHERE id = $1 AND status IN ('recording', 'paused')`
+	moveToUploading = `UPDATE meetings SET status = 'uploading', finished_at = $2 WHERE id = $1 AND status IN ('recording', 'paused')`
 	insertSegments  = `INSERT INTO recording_segments (meeting_id, segment, chunks, end_offset_ms)
 		SELECT $1, d.segment, d.chunks, d.end_offset_ms
 		FROM unnest($2::int[], $3::int[], $4::bigint[]) AS d(segment, chunks, end_offset_ms)`
 	countUndeclaredChunks = `SELECT count(*) FROM audio_chunks c
 		WHERE c.meeting_id = $1 AND NOT EXISTS (
 			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = c.meeting_id AND rs.segment = c.segment AND c.number <= rs.chunks)`
+	countMisplacedSegmentEnds = `SELECT count(*) FROM recording_segments rs
+		WHERE rs.meeting_id = $1 AND (
+			rs.end_offset_ms < (SELECT max(c.offset_ms) FROM audio_chunks c WHERE c.meeting_id = rs.meeting_id AND c.segment = rs.segment)
+			OR rs.end_offset_ms > (SELECT extract(epoch FROM $2::timestamptz - rc.confirmed_at) * 1000
+				FROM recording_confirmations rc WHERE rc.meeting_id = rs.meeting_id))`
 	moveToRecorded = `UPDATE meetings SET status = 'recorded', audio_state = 'available', recorded_at = $2
 		WHERE id = $1 AND status = 'uploading' AND NOT EXISTS (
 			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = meetings.id AND rs.chunks >
@@ -31,11 +36,12 @@ const (
 // already Uploading or Recorded is returned unchanged and nothing is stored. It returns
 // meetings.ErrMeetingNotFound, a meetings.StateRefusal of meetings.ErrMeetingNotFinishable naming the
 // current state, and meetings.ErrDeclarationMismatch when a held chunk is not covered by the declared
-// segments, in which case nothing changes.
+// segments or meetings.ErrSegmentEndMismatch when a segment ends before its last chunk held or after
+// finish.At, in which cases nothing changes.
 func (s *Store) FinishRecording(ctx context.Context, finish meetings.NewFinish) (meetings.Meeting, error) {
 	var finished meetings.Meeting
 	err := s.inScope(ctx, activeOrganizationScope(finish.Organization), func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, moveToUploading, string(finish.Meeting))
+		tag, err := tx.Exec(ctx, moveToUploading, string(finish.Meeting), finish.At)
 		if err != nil {
 			return err
 		}
@@ -68,6 +74,13 @@ func keepFinish(ctx context.Context, tx pgx.Tx, finish meetings.NewFinish) error
 	}
 	if undeclared > 0 {
 		return meetings.ErrDeclarationMismatch
+	}
+	var misplaced int
+	if err := tx.QueryRow(ctx, countMisplacedSegmentEnds, string(finish.Meeting), finish.At).Scan(&misplaced); err != nil {
+		return err
+	}
+	if misplaced > 0 {
+		return meetings.ErrSegmentEndMismatch
 	}
 	if err := completeRecording(ctx, tx, finish.Meeting, finish.At); err != nil {
 		return err

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"testing"
+	"time"
 )
 
 const (
@@ -82,7 +83,30 @@ func (s audioSetting) sendAll(t *testing.T, chunks ...chunk) {
 }
 
 func (s audioSetting) finish(body string) apiResponse {
+	s.waitForTheAudioToEnd(body)
+	return s.finishNow(body)
+}
+
+func (s audioSetting) finishNow(body string) apiResponse {
 	return s.m.finishRecording(s.collaborator.session, s.meeting, body)
+}
+
+func (s audioSetting) waitForTheAudioToEnd(body string) {
+	var declared struct {
+		Segments []struct {
+			EndMillis int `json:"end_offset_ms"`
+		} `json:"segments"`
+	}
+	if err := json.Unmarshal([]byte(body), &declared); err != nil {
+		return
+	}
+	var last time.Duration
+	for _, segment := range declared.Segments {
+		last = max(last, time.Duration(segment.EndMillis)*time.Millisecond)
+	}
+	if wait := s.started.Add(last).Sub(s.m.h.clock.Now()); wait > 0 {
+		s.m.h.clock.advance(wait)
+	}
 }
 
 func (s audioSetting) read() recordingView {

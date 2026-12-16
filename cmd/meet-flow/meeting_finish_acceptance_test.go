@@ -124,7 +124,7 @@ func (s audioSetting) anotherRecording(t *testing.T) audioSetting {
 		t.Fatalf("start another recording: %d %s", started.status, started.body)
 	}
 	other := s
-	other.meeting, other.secret = id, started.field(t, "recording_device_secret")
+	other.meeting, other.secret, other.started = id, started.field(t, "recording_device_secret"), s.m.h.clock.Now()
 	return other
 }
 

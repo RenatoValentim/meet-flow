@@ -93,8 +93,9 @@ func TestAcceptanceAnAutomaticStopWithChunksMissingWaitsInUploadingAndNeverShows
 	s.m.h.stopOverdueRecordings(t)
 
 	view := s.read()
-	if view.Status != "uploading" || view.Recording == nil || view.Recording.Complete || len(view.Recording.Gaps) != 1 ||
-		view.Recording.Gaps[0].StartMillis != 20000 || view.Recording.Gaps[0].EndMillis != 40000 {
+	if view.Status != "uploading" || view.Recording == nil || view.Recording.Complete || len(view.Recording.Gaps) != 2 ||
+		view.Recording.Gaps[0].StartMillis != 20000 || view.Recording.Gaps[0].EndMillis != 40000 ||
+		view.Recording.Gaps[1].StartMillis != 40001 || view.Recording.Gaps[1].EndMillis != 60000 {
 		t.Fatalf("view %+v, recording %+v", view, view.Recording)
 	}
 	late := s.send(s.chunkAt(1, 4, 15000, "e"))

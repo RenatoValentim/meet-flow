@@ -30,7 +30,7 @@ type FinishInput struct {
 // creates nothing. It returns ErrMeetingNotFound for a meeting member may not read, ErrFinishDenied
 // unless member is a Department Manager of the meeting's Department or its Meeting Organizer still
 // a Department Manager or Collaborator there, ErrInvalidFinish, a StateRefusal of
-// ErrMeetingNotFinishable naming the current state, or ErrDeclarationMismatch. The returned meeting carries
+// ErrMeetingNotFinishable naming the current state, ErrDeclarationMismatch, or ErrSegmentEndMismatch. The returned meeting carries
 // its RecordingSummary.
 func (s *Service) Finish(
 	ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string, input FinishInput,
@@ -89,7 +89,7 @@ func (s *Service) withRecording(ctx context.Context, meeting Meeting) (Meeting, 
 	if err != nil {
 		return Meeting{}, fmt.Errorf("read recording timeline: %w", err)
 	}
-	coverage := CoverageOf(timeline.Segments, timeline.Pauses)
+	coverage := CoverageOf(timeline.Segments, timeline.Pauses, timeline.End)
 	presentedMeeting.Recording = &RecordingSummary{
 		Duration: coverage.Duration, Gaps: coverage.Gaps,
 		Complete: meeting.Status == StatusRecorded && coverage.Duration > 0 && len(coverage.Gaps) == 0,

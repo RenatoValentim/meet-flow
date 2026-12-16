@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 type chunk struct {
@@ -50,6 +51,7 @@ type audioSetting struct {
 	meeting string
 	secret  string
 	key     []byte
+	started time.Time
 }
 
 func newAudioSetting(t *testing.T) audioSetting {
@@ -57,11 +59,12 @@ func newAudioSetting(t *testing.T) audioSetting {
 	s := newMeetingSetting(t)
 	id := s.m.createMeeting(s.collaborator.session, s.health, planningMeeting).field(t, "id")
 	notice := s.publishOwnNotice(t, "Gravacao")
+	startedAt := s.m.h.clock.Now()
 	started := s.m.startRecording(s.collaborator.session, id, `{"notice_id":"`+notice+`"}`)
 	if started.status != http.StatusCreated {
 		t.Fatalf("start: %d %s", started.status, started.body)
 	}
-	return audioSetting{meetingSetting: s, meeting: id, secret: started.field(t, "recording_device_secret"), key: s.m.h.audioKey}
+	return audioSetting{meetingSetting: s, meeting: id, secret: started.field(t, "recording_device_secret"), key: s.m.h.audioKey, started: startedAt}
 }
 
 func (s audioSetting) chunk(segment, number int, audio string) chunk {

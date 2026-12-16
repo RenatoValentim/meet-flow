@@ -52,8 +52,8 @@ func (s audioSetting) recordTwoChunks(t *testing.T) {
 
 func TestAcceptanceReadingARecordedMeetingShowsWhenItsAudioExpires(t *testing.T) {
 	s := newAudioSetting(t)
-	recordedAt := s.m.h.clock.Now()
 	s.recordTwoChunks(t)
+	recordedAt := s.m.h.clock.Now()
 
 	for name, session := range map[string]string{"collaborator": s.collaborator.session, "reader": s.reader.session, "auditor": s.auditor.session} {
 		view := s.expiryView(t, session)

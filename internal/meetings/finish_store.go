@@ -19,8 +19,10 @@ type NewFinish struct {
 }
 
 // Timeline is what the platform knows about the time of a finished recording, counted from its start:
-// where each segment with chunks held begins and ends, and the pauses.
+// where each segment with chunks held begins and ends, the pauses, and End, where the recording ended: the
+// moment it was finished, or its deadline when that came first.
 type Timeline struct {
+	End      time.Duration
 	Segments []Span
 	Pauses   []Span
 }
@@ -32,7 +34,8 @@ type FinishStore interface {
 	// transaction that also stores finish.Record. A meeting already Uploading or Recorded is returned
 	// unchanged and nothing is stored. It returns ErrMeetingNotFound, a StateRefusal of
 	// ErrMeetingNotFinishable naming the current state, and ErrDeclarationMismatch when a held chunk is not
-	// covered by finish.Segments, in which case nothing changes.
+	// covered by finish.Segments, and ErrSegmentEndMismatch when a segment ends before its last chunk held or
+	// after finish.At, in which cases nothing changes.
 	FinishRecording(ctx context.Context, finish NewFinish) (Meeting, error)
 	// RecordingTimeline returns the Timeline of the finished recording of the meeting.
 	RecordingTimeline(ctx context.Context, organization organizations.ID, meeting MeetingID) (Timeline, error)

@@ -218,7 +218,7 @@ rls-read-recording_segments	internal/postgres/migrations/0037_finish_recording.s
 rls-write-recording_segments	internal/postgres/migrations/0037_finish_recording.sql	recording_segments_in_scope ON recording_segments USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	recording_segments_in_scope ON recording_segments USING (organization_id = active_organization()) WITH CHECK (true);
 grant-immutable-recording_segments	internal/postgres/migrations/0037_finish_recording.sql	GRANT SELECT, INSERT ON recording_segments TO	GRANT SELECT, INSERT, UPDATE, DELETE ON recording_segments TO
 grant-meeting-audio-state-only	internal/postgres/migrations/0037_finish_recording.sql	GRANT UPDATE (audio_state, recorded_at) ON meetings TO	GRANT UPDATE (audio_state, recorded_at, organizer_membership_id) ON meetings TO
-sql-finish-recording-only	internal/postgres/meeting_finish_store.go	SET status = 'uploading' WHERE id = $1 AND status IN ('recording', 'paused')`	SET status = 'uploading' WHERE id = $1`
+sql-finish-recording-only	internal/postgres/meeting_finish_store.go	SET status = 'uploading', finished_at = $2 WHERE id = $1 AND status IN ('recording', 'paused')`	SET status = 'uploading', finished_at = $2 WHERE id = $1`
 sql-segments-columns	internal/postgres/meeting_finish_store.go	(meeting_id, segment, chunks, end_offset_ms)	(meeting_id, segment, end_offset_ms, chunks)
 sql-undeclared-meeting	internal/postgres/meeting_finish_store.go	WHERE c.meeting_id = $1 AND NOT EXISTS (	WHERE c.meeting_id <> $1 AND NOT EXISTS (
 sql-undeclared-number	internal/postgres/meeting_finish_store.go	AND c.number <= rs.chunks)`	AND c.number < rs.chunks)`
@@ -266,3 +266,11 @@ sql-stop-organizer	internal/postgres/meeting_auto_stop_store.go	JOIN memberships
 sql-stop-held-chunks	internal/postgres/meeting_auto_stop_store.go	FROM audio_chunks WHERE meeting_id = $1`	FROM audio_chunks WHERE meeting_id <> $1`
 sql-meeting-recording-start	internal/postgres/meeting_store.go	LEFT JOIN recording_confirmations rc ON rc.meeting_id = mt.id`	LEFT JOIN recording_confirmations rc ON rc.meeting_id <> mt.id`
 sql-overdue-columns	internal/postgres/meeting_auto_stop_store.go	SELECT mt.organization_id::text, mt.id::text	SELECT mt.id::text, mt.organization_id::text
+sql-finish-keeps-moment	internal/postgres/meeting_finish_store.go	finished_at = $2 WHERE id = $1 AND status IN	finished_at = NULL WHERE id = $1 AND status IN
+sql-segment-end-meeting	internal/postgres/meeting_finish_store.go	WHERE rs.meeting_id = $1 AND (	WHERE rs.meeting_id <> $1 AND (
+sql-segment-end-after-last-chunk	internal/postgres/meeting_finish_store.go	rs.end_offset_ms < (SELECT max(c.offset_ms)	rs.end_offset_ms > (SELECT max(c.offset_ms)
+sql-segment-end-before-finish	internal/postgres/meeting_finish_store.go	OR rs.end_offset_ms > (SELECT extract(	OR rs.end_offset_ms < (SELECT extract(
+sql-timeline-end-meeting	internal/postgres/meeting_timeline_store.go	WHERE mt.id = $1`	WHERE mt.id <> $1`
+sql-timeline-end-from-start	internal/postgres/meeting_timeline_store.go	mt.finished_at - rc.confirmed_at	rc.confirmed_at - mt.finished_at
+grant-meeting-finished-at-only	internal/postgres/migrations/0042_recording_finished_at.sql	GRANT UPDATE (finished_at) ON meetings TO	GRANT UPDATE ON meetings TO
+nc-gap-tolerance	internal/meetings/coverage.go	const GapTolerance = 2 * time.Second	const GapTolerance = 2 / time.Second

@@ -85,6 +85,7 @@ func TestAcceptanceTheOrganizerAndTheManagersOfTheDepartmentFinishAndNobodyElse(
 	if s.status(t) != "recording" || s.segments(t) != 0 {
 		t.Fatalf("a refused finish changed the meeting: %s, %d segments", s.status(t), s.segments(t))
 	}
+	s.waitForTheAudioToEnd(body)
 	if res := s.m.finishRecording(s.manager.session, s.meeting, body); res.status != http.StatusOK || viewOf(t, res).Status != "uploading" {
 		t.Fatalf("finish by the manager: %d %s", res.status, res.body)
 	}

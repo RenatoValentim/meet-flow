@@ -16,6 +16,9 @@ var (
 	// ErrDeclarationMismatch means a chunk the platform already holds is not covered by the declared
 	// segments: its segment is not declared, or its number is past the declared chunks. Nothing changes.
 	ErrDeclarationMismatch = errors.New("declared segments do not match the chunks received")
+	// ErrSegmentEndMismatch means a declared segment ends before the start of the last chunk the platform
+	// holds for it, or after the moment of the finish counted from the recording start. Nothing changes.
+	ErrSegmentEndMismatch = errors.New("declared segment end does not match the chunks received")
 	// ErrDiscardAudioDenied means the caller is not the Meeting Organizer, or no longer holds a Department
 	// Manager or Collaborator Assignment in the meeting's Department.
 	ErrDiscardAudioDenied = errors.New("discard audio denied")
