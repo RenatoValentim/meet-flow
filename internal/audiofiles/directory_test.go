@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -142,5 +143,33 @@ func TestIntegrationDeletingRefusesAnIdentifierTheServerDidNotGenerateAndRemoves
 	}
 	if len(filesUnder(t, root)) != 1 {
 		t.Fatalf("a refused identifier removed files: %v", filesUnder(t, root))
+	}
+}
+
+func TestIntegrationAChunkNumberedZeroInSegmentZeroIsSavedAndReadBack(t *testing.T) {
+	store := audiofiles.New(t.TempDir())
+	key := keyOf(0, 0)
+
+	saveErr := store.SaveChunk(context.Background(), key, []byte("first"))
+	read, readErr := store.OpenChunk(context.Background(), key)
+
+	if saveErr != nil || readErr != nil || string(read) != "first" {
+		t.Fatalf("save %v, read %q (%v)", saveErr, read, readErr)
+	}
+}
+
+func TestIntegrationAnIdentifierThatParsesButIsNotCanonicalIsRefused(t *testing.T) {
+	valid := keyOf(1, 1)
+	upper := meetings.MeetingID(strings.ToUpper(uuid.NewString()))
+	braced := meetings.MeetingID("{" + uuid.NewString() + "}")
+	for name, meeting := range map[string]meetings.MeetingID{"uppercase": upper, "braced": braced} {
+		key := meetings.ChunkKey{Organization: valid.Organization, Meeting: meeting, Segment: 1, Number: 1}
+		store := audiofiles.New(t.TempDir())
+		if err := store.SaveChunk(context.Background(), key, []byte("x")); !errors.Is(err, audiofiles.ErrInvalidKey) {
+			t.Errorf("%s save: %v", name, err)
+		}
+		if err := store.DeleteMeeting(context.Background(), key.Organization, key.Meeting); !errors.Is(err, audiofiles.ErrInvalidKey) {
+			t.Errorf("%s delete: %v", name, err)
+		}
 	}
 }
