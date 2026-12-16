@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/RenatoValentim/meet-flow/internal/logging"
+	"github.com/RenatoValentim/meet-flow/internal/meetings"
 	"github.com/RenatoValentim/meet-flow/internal/pgtest"
 	"github.com/RenatoValentim/meet-flow/internal/postgres"
 	"github.com/RenatoValentim/meet-flow/internal/secretbox"
@@ -75,6 +76,7 @@ type harness struct {
 	logs   *syncBuffer
 	pool   *pgxpool.Pool
 	mail   *capturedMail
+	expiry *meetings.Service
 
 	audioKey       []byte
 	audioDirectory string
@@ -119,7 +121,7 @@ func newHarness(t *testing.T) *harness {
 	}
 	t.Cleanup(applicationPool.Close)
 
-	handler, err := newHandler(ctx, handlerDependencies{
+	deps := handlerDependencies{
 		pool:            applicationPool,
 		secondFactorKey: key,
 		clock:           h.clock,
@@ -127,7 +129,11 @@ func newHarness(t *testing.T) *harness {
 		baseURL:         testBaseURL,
 		mailer:          h.mail,
 		audio:           audioSettings{key: h.audioKey, directory: h.audioDirectory},
-	})
+	}
+	if h.expiry, err = newMeetingService(deps, postgres.NewStore(applicationPool)); err != nil {
+		t.Fatalf("new meeting service: %v", err)
+	}
+	handler, err := newHandler(ctx, deps)
 	if err != nil {
 		t.Fatalf("new handler: %v", err)
 	}
@@ -184,4 +190,13 @@ func secretFromOutput(t *testing.T, stdout string) []byte {
 
 func (h *harness) code(secret []byte) string {
 	return totp.Code(secret, totp.StepAt(h.clock.Now()))
+}
+
+func (h *harness) expireAudio(t *testing.T) meetings.ExpiryResult {
+	t.Helper()
+	result, err := h.expiry.ExpireAudio(context.Background())
+	if err != nil || len(result.Failures) != 0 {
+		t.Fatalf("expire audio: %+v (%v)", result, err)
+	}
+	return result
 }

@@ -94,3 +94,50 @@ func TestIntegrationAKeyThatTheServerDidNotGenerateIsRefusedAndWritesNothing(t *
 		t.Fatalf("a refused key created %s: %v", root, err)
 	}
 }
+
+func TestIntegrationDeletingAMeetingRemovesEveryFileOfThatMeetingOnlyAndCanBeRepeated(t *testing.T) {
+	root := t.TempDir()
+	store := audiofiles.New(root)
+	target := keyOf(1, 1)
+	sameOrganization := meetings.ChunkKey{Organization: target.Organization, Meeting: meetings.MeetingID(uuid.NewString()), Segment: 1, Number: 1}
+	for _, key := range []meetings.ChunkKey{target, {Organization: target.Organization, Meeting: target.Meeting, Segment: 2, Number: 3}, sameOrganization, keyOf(1, 1)} {
+		if err := store.SaveChunk(context.Background(), key, []byte("sealed")); err != nil {
+			t.Fatalf("save: %v", err)
+		}
+	}
+	leftover := filepath.Join(root, string(target.Organization), string(target.Meeting), ".saving-123")
+	if err := os.WriteFile(leftover, []byte("half"), 0o600); err != nil {
+		t.Fatalf("write leftover: %v", err)
+	}
+
+	first := store.DeleteMeetingAudio(context.Background(), target.Organization, target.Meeting)
+	second := store.DeleteMeetingAudio(context.Background(), target.Organization, target.Meeting)
+
+	if first != nil || second != nil || len(filesUnder(t, root)) != 2 {
+		t.Fatalf("errors %v, %v, files left %v", first, second, filesUnder(t, root))
+	}
+}
+
+func TestIntegrationDeletingNeverReachesOutsideTheMeetingFolder(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "audio")
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		t.Fatalf("make root: %v", err)
+	}
+	valid := keyOf(1, 1)
+	cases := map[string]meetings.ChunkKey{
+		"organization with a traversal": {Organization: "..", Meeting: valid.Meeting},
+		"meeting with a traversal":      {Organization: valid.Organization, Meeting: ".."},
+		"empty meeting":                 {Organization: valid.Organization},
+		"empty organization":            {Meeting: valid.Meeting},
+		"not canonical":                 {Organization: valid.Organization, Meeting: meetings.MeetingID(uuid.NewString() + "x")},
+	}
+	for name, key := range cases {
+		err := audiofiles.New(root).DeleteMeetingAudio(context.Background(), key.Organization, key.Meeting)
+		if !errors.Is(err, audiofiles.ErrInvalidKey) {
+			t.Errorf("%s: error %v", name, err)
+		}
+	}
+	if _, err := os.Stat(root); err != nil {
+		t.Fatalf("root is gone: %v", err)
+	}
+}

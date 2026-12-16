@@ -60,6 +60,10 @@ func (f *fakeAudio) SaveChunk(_ context.Context, key meetings.ChunkKey, sealed [
 	return nil
 }
 
+func (f *fakeAudio) DeleteMeetingAudio(context.Context, organizations.ID, meetings.MeetingID) error {
+	return f.err
+}
+
 type fakeSealer struct{ err error }
 
 func (f fakeSealer) Seal(plaintext, owner []byte) ([]byte, error) {

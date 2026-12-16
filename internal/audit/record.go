@@ -159,3 +159,7 @@ const ActionRecordingFinished Action = "recording_finished"
 // ActionRecordingTakenOver is a Meeting Organizer continuing the recording of a meeting from another
 // device.
 const ActionRecordingTakenOver Action = "recording_taken_over"
+
+// ActionAudioExpired is the platform deleting the audio of a meeting when its retention ended. It has no
+// actor.
+const ActionAudioExpired Action = "audio_expired"

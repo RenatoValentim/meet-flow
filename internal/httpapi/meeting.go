@@ -48,8 +48,9 @@ type meetingResponse struct {
 	Status       string  `json:"status"`
 	Confidential bool    `json:"confidential"`
 
-	AudioState *string            `json:"audio_state"`
-	Recording  *recordingResponse `json:"recording,omitempty"`
+	AudioState     *string            `json:"audio_state"`
+	AudioExpiresAt *string            `json:"audio_expires_at"`
+	Recording      *recordingResponse `json:"recording,omitempty"`
 }
 
 // WithMeetings adds the routes that create, read, list, edit, and cancel meetings.

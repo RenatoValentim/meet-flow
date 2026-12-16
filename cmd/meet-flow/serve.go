@@ -67,10 +67,16 @@ func serve(ctx context.Context, inv invocation) error {
 	defer pool.Close()
 
 	logHandler := logging.NewHandler(inv.stderr)
-	handler, err := newHandler(ctx, servedDependencies(inv, pool, settings, logHandler))
+	deps := servedDependencies(inv, pool, settings, logHandler)
+	handler, err := newHandler(ctx, deps)
 	if err != nil {
 		return err
 	}
+	stopExpiry, err := startAudioExpiry(ctx, deps)
+	if err != nil {
+		return err
+	}
+	defer stopExpiry()
 	listener, err := (&net.ListenConfig{}).Listen(ctx, networkTCP, settings.address)
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)

@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
+	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
 const (
@@ -71,12 +72,34 @@ func writeAndClose(file *os.File, content []byte) error {
 	return nil
 }
 
+// DeleteMeetingAudio removes every file of the meeting, including a file left half written, and the
+// folder that held them. It succeeds when nothing is stored, and returns ErrInvalidKey for identifiers
+// that are not canonical, which never reach a path.
+func (d *Directory) DeleteMeetingAudio(_ context.Context, organization organizations.ID, meeting meetings.MeetingID) error {
+	folder, err := d.meetingFolder(organization, meeting)
+	if err != nil {
+		return err
+	}
+	if err := os.RemoveAll(folder); err != nil {
+		return fmt.Errorf("delete meeting audio: %w", err)
+	}
+	return nil
+}
+
 func (d *Directory) locate(key meetings.ChunkKey) (string, error) {
-	if !isCanonicalUUID(string(key.Organization)) || !isCanonicalUUID(string(key.Meeting)) || key.Segment < 0 || key.Number < 0 {
+	folder, err := d.meetingFolder(key.Organization, key.Meeting)
+	if err != nil || key.Segment < 0 || key.Number < 0 {
 		return "", ErrInvalidKey
 	}
 	name := fmt.Sprintf("%d-%d%s", key.Segment, key.Number, fileExtension)
-	return filepath.Join(d.root, string(key.Organization), string(key.Meeting), name), nil
+	return filepath.Join(folder, name), nil
+}
+
+func (d *Directory) meetingFolder(organization organizations.ID, meeting meetings.MeetingID) (string, error) {
+	if !isCanonicalUUID(string(organization)) || !isCanonicalUUID(string(meeting)) {
+		return "", ErrInvalidKey
+	}
+	return filepath.Join(d.root, string(organization), string(meeting)), nil
 }
 
 func isCanonicalUUID(raw string) bool {

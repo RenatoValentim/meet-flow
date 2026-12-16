@@ -41,8 +41,8 @@ func (s Status) hasStartedRecording() bool {
 
 // Meeting is a meeting of one Department. Confidential marks a Confidential Meeting. ScheduledAt is
 // nil when no time was set. TimeZone is the Organization time zone in which ScheduledAt is presented.
-// CreatedAt is when the meeting was created. AudioState is empty until the meeting is Recorded. Recording
-// is set only when a meeting is read or finished, and only once its recording was finished.
+// CreatedAt is when the meeting was created. AudioState is empty until the meeting is Recorded, and
+// RecordedAt, when it became Recorded, is nil until then. Recording is set only when a meeting is read or finished, and only once its recording was finished.
 type Meeting struct {
 	ID           MeetingID
 	Organization organizations.ID
@@ -56,6 +56,7 @@ type Meeting struct {
 	CreatedAt    time.Time
 	Confidential bool
 	AudioState   AudioState
+	RecordedAt   *time.Time
 	Recording    *RecordingSummary
 }
 
