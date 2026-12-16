@@ -21,6 +21,11 @@ type fakeChunks struct {
 	accepted  []meetings.NewChunk
 	existing  map[meetings.ChunkKey]meetings.NewChunk
 	failure   error
+	segment   []meetings.StoredChunk
+}
+
+func (f *fakeChunks) SegmentChunks(context.Context, organizations.ID, meetings.MeetingID, int) ([]meetings.StoredChunk, error) {
+	return f.segment, nil
 }
 
 func (f *fakeChunks) DeviceSecretHash(context.Context, organizations.ID, meetings.MeetingID) (meetings.DeviceSecretHash, error) {
@@ -45,8 +50,17 @@ func (f *fakeChunks) AcceptChunk(ctx context.Context, chunk meetings.NewChunk, s
 }
 
 type fakeAudio struct {
-	saved map[meetings.ChunkKey][]byte
-	err   error
+	saved  map[meetings.ChunkKey][]byte
+	err    error
+	opened []meetings.ChunkKey
+}
+
+func (f *fakeAudio) OpenChunk(_ context.Context, key meetings.ChunkKey) ([]byte, error) {
+	f.opened = append(f.opened, key)
+	if f.err != nil {
+		return nil, f.err
+	}
+	return f.saved[key], nil
 }
 
 func (f *fakeAudio) SaveChunk(_ context.Context, key meetings.ChunkKey, sealed []byte) error {
@@ -67,6 +81,14 @@ func (f fakeSealer) Seal(plaintext, owner []byte) ([]byte, error) {
 		return nil, f.err
 	}
 	return append(append(append([]byte("sealed:"), owner...), '|'), plaintext...), nil
+}
+
+func (f fakeSealer) Open(sealed, owner []byte) ([]byte, error) {
+	prefix := append(append([]byte("sealed:"), owner...), '|')
+	if f.err != nil || !bytes.HasPrefix(sealed, prefix) {
+		return nil, errors.New("cannot open")
+	}
+	return bytes.TrimPrefix(sealed, prefix), nil
 }
 
 type fakeLimits struct {

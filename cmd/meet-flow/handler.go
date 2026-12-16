@@ -95,6 +95,7 @@ func newMeetingOptions(deps handlerDependencies, store *postgres.Store) ([]httpa
 		httpapi.WithMeetingParticipants(meetingService),
 		httpapi.WithMeetingRecording(meetingService),
 		httpapi.WithMeetingAudio(meetingService),
+		httpapi.WithMeetingListening(meetingService),
 		httpapi.WithRecordingFinish(meetingService),
 		httpapi.WithRecordingNotices(meetings.NewNoticeService(meetings.NoticeDependencies{
 			Clock: deps.clock, Randomness: rand.Reader, PlatformAdmins: store, OrganizationAdmins: store, Actors: store, Store: store,

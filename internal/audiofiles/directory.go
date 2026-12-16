@@ -83,3 +83,17 @@ func isCanonicalUUID(raw string) bool {
 	parsed, err := uuid.Parse(raw)
 	return err == nil && parsed.String() == raw
 }
+
+// OpenChunk returns the sealed chunk kept under key, and ErrInvalidKey for a key that is not made of
+// canonical identifiers and non-negative numbers. It reads the file as a whole.
+func (d *Directory) OpenChunk(_ context.Context, key meetings.ChunkKey) ([]byte, error) {
+	location, err := d.locate(key)
+	if err != nil {
+		return nil, err
+	}
+	sealed, err := os.ReadFile(location)
+	if err != nil {
+		return nil, fmt.Errorf("read chunk: %w", err)
+	}
+	return sealed, nil
+}

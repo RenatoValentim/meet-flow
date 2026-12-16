@@ -27,6 +27,9 @@ type AudioStore interface {
 	// SaveChunk keeps sealed under key, replacing any earlier value as a whole. It refuses a key whose
 	// identifiers are not those the platform generates.
 	SaveChunk(ctx context.Context, key ChunkKey, sealed []byte) error
+	// OpenChunk returns the sealed chunk kept under key. It refuses a key whose identifiers are not those
+	// the platform generates.
+	OpenChunk(ctx context.Context, key ChunkKey) ([]byte, error)
 }
 
 // ChunkStore keeps what the platform knows about the chunks of a meeting and about its recording device.
@@ -41,10 +44,17 @@ type ChunkStore interface {
 	// StateRefusal of ErrChunkNotExpected naming the current state for a new chunk the meeting no longer
 	// takes: once the recording is finished only the declared chunks it does not hold are taken.
 	AcceptChunk(ctx context.Context, chunk NewChunk, save func(ctx context.Context) error) (duplicate bool, err error)
+	// SegmentChunks returns what the platform keeps of the chunks of a declared segment of the meeting of
+	// organization, in order of chunk number. It returns none when the meeting has no such segment in that
+	// Organization.
+	SegmentChunks(ctx context.Context, organization organizations.ID, meeting MeetingID, segment int) ([]StoredChunk, error)
 }
 
 // ChunkSealer encrypts a chunk so it opens only for its owner.
 type ChunkSealer interface {
 	// Seal encrypts plaintext and binds it to owner.
 	Seal(plaintext, owner []byte) ([]byte, error)
+	// Open decrypts a value sealed for owner. It fails when the value was altered or sealed for another
+	// owner.
+	Open(sealed, owner []byte) ([]byte, error)
 }

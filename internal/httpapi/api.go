@@ -53,6 +53,7 @@ type api struct {
 	notices       NoticeManager
 	recorder      MeetingRecorder
 	audio         AudioReceiver
+	listener      AudioListener
 	finisher      RecordingFinisher
 	trustedProxy  string
 	logger        *slog.Logger
