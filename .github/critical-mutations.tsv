@@ -240,3 +240,6 @@ sql-segment-chunks-segment	internal/postgres/segment_chunks_store.go	AND c.segme
 sql-segment-chunks-declared	internal/postgres/segment_chunks_store.go	AND rs.segment = c.segment	AND true
 sql-segment-chunks-same-meeting	internal/postgres/segment_chunks_store.go	ON rs.meeting_id = c.meeting_id	ON true
 sql-segment-chunks-order	internal/postgres/segment_chunks_store.go	ORDER BY c.number	ORDER BY c.number DESC
+sql-discard-audio-statuses	internal/postgres/meeting_discard_store.go	WHERE id = $1 AND (status = 'uploading' OR (status = 'recorded' AND audio_state = 'available'))`	WHERE id = $1`
+sql-discard-audio-state	internal/postgres/meeting_discard_store.go	audio_state = 'discarded', recorded_at	audio_state = 'available', recorded_at
+sql-discarded-chunk-refused	internal/postgres/audio_chunk_store.go	AND mt.audio_state = 'discarded')	AND mt.audio_state = 'expired')

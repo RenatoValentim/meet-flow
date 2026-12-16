@@ -50,9 +50,11 @@ func (f *fakeChunks) AcceptChunk(ctx context.Context, chunk meetings.NewChunk, s
 }
 
 type fakeAudio struct {
-	saved  map[meetings.ChunkKey][]byte
-	err    error
-	opened []meetings.ChunkKey
+	saved     map[meetings.ChunkKey][]byte
+	err       error
+	opened    []meetings.ChunkKey
+	deleted   []meetings.MeetingID
+	deleteErr error
 }
 
 func (f *fakeAudio) OpenChunk(_ context.Context, key meetings.ChunkKey) ([]byte, error) {
@@ -61,6 +63,14 @@ func (f *fakeAudio) OpenChunk(_ context.Context, key meetings.ChunkKey) ([]byte,
 		return nil, f.err
 	}
 	return f.saved[key], nil
+}
+
+func (f *fakeAudio) DeleteMeeting(_ context.Context, _ organizations.ID, meeting meetings.MeetingID) error {
+	if f.deleteErr != nil {
+		return f.deleteErr
+	}
+	f.deleted = append(f.deleted, meeting)
+	return nil
 }
 
 func (f *fakeAudio) SaveChunk(_ context.Context, key meetings.ChunkKey, sealed []byte) error {

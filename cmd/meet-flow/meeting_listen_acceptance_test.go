@@ -9,11 +9,11 @@ import (
 )
 
 const (
-	audioSegmentsPath = "/audio/segments/"
-	audioExpiredCode  = "audio_expired"
-	audioDiscarded    = "audio_discarded"
-	meetingNotRecoded = "meeting_not_recorded"
-	segmentNotFound   = "segment_not_found"
+	audioSegmentsPath  = "/audio/segments/"
+	audioExpiredCode   = "audio_expired"
+	audioDiscardedCode = "audio_discarded"
+	meetingNotRecoded  = "meeting_not_recorded"
+	segmentNotFound    = "segment_not_found"
 )
 
 func (m *member) listen(session, meeting, segment string) apiResponse {
@@ -81,7 +81,7 @@ func TestAcceptanceWhoeverMayNotReadTheMeetingGetsTheAnswerForAMeetingThatDoesNo
 }
 
 func TestAcceptanceExpiredOrDiscardedAudioIsAnsweredWithItsStateAndNeverWithBytes(t *testing.T) {
-	for state, code := range map[string]string{"expired": audioExpiredCode, "discarded": audioDiscarded} {
+	for state, code := range map[string]string{"expired": audioExpiredCode, "discarded": audioDiscardedCode} {
 		s := newAudioSetting(t)
 		s.recordTwoSegments(t)
 		tag, err := s.m.h.pool.Exec(t.Context(), `UPDATE meetings SET audio_state = $2 WHERE id = $1`, s.meeting, state)

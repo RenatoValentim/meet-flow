@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
+	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
 const (
@@ -57,6 +58,19 @@ func (d *Directory) SaveChunk(_ context.Context, key meetings.ChunkKey, sealed [
 	if err := os.Rename(temporary.Name(), location); err != nil {
 		_ = os.Remove(temporary.Name())
 		return fmt.Errorf("move chunk into place: %w", err)
+	}
+	return nil
+}
+
+// DeleteMeeting removes every file kept for meeting of organization, including a temporary file left by a
+// save that was interrupted. It is safe to repeat: files already removed are not an error. It returns
+// ErrInvalidKey for an identifier that is not canonical, and never turns one into a path.
+func (d *Directory) DeleteMeeting(_ context.Context, organization organizations.ID, meeting meetings.MeetingID) error {
+	if !isCanonicalUUID(string(organization)) || !isCanonicalUUID(string(meeting)) {
+		return ErrInvalidKey
+	}
+	if err := os.RemoveAll(filepath.Join(d.root, string(organization), string(meeting))); err != nil {
+		return fmt.Errorf("delete meeting audio: %w", err)
 	}
 	return nil
 }

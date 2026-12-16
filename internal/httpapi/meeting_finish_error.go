@@ -47,6 +47,6 @@ func classifyFinishIntegrity(err error) (apiError, bool) {
 			"This recording was finished and this chunk is not one it declared, so the platform does not take it. The meeting is " +
 				currentState(err) + ". Only the chunks that are still missing are accepted."}, true
 	default:
-		return classifyListen(err)
+		return classifyDiscard(err)
 	}
 }

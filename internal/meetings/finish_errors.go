@@ -16,6 +16,12 @@ var (
 	// ErrDeclarationMismatch means a chunk the platform already holds is not covered by the declared
 	// segments: its segment is not declared, or its number is past the declared chunks. Nothing changes.
 	ErrDeclarationMismatch = errors.New("declared segments do not match the chunks received")
+	// ErrDiscardAudioDenied means the caller is not the Meeting Organizer, or no longer holds a Department
+	// Manager or Collaborator Assignment in the meeting's Department.
+	ErrDiscardAudioDenied = errors.New("discard audio denied")
+	// ErrAudioNotDiscardable means the meeting is not Uploading or Recorded, so it holds no finished audio to
+	// discard. It is always wrapped in a StateRefusal that names the current state.
+	ErrAudioNotDiscardable = errors.New("audio not discardable")
 	// ErrChunkNotExpected means the recording was finished and the chunk is not one it declared. It is
 	// always wrapped in a StateRefusal that names the current state.
 	ErrChunkNotExpected = errors.New("chunk not expected")
