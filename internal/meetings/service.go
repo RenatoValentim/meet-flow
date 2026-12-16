@@ -79,6 +79,7 @@ type Dependencies struct {
 	Recording  RecordingStore
 	Chunks     ChunkStore
 	Finishing  FinishStore
+	Discarding DiscardStore
 	Audio      AudioStore
 	Sealer     ChunkSealer
 	Limits     ratelimit.Store

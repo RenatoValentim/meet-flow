@@ -235,3 +235,6 @@ sql-takeover-meeting	internal/postgres/meeting_takeover_store.go	AND mt.id = $1 
 sql-takeover-join	internal/postgres/meeting_takeover_store.go	WHERE d.meeting_id = mt.id AND	WHERE d.meeting_id <> mt.id AND
 sql-takeover-recording	internal/postgres/meeting_takeover_store.go	IN ('recording', 'paused')	IN ('paused')
 sql-takeover-paused	internal/postgres/meeting_takeover_store.go	IN ('recording', 'paused')	IN ('recording')
+sql-discard-audio-statuses	internal/postgres/meeting_discard_store.go	WHERE id = $1 AND (status = 'uploading' OR (status = 'recorded' AND audio_state = 'available'))`	WHERE id = $1`
+sql-discard-audio-state	internal/postgres/meeting_discard_store.go	audio_state = 'discarded', recorded_at	audio_state = 'available', recorded_at
+sql-discarded-chunk-refused	internal/postgres/audio_chunk_store.go	AND mt.audio_state = 'discarded')	AND mt.audio_state = 'expired')

@@ -156,6 +156,9 @@ const ActionRecordingStarted Action = "recording_started"
 // meeting.
 const ActionRecordingFinished Action = "recording_finished"
 
+// ActionAudioDiscarded is a Meeting Organizer discarding the audio of a recording before it expired.
+const ActionAudioDiscarded Action = "audio_discarded"
+
 // ActionRecordingTakenOver is a Meeting Organizer continuing the recording of a meeting from another
 // device.
 const ActionRecordingTakenOver Action = "recording_taken_over"

@@ -21,7 +21,9 @@ const (
 			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = mt.id AND rs.segment = $3 AND $4 <= rs.chunks)))
 		FOR NO KEY UPDATE OF mt
 		ON CONFLICT (meeting_id, segment, number) DO NOTHING`
-	selectKeptChunk = `SELECT offset_ms, checksum FROM audio_chunks WHERE meeting_id = $1 AND segment = $2 AND number = $3`
+	selectKeptChunk = `SELECT offset_ms, checksum FROM audio_chunks WHERE meeting_id = $1 AND NOT EXISTS (
+		SELECT 1 FROM meetings mt WHERE mt.id = audio_chunks.meeting_id AND mt.audio_state = 'discarded')
+		AND segment = $2 AND number = $3`
 )
 
 // DeviceSecretHash returns the hash of the secret of the device that records the meeting of

@@ -96,6 +96,7 @@ func newMeetingOptions(deps handlerDependencies, store *postgres.Store) ([]httpa
 		httpapi.WithMeetingRecording(meetingService),
 		httpapi.WithMeetingAudio(meetingService),
 		httpapi.WithRecordingFinish(meetingService),
+		httpapi.WithAudioDiscard(meetingService),
 		httpapi.WithRecordingNotices(meetings.NewNoticeService(meetings.NoticeDependencies{
 			Clock: deps.clock, Randomness: rand.Reader, PlatformAdmins: store, OrganizationAdmins: store, Actors: store, Store: store,
 		})),
@@ -130,6 +131,6 @@ func newMeetingService(deps handlerDependencies, store *postgres.Store) (*meetin
 	}
 	return meetings.NewService(meetings.Dependencies{
 		Clock: deps.clock, Randomness: rand.Reader, Actors: store, Store: store, Roster: store, Recording: store,
-		Chunks: store, Finishing: store, Audio: audiofiles.New(deps.audio.directory), Sealer: audioBox, Limits: store,
+		Chunks: store, Finishing: store, Discarding: store, Audio: audiofiles.New(deps.audio.directory), Sealer: audioBox, Limits: store,
 	}), nil
 }

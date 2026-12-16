@@ -27,6 +27,10 @@ type AudioStore interface {
 	// SaveChunk keeps sealed under key, replacing any earlier value as a whole. It refuses a key whose
 	// identifiers are not those the platform generates.
 	SaveChunk(ctx context.Context, key ChunkKey, sealed []byte) error
+	// DeleteMeeting removes every file kept for meeting of organization. It is safe to repeat: a meeting
+	// with no files, or whose files were removed before, is not an error. It refuses an identifier that is
+	// not one the platform generates.
+	DeleteMeeting(ctx context.Context, organization organizations.ID, meeting MeetingID) error
 }
 
 // ChunkStore keeps what the platform knows about the chunks of a meeting and about its recording device.

@@ -94,3 +94,53 @@ func TestIntegrationAKeyThatTheServerDidNotGenerateIsRefusedAndWritesNothing(t *
 		t.Fatalf("a refused key created %s: %v", root, err)
 	}
 }
+
+func TestIntegrationDeletingAMeetingRemovesEveryFileOfThatMeetingOnlyAndCanBeRepeated(t *testing.T) {
+	root := t.TempDir()
+	store := audiofiles.New(root)
+	first, second := keyOf(1, 1), keyOf(1, 1)
+	sameMeeting := meetings.ChunkKey{Organization: first.Organization, Meeting: first.Meeting, Segment: 2, Number: 5}
+	for _, key := range []meetings.ChunkKey{first, sameMeeting, second} {
+		if err := store.SaveChunk(context.Background(), key, []byte("sealed")); err != nil {
+			t.Fatalf("save: %v", err)
+		}
+	}
+	leftover := filepath.Join(root, string(first.Organization), string(first.Meeting), ".saving-123")
+	if err := os.WriteFile(leftover, []byte("half"), 0o600); err != nil {
+		t.Fatalf("write leftover: %v", err)
+	}
+
+	once := store.DeleteMeeting(context.Background(), first.Organization, first.Meeting)
+	twice := store.DeleteMeeting(context.Background(), first.Organization, first.Meeting)
+	never := store.DeleteMeeting(context.Background(), first.Organization, meetings.MeetingID(uuid.NewString()))
+
+	files := filesUnder(t, root)
+	if once != nil || twice != nil || never != nil || len(files) != 1 || filepath.Base(filepath.Dir(files[0])) != string(second.Meeting) {
+		t.Fatalf("errors %v %v %v, files %v", once, twice, never, files)
+	}
+}
+
+func TestIntegrationDeletingRefusesAnIdentifierTheServerDidNotGenerateAndRemovesNothing(t *testing.T) {
+	root := t.TempDir()
+	store := audiofiles.New(root)
+	key := keyOf(1, 1)
+	if err := store.SaveChunk(context.Background(), key, []byte("sealed")); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	cases := map[string][2]string{
+		"empty meeting":          {string(key.Organization), ""},
+		"traversal in meeting":   {string(key.Organization), ".."},
+		"empty organization":     {"", string(key.Meeting)},
+		"separator organization": {string(key.Organization) + "/" + string(key.Meeting), string(key.Meeting)},
+		"meeting not canonical":  {string(key.Organization), string(key.Meeting) + "x"},
+	}
+	for name, ids := range cases {
+		err := store.DeleteMeeting(context.Background(), organizations.ID(ids[0]), meetings.MeetingID(ids[1]))
+		if !errors.Is(err, audiofiles.ErrInvalidKey) {
+			t.Errorf("%s: error %v", name, err)
+		}
+	}
+	if len(filesUnder(t, root)) != 1 {
+		t.Fatalf("a refused identifier removed files: %v", filesUnder(t, root))
+	}
+}
