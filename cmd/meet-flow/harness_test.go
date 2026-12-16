@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/RenatoValentim/meet-flow/internal/logging"
+	"github.com/RenatoValentim/meet-flow/internal/meetings"
 	"github.com/RenatoValentim/meet-flow/internal/pgtest"
 	"github.com/RenatoValentim/meet-flow/internal/postgres"
 	"github.com/RenatoValentim/meet-flow/internal/secretbox"
@@ -76,6 +77,8 @@ type harness struct {
 	pool   *pgxpool.Pool
 	mail   *capturedMail
 
+	meetings *meetings.Service
+
 	audioKey       []byte
 	audioDirectory string
 }
@@ -130,6 +133,10 @@ func newHarness(t *testing.T) *harness {
 	})
 	if err != nil {
 		t.Fatalf("new handler: %v", err)
+	}
+	deps := handlerDependencies{pool: applicationPool, clock: h.clock, audio: audioSettings{key: h.audioKey, directory: h.audioDirectory}}
+	if h.meetings, err = newMeetingService(deps, postgres.NewStore(applicationPool)); err != nil {
+		t.Fatalf("new meeting service: %v", err)
 	}
 	h.server = httptest.NewServer(handler)
 	t.Cleanup(h.server.Close)

@@ -65,6 +65,9 @@ func (s *Service) admitChunk(
 		return ErrNotRecordingDevice
 	}
 	now := s.Clock.Now()
+	if deadline, open := found.RecordingDeadline(); open && !now.Before(deadline) {
+		return ErrChunkAfterTimeLimit
+	}
 	if err := ratelimit.Check(ctx, s.Limits, chunkRule(), string(membership), now); err != nil {
 		return err
 	}

@@ -159,3 +159,7 @@ const ActionRecordingFinished Action = "recording_finished"
 // ActionRecordingTakenOver is a Meeting Organizer continuing the recording of a meeting from another
 // device.
 const ActionRecordingTakenOver Action = "recording_taken_over"
+
+// ActionRecordingStoppedAutomatically is the platform finishing the recording of a meeting at its
+// deadline, as if its Meeting Organizer finished it. Its actor is the Meeting Organizer.
+const ActionRecordingStoppedAutomatically Action = "recording_stopped_automatically"

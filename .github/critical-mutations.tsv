@@ -235,3 +235,14 @@ sql-takeover-meeting	internal/postgres/meeting_takeover_store.go	AND mt.id = $1 
 sql-takeover-join	internal/postgres/meeting_takeover_store.go	WHERE d.meeting_id = mt.id AND	WHERE d.meeting_id <> mt.id AND
 sql-takeover-recording	internal/postgres/meeting_takeover_store.go	IN ('recording', 'paused')	IN ('paused')
 sql-takeover-paused	internal/postgres/meeting_takeover_store.go	IN ('recording', 'paused')	IN ('recording')
+rls-read-meetings-platform	internal/postgres/migrations/0038_automatic_stop.sql	FOR SELECT USING (in_platform_scope() AND status IN ('recording', 'paused'))	FOR SELECT USING (in_platform_scope() OR status IN ('recording', 'paused'))
+rls-read-meetings-platform-status	internal/postgres/migrations/0038_automatic_stop.sql	AND status IN ('recording', 'paused'))	AND status IN ('recording', 'paused', 'scheduled'))
+rls-read-recording_confirmations-platform	internal/postgres/migrations/0038_automatic_stop.sql	recording_confirmations_in_platform_scope ON recording_confirmations FOR SELECT USING (in_platform_scope())	recording_confirmations_in_platform_scope ON recording_confirmations FOR ALL USING (in_platform_scope())
+sql-overdue-status	internal/postgres/meeting_auto_stop_store.go	WHERE mt.status IN ('recording', 'paused') AND rc.confirmed_at <= $1`	WHERE mt.status IN ('recording', 'paused', 'uploading') AND rc.confirmed_at <= $1`
+sql-overdue-paused	internal/postgres/meeting_auto_stop_store.go	WHERE mt.status IN ('recording', 'paused') AND	WHERE mt.status IN ('recording') AND
+sql-overdue-deadline	internal/postgres/meeting_auto_stop_store.go	rc.confirmed_at <= $1`	rc.confirmed_at >= $1`
+sql-overdue-join	internal/postgres/meeting_auto_stop_store.go	JOIN recording_confirmations rc ON rc.meeting_id = mt.id	JOIN recording_confirmations rc ON rc.meeting_id <> mt.id
+sql-stop-organizer	internal/postgres/meeting_auto_stop_store.go	JOIN memberships m ON m.id = mt.organizer_membership_id	JOIN memberships m ON m.id <> mt.organizer_membership_id
+sql-stop-held-chunks	internal/postgres/meeting_auto_stop_store.go	FROM audio_chunks WHERE meeting_id = $1`	FROM audio_chunks WHERE meeting_id <> $1`
+sql-meeting-recording-start	internal/postgres/meeting_store.go	LEFT JOIN recording_confirmations rc ON rc.meeting_id = mt.id`	LEFT JOIN recording_confirmations rc ON rc.meeting_id <> mt.id`
+sql-overdue-columns	internal/postgres/meeting_auto_stop_store.go	SELECT mt.organization_id::text, mt.id::text	SELECT mt.id::text, mt.organization_id::text
