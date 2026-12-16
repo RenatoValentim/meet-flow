@@ -12,9 +12,9 @@ import (
 
 const (
 	selectAudioDueForExpiry = `SELECT mt.organization_id::text, mt.id::text FROM meetings mt
-		WHERE mt.status = 'recorded' AND mt.audio_state = 'available' AND mt.recorded_at <= $1
+		WHERE mt.recorded_at <= $1
 		ORDER BY mt.recorded_at, mt.id`
-	markAudioExpired = `UPDATE meetings SET audio_state = 'expired' WHERE id = $1 AND status = 'recorded' AND audio_state = 'available'`
+	markAudioExpired = `UPDATE meetings SET audio_state = 'expired' WHERE id = $1 AND audio_state = 'available'`
 )
 
 // AudioDueForExpiry returns the audio of every meeting, in any Organization, that became Recorded at or
