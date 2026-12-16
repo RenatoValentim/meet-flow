@@ -3,6 +3,10 @@ name: Mutation testing
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".claude/**"
   workflow_call:
     inputs:
       deploy:
