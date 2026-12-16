@@ -16,6 +16,7 @@ const (
 	codeTooManyPresent        errorCode = "too_many_present"
 	codePauseDenied           errorCode = "pause_denied"
 	codeResumeDenied          errorCode = "resume_denied"
+	codeTakeOverDenied        errorCode = "take_over_denied"
 	codeMeetingNotRecording   errorCode = "meeting_not_recording"
 	codeMeetingNotPaused      errorCode = "meeting_not_paused"
 )
@@ -59,6 +60,10 @@ func classifyPause(err error) (apiError, bool) {
 		return apiError{http.StatusForbidden, codeResumeDenied,
 			"Only the Meeting Organizer resumes recording, and only while placed in the meeting's Department as Manager or " +
 				"Collaborator. Ask the Meeting Organizer, or an Organization Admin to restore your place in the Department."}, true
+	case errors.Is(err, meetings.ErrTakeOverDenied):
+		return apiError{http.StatusForbidden, codeTakeOverDenied,
+			"Only the Meeting Organizer continues a recording on another device, and only while placed in the meeting's Department as " +
+				"Manager or Collaborator. Ask the Meeting Organizer, or an Organization Admin to restore your place in the Department."}, true
 	case errors.Is(err, meetings.ErrMeetingNotRecording):
 		return apiError{http.StatusConflict, codeMeetingNotRecording,
 			"Only a meeting that is recording can be paused, and this one is " + currentState(err) + ". Open the meeting to see its state."}, true

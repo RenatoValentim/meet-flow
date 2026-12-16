@@ -8,6 +8,13 @@ func denialOf(action Action) error {
 		return ErrCancelDenied
 	case ActionAddParticipant, ActionRemoveParticipant:
 		return ErrParticipantsDenied
+	default:
+		return recordingDenialOf(action)
+	}
+}
+
+func recordingDenialOf(action Action) error {
+	switch action {
 	case ActionStart:
 		return ErrStartDenied
 	case ActionPause:
@@ -16,6 +23,8 @@ func denialOf(action Action) error {
 		return ErrResumeDenied
 	case ActionFinish:
 		return ErrFinishDenied
+	case ActionTakeOver:
+		return ErrTakeOverDenied
 	case ActionSendAudio:
 		return ErrSendAudioDenied
 	default:

@@ -155,3 +155,7 @@ const ActionRecordingStarted Action = "recording_started"
 // ActionRecordingFinished is a Meeting Organizer or Department Manager finishing the recording of a
 // meeting.
 const ActionRecordingFinished Action = "recording_finished"
+
+// ActionRecordingTakenOver is a Meeting Organizer continuing the recording of a meeting from another
+// device.
+const ActionRecordingTakenOver Action = "recording_taken_over"

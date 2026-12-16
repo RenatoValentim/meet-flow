@@ -53,6 +53,9 @@ var (
 	ErrPauseDenied = errors.New("pause denied")
 	// ErrResumeDenied means the caller may not resume the recording, for the reasons of ErrPauseDenied.
 	ErrResumeDenied = errors.New("resume denied")
+	// ErrTakeOverDenied means the caller may not continue the recording on another device, for the
+	// reasons of ErrPauseDenied.
+	ErrTakeOverDenied = errors.New("take over denied")
 	// ErrMeetingNotRecording means the meeting is not Recording, so it cannot be paused. It is always
 	// wrapped in a StateRefusal that names the current state.
 	ErrMeetingNotRecording = errors.New("meeting not recording")
