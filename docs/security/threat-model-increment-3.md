@@ -1,6 +1,6 @@
 # Threat Model: Increment 3
 
-- **Status:** Proposed
+- **Status:** Approved by the project owner
 - **Date:** 2026-12-15
 - **Scope:** audio chunks, the recording device, pause and finish, the time limit, playback, discard, and expiry, as specified in issue #45
 - **Not in scope:** any client (PWA or native app), audio kept on the phone before upload, transcription, and sharing. Review this model again before each of them is built.
@@ -74,7 +74,7 @@ Severity reflects the impact if the threat succeeds with no mitigation. Ticket n
 
 ## Accepted residual risks
 
-Pending approval by the project owner.
+Accepted by the project owner on 2026-12-15.
 
 | ID | Risk | Why it is accepted now | Revisit |
 |---|---|---|---|
