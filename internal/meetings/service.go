@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
+	"github.com/RenatoValentim/meet-flow/internal/ratelimit"
 )
 
 // Clock tells the current time.
@@ -71,6 +72,10 @@ type Dependencies struct {
 	Store      Store
 	Roster     ParticipantStore
 	Recording  RecordingStore
+	Chunks     ChunkStore
+	Audio      AudioStore
+	Sealer     ChunkSealer
+	Limits     ratelimit.Store
 }
 
 // Service runs meeting operations.

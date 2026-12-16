@@ -1,0 +1,48 @@
+package meetings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/RenatoValentim/meet-flow/internal/organizations"
+)
+
+// ChunkKey identifies a chunk of audio: the Organization and meeting it belongs to, the segment of the
+// recording it is part of, and its number inside the segment.
+type ChunkKey struct {
+	Organization organizations.ID
+	Meeting      MeetingID
+	Segment      int
+	Number       int
+}
+
+// Owner returns the bytes that bind a sealed chunk to its identity. A chunk opens only with the Owner of
+// the key it was sealed for, so a stored file swapped with another chunk's file cannot be opened.
+func (k ChunkKey) Owner() []byte {
+	return fmt.Appendf(nil, "%s/%s/%d/%d", k.Organization, k.Meeting, k.Segment, k.Number)
+}
+
+// AudioStore keeps sealed audio outside the database. It never sees audio in the clear.
+type AudioStore interface {
+	// SaveChunk keeps sealed under key, replacing any earlier value as a whole. It refuses a key whose
+	// identifiers are not those the platform generates.
+	SaveChunk(ctx context.Context, key ChunkKey, sealed []byte) error
+}
+
+// ChunkStore keeps what the platform knows about the chunks of a meeting and about its recording device.
+type ChunkStore interface {
+	// DeviceSecretHash returns the hash of the secret of the device that records meeting. It returns
+	// ErrNotRecordingDevice when the meeting has no recording device.
+	DeviceSecretHash(ctx context.Context, organization organizations.ID, meeting MeetingID) (DeviceSecretHash, error)
+	// AcceptChunk keeps chunk once. When chunk.Key is new, it calls save inside the same transaction
+	// and keeps the chunk only if save succeeds. When the key is already kept with the same checksum and
+	// position, it reports duplicate and calls nothing. It returns ErrChunkConflict when the key is kept with
+	// another checksum or position, and ErrMeetingNotFound for a meeting the Organization does not have.
+	AcceptChunk(ctx context.Context, chunk NewChunk, save func(ctx context.Context) error) (duplicate bool, err error)
+}
+
+// ChunkSealer encrypts a chunk so it opens only for its owner.
+type ChunkSealer interface {
+	// Seal encrypts plaintext and binds it to owner.
+	Seal(plaintext, owner []byte) ([]byte, error)
+}
