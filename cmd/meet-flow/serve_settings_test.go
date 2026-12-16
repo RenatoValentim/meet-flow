@@ -21,9 +21,14 @@ func TestRunNamesAMissingServeSetting(t *testing.T) {
 		{"serve without mail sender", map[string]string{
 			envListenAddress: "127.0.0.1:0", envSecondFactorKey: validKey, envPublicBaseURL: testBaseURL,
 			envSMTPAddress: "localhost:25"}, envMailFrom},
-		{"serve without database", map[string]string{
-			envListenAddress: "127.0.0.1:0", envSecondFactorKey: validKey, envPublicBaseURL: testBaseURL,
-			envSMTPAddress: "localhost:25", envMailFrom: "noreply@meet.example"}, envApplicationDatabaseURL},
+		{"serve without audio key", mailSettings(validKey, nil), envAudioKey},
+		{"serve with a short audio key", mailSettings(validKey, map[string]string{
+			envAudioKey: base64.StdEncoding.EncodeToString(make([]byte, 16)), envAudioDirectory: "/var/audio"}), envAudioKey},
+		{"serve with an undecodable audio key", mailSettings(validKey, map[string]string{
+			envAudioKey: "!!!", envAudioDirectory: "/var/audio"}), envAudioKey},
+		{"serve without audio directory", mailSettings(validKey, map[string]string{envAudioKey: validKey}), envAudioDirectory},
+		{"serve without database", mailSettings(validKey, map[string]string{
+			envAudioKey: validKey, envAudioDirectory: "/var/audio"}), envApplicationDatabaseURL},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -37,4 +42,15 @@ func TestRunNamesAMissingServeSetting(t *testing.T) {
 			}
 		})
 	}
+}
+
+func mailSettings(validKey string, more map[string]string) map[string]string {
+	settings := map[string]string{
+		envListenAddress: "127.0.0.1:0", envSecondFactorKey: validKey, envPublicBaseURL: testBaseURL,
+		envSMTPAddress: "localhost:25", envMailFrom: "noreply@meet.example",
+	}
+	for key, value := range more {
+		settings[key] = value
+	}
+	return settings
 }

@@ -66,7 +66,7 @@ func classifyPause(err error) (apiError, bool) {
 		return apiError{http.StatusConflict, codeMeetingNotPaused,
 			"Only a paused meeting can be resumed, and this one is " + currentState(err) + ". Open the meeting to see its state."}, true
 	default:
-		return apiError{}, false
+		return classifyAudio(err)
 	}
 }
 

@@ -52,15 +52,15 @@ func (s *Service) ReceiveChunk(
 func (s *Service) admitChunk(
 	ctx context.Context, id organizations.ID, found Meeting, membership directory.MembershipID, secret string,
 ) error {
+	if found.Status != StatusRecording && found.Status != StatusPaused {
+		return StateRefusal{Refusal: ErrMeetingNotAcceptingAudio, Current: found.Status}
+	}
 	stored, err := s.Chunks.DeviceSecretHash(ctx, id, found.ID)
 	if err != nil {
 		return fmt.Errorf("read recording device: %w", err)
 	}
 	if secret == "" || !stored.matches(secret) {
 		return ErrNotRecordingDevice
-	}
-	if found.Status != StatusRecording && found.Status != StatusPaused {
-		return StateRefusal{Refusal: ErrMeetingNotAcceptingAudio, Current: found.Status}
 	}
 	now := s.Clock.Now()
 	if err := ratelimit.Check(ctx, s.Limits, chunkRule(), string(membership), now); err != nil {
@@ -76,7 +76,7 @@ func (s *Service) readChunk(key ChunkKey, input ChunkInput) (NewChunk, []byte, e
 	}
 	audio, err := io.ReadAll(io.LimitReader(input.Audio, MaxChunkBytes+1))
 	if err != nil {
-		return NewChunk{}, nil, fmt.Errorf("read audio: %w", err)
+		return NewChunk{}, nil, fmt.Errorf("%w: %w", ErrChunkIncomplete, err)
 	}
 	if err := checkAudio(audio, checksum); err != nil {
 		return NewChunk{}, nil, err

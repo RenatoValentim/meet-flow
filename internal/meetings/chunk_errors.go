@@ -20,6 +20,9 @@ var (
 	// segment from 1 to MaxSegment, a number from 1 to MaxChunkNumber, a position of zero or more, a
 	// checksum of 64 hexadecimal digits, and at least one byte of audio.
 	ErrInvalidChunk = errors.New("invalid chunk")
+	// ErrChunkIncomplete means the audio of the chunk could not be read to its end, for example because
+	// the connection dropped. Nothing is stored.
+	ErrChunkIncomplete = errors.New("chunk incomplete")
 	// ErrChunkChecksumMismatch means the SHA-256 of the audio is not the checksum the chunk carries.
 	ErrChunkChecksumMismatch = errors.New("chunk checksum mismatch")
 	// ErrChunkAfterTimeLimit means the chunk is placed at or after RecordingLimit.

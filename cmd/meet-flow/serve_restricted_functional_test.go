@@ -42,6 +42,7 @@ func TestRunReportsAnUnparsableApplicationConnectionWithoutEchoingIt(t *testing.
 	h := &harness{t: t, env: map[string]string{
 		envListenAddress: "127.0.0.1:0", envSecondFactorKey: strings.Repeat("A", 43) + "=",
 		envPublicBaseURL: testBaseURL, envSMTPAddress: "127.0.0.1:1", envMailFrom: "noreply@meet.example",
+		envAudioKey: strings.Repeat("B", 43) + "=", envAudioDirectory: t.TempDir(),
 		envApplicationDatabaseURL: "postgres://user:hunter2@bad host:notaport/db",
 	}}
 
