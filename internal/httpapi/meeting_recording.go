@@ -13,6 +13,7 @@ const (
 	routeStartRecording  = "POST /organizations/{organization}/meetings/{meeting}/recording"
 	routePauseRecording  = "POST /organizations/{organization}/meetings/{meeting}/pause"
 	routeResumeRecording = "POST /organizations/{organization}/meetings/{meeting}/resume"
+	routeTakeOver        = "POST /organizations/{organization}/meetings/{meeting}/recording-device"
 )
 
 // MeetingRecorder starts, pauses, and resumes the recording of meetings.
@@ -22,6 +23,7 @@ type MeetingRecorder interface {
 	) (meetings.Confirmation, error)
 	Pause(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (meetings.Meeting, error)
 	Resume(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (meetings.Meeting, error)
+	TakeOverRecording(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (meetings.TakenOver, error)
 }
 
 type startRequest struct {
@@ -46,13 +48,14 @@ type confirmationResponse struct {
 }
 
 // WithMeetingRecording adds the routes that confirm the Recording Notice and start recording, and that
-// pause and resume it.
+// pause and resume it, and the route that continues it on another device.
 func WithMeetingRecording(recorder MeetingRecorder) Option {
 	return func(a *api, mux *http.ServeMux) {
 		a.recorder = recorder
 		mux.HandleFunc(routeStartRecording, a.startRecording)
 		mux.HandleFunc(routePauseRecording, a.pauseRecording)
 		mux.HandleFunc(routeResumeRecording, a.resumeRecording)
+		mux.HandleFunc(routeTakeOver, a.takeOverRecording)
 	}
 }
 
@@ -105,4 +108,22 @@ func (a *api) changeRecording(
 		return
 	}
 	writeJSON(w, http.StatusOK, presentMeeting(changed))
+}
+
+type takeOverResponse struct {
+	MeetingID    string `json:"meeting_id"`
+	DeviceSecret string `json:"recording_device_secret"`
+}
+
+func (a *api) takeOverRecording(w http.ResponseWriter, r *http.Request) {
+	session, ok := a.authenticateRequest(w, r)
+	if !ok {
+		return
+	}
+	taken, err := a.recorder.TakeOverRecording(r.Context(), memberOf(session), pathOrganizationID(r), r.PathValue(pathMeeting))
+	if err != nil {
+		a.writeFailure(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, takeOverResponse{MeetingID: string(taken.Meeting), DeviceSecret: taken.DeviceSecret})
 }

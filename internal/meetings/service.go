@@ -62,6 +62,11 @@ type RecordingStore interface {
 	// one transaction, with no Audit Record. It returns ErrMeetingNotFound, or a StateRefusal of
 	// ErrMeetingNotPaused naming the current state.
 	ResumeRecording(ctx context.Context, resume RecordingTransition) (Meeting, error)
+	// TakeOverRecording replaces the recording device secret hash of the Recording or Paused meeting with
+	// takeover.DeviceSecretHash and stores takeover.Record in the same transaction, or changes nothing.
+	// It returns ErrMeetingNotFound, or a StateRefusal of ErrMeetingNotAcceptingAudio naming the current
+	// state.
+	TakeOverRecording(ctx context.Context, takeover NewTakeover) error
 }
 
 // Dependencies are the collaborators of a Service.

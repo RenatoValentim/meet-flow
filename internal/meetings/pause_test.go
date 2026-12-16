@@ -11,8 +11,9 @@ import (
 )
 
 type pauseRecorder struct {
-	pauses  []meetings.RecordingTransition
-	resumes []meetings.RecordingTransition
+	pauses    []meetings.RecordingTransition
+	resumes   []meetings.RecordingTransition
+	takeovers []meetings.NewTakeover
 }
 
 func (f *fakeStore) PauseRecording(_ context.Context, pause meetings.RecordingTransition) (meetings.Meeting, error) {

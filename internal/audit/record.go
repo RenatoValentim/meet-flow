@@ -151,3 +151,7 @@ const ActionMeetingCancelled Action = "meeting_cancelled"
 // ActionRecordingStarted is a Meeting Organizer confirming the Recording Notice and starting the
 // recording of a meeting.
 const ActionRecordingStarted Action = "recording_started"
+
+// ActionRecordingTakenOver is a Meeting Organizer continuing the recording of a meeting from another
+// device.
+const ActionRecordingTakenOver Action = "recording_taken_over"

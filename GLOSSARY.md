@@ -114,3 +114,15 @@ _Avoid_: Cooldown, Admin lock
 **Inactive Department**:
 A Department with no Department Assignments whose history is preserved.
 _Avoid_: Deleted department, Archived department
+
+**Recording Device**:
+The device that started a recording and holds its secret, so only it sends audio for that recording.
+_Avoid_: Client, Phone, Source
+
+**Segment**:
+One start of capture on a recording device, holding numbered chunks that play on their own when joined in order.
+_Avoid_: Part, Take, Session
+
+**Audio Chunk**:
+A numbered piece of a segment, placed in time from the recording start and stored once, encrypted.
+_Avoid_: Fragment, Upload, Packet

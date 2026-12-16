@@ -14,6 +14,8 @@ func denialOf(action Action) error {
 		return ErrPauseDenied
 	case ActionResume:
 		return ErrResumeDenied
+	case ActionTakeOver:
+		return ErrTakeOverDenied
 	case ActionSendAudio:
 		return ErrSendAudioDenied
 	default:

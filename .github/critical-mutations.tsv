@@ -212,3 +212,8 @@ sql-chunk-insert-meeting	internal/postgres/audio_chunk_store.go	FROM meetings mt
 sql-chunk-kept-meeting	internal/postgres/audio_chunk_store.go	FROM audio_chunks WHERE meeting_id = $1 AND	FROM audio_chunks WHERE meeting_id <> $1 AND
 sql-chunk-kept-segment	internal/postgres/audio_chunk_store.go	AND segment = $2 AND number = $3`	AND segment <> $2 AND number = $3`
 sql-chunk-kept-number	internal/postgres/audio_chunk_store.go	AND segment = $2 AND number = $3`	AND segment = $2 AND number <> $3`
+grant-recording-device-secret-only	internal/postgres/migrations/0036_recording_takeover.sql	GRANT UPDATE (secret_hash) ON recording_devices TO	GRANT UPDATE ON recording_devices TO
+sql-takeover-meeting	internal/postgres/meeting_takeover_store.go	AND mt.id = $1 AND mt.status IN	AND mt.id <> $1 AND mt.status IN
+sql-takeover-join	internal/postgres/meeting_takeover_store.go	WHERE d.meeting_id = mt.id AND	WHERE d.meeting_id <> mt.id AND
+sql-takeover-recording	internal/postgres/meeting_takeover_store.go	IN ('recording', 'paused')	IN ('paused')
+sql-takeover-paused	internal/postgres/meeting_takeover_store.go	IN ('recording', 'paused')	IN ('recording')
