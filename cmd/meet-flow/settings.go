@@ -16,8 +16,6 @@ const (
 	envTrustedProxy           = "MEET_FLOW_TRUSTED_PROXY"
 )
 
-var errInvalidSecondFactorKey = errors.New(envSecondFactorKey + " must be the base64 encoding of 32 bytes")
-
 func requireSetting(getenv func(string) string, key string) (string, error) {
 	value := getenv(key)
 	if value == "" {
@@ -27,13 +25,17 @@ func requireSetting(getenv func(string) string, key string) (string, error) {
 }
 
 func secondFactorKey(getenv func(string) string) ([]byte, error) {
-	encoded, err := requireSetting(getenv, envSecondFactorKey)
+	return base64Key(getenv, envSecondFactorKey)
+}
+
+func base64Key(getenv func(string) string, name string) ([]byte, error) {
+	encoded, err := requireSetting(getenv, name)
 	if err != nil {
 		return nil, err
 	}
 	key, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil || len(key) != secretbox.KeySize {
-		return nil, errInvalidSecondFactorKey
+		return nil, errors.New(name + " must be the base64 encoding of 32 bytes")
 	}
 	return key, nil
 }

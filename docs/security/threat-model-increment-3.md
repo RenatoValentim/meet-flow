@@ -26,6 +26,8 @@ Severity reflects the impact if the threat succeeds with no mitigation. Ticket n
 | ISO-8 | A query on chunks, segments, or audio state forgets the Organization filter | Critical | Scope in one place, cover every new table with Row-Level Security, and add its critical mutations | #48, #50, #52, #53, #54 |
 | ISO-9 | A stored file is reached through a path built from client input | Critical | File locations come only from server-generated identifiers checked against the Organization; client values never reach a path | #48, #52 |
 
+| ISO-10 | A background job reads more than it needs: the automatic stop sees every Organization's active recordings, and the expiry sees every Organization's audio | High | Narrow, read-only scopes that only the background jobs enter: the platform scope may only SELECT meetings in Recording or Paused and their recording confirmations (migration 0038); the audio expiry scope may only SELECT Recorded meetings whose audio is available (`in_audio_expiry_scope`, migration 0041). Every write runs in the scope of one Organization, and each policy has its critical mutations | #51, #54 |
+
 ### Recording device
 
 | ID | Threat | Severity | Mitigation | Tickets |
@@ -38,7 +40,7 @@ Severity reflects the impact if the threat succeeds with no mitigation. Ticket n
 | ID | Threat | Severity | Mitigation | Tickets |
 |---|---|---|---|---|
 | INT-1 | A chunk is altered, or replaced by a later upload | High | TLS in transit, a SHA-256 checksum checked on arrival, and no overwrite: different bytes under the same identity are refused | #48 |
-| INT-2 | A meeting with missing audio shows as complete | High | Gaps are computed by the platform from segments and pauses, never reported by the client | #50 |
+| INT-2 | A meeting with missing audio shows as complete | High | Gaps are computed by the platform from segments, pauses, and the recording's start and finish, never reported by the client. A finish whose segment ends before its last chunk or after the finish moment is refused | #50, #51 |
 | INT-3 | Audio is added to a closed record | High | After finishing, only chunks declared missing are accepted; nothing after Recorded, the deadline, or a discard | #50, #51, #53 |
 | INT-4 | A stored file is swapped with another chunk's file | Medium | Each chunk is encrypted with its identity (Organization, meeting, segment, number) as authenticated data, so a swapped file fails to open | #48 |
 

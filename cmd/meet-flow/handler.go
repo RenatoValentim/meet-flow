@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/RenatoValentim/meet-flow/internal/audiofiles"
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/httpapi"
 	"github.com/RenatoValentim/meet-flow/internal/identity"
@@ -36,6 +37,7 @@ type handlerDependencies struct {
 	baseURL         string
 	mailer          mailer
 	trustedProxy    string
+	audio           audioSettings
 }
 
 type mailer interface {
@@ -60,8 +62,11 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		Clock: deps.clock, Randomness: rand.Reader, Admins: store, Store: store, Statuses: store,
 	})
 	invitations := newDirectory(deps, store, hasher, box)
-	meetingService := newMeetingService(deps, store)
-	return httpapi.NewHandler(service, organizationService, deps.logger,
+	meetingOptions, err := newMeetingOptions(deps, store)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.NewHandler(service, organizationService, deps.logger, append(meetingOptions,
 		httpapi.WithInvitations(invitations, invitations, invitations),
 		httpapi.WithMemberInvitations(invitations),
 		httpapi.WithDepartmentPeople(invitations),
@@ -73,17 +78,30 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		httpapi.WithGovernance(invitations),
 		httpapi.WithPlatformAdmins(service),
 		httpapi.WithUserBlocks(service),
-		httpapi.WithMeetings(meetingService),
-		httpapi.WithMeetingParticipants(meetingService),
-		httpapi.WithMeetingRecording(meetingService),
-		httpapi.WithRecordingNotices(meetings.NewNoticeService(meetings.NoticeDependencies{
-			Clock: deps.clock, Randomness: rand.Reader, PlatformAdmins: store, OrganizationAdmins: store, Actors: store, Store: store,
-		})),
 		httpapi.WithTrustedProxy(deps.trustedProxy),
 		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
 		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
 			Clock: deps.clock, Randomness: rand.Reader, Store: store, Statuses: store,
-		}))), nil
+		})))...), nil
+}
+
+func newMeetingOptions(deps handlerDependencies, store *postgres.Store) ([]httpapi.Option, error) {
+	meetingService, err := newMeetingService(deps, store)
+	if err != nil {
+		return nil, err
+	}
+	return []httpapi.Option{
+		httpapi.WithMeetings(meetingService),
+		httpapi.WithMeetingParticipants(meetingService),
+		httpapi.WithMeetingRecording(meetingService),
+		httpapi.WithMeetingAudio(meetingService),
+		httpapi.WithMeetingListening(meetingService),
+		httpapi.WithRecordingFinish(meetingService),
+		httpapi.WithAudioDiscard(meetingService),
+		httpapi.WithRecordingNotices(meetings.NewNoticeService(meetings.NoticeDependencies{
+			Clock: deps.clock, Randomness: rand.Reader, PlatformAdmins: store, OrganizationAdmins: store, Actors: store, Store: store,
+		})),
+	}, nil
 }
 
 func newDirectory(deps handlerDependencies, store *postgres.Store, hasher *passwordhash.Hasher, box *secretbox.Box) *directory.Service {
@@ -107,8 +125,13 @@ func newIdentity(
 	})
 }
 
-func newMeetingService(deps handlerDependencies, store *postgres.Store) *meetings.Service {
+func newMeetingService(deps handlerDependencies, store *postgres.Store) (*meetings.Service, error) {
+	audioBox, err := secretbox.New(deps.audio.key, rand.Reader)
+	if err != nil {
+		return nil, fmt.Errorf("create audio secret box: %w", err)
+	}
 	return meetings.NewService(meetings.Dependencies{
 		Clock: deps.clock, Randomness: rand.Reader, Actors: store, Store: store, Roster: store, Recording: store,
-	})
+		Chunks: store, Finishing: store, Discarding: store, Expiry: store, AutoStops: store, Audio: audiofiles.New(deps.audio.directory), Sealer: audioBox, Limits: store,
+	}), nil
 }

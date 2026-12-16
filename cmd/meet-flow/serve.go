@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/RenatoValentim/meet-flow/internal/logging"
+	"github.com/RenatoValentim/meet-flow/internal/postgres"
 	"github.com/RenatoValentim/meet-flow/internal/smtpmail"
 )
 
@@ -26,20 +27,37 @@ const (
 	maxHeaderBytes    = 16 << 10
 )
 
+type serveSettings struct {
+	address string
+	key     []byte
+	baseURL string
+	mail    smtpmail.Config
+	audio   audioSettings
+}
+
+func readServeSettings(getenv func(string) string) (serveSettings, error) {
+	var settings serveSettings
+	var err error
+	if settings.address, err = requireSetting(getenv, envListenAddress); err != nil {
+		return serveSettings{}, err
+	}
+	if settings.key, err = secondFactorKey(getenv); err != nil {
+		return serveSettings{}, err
+	}
+	if settings.baseURL, err = publicBaseURL(getenv); err != nil {
+		return serveSettings{}, err
+	}
+	if settings.mail, err = mailConfig(getenv); err != nil {
+		return serveSettings{}, err
+	}
+	if settings.audio, err = audioConfig(getenv); err != nil {
+		return serveSettings{}, err
+	}
+	return settings, nil
+}
+
 func serve(ctx context.Context, inv invocation) error {
-	address, err := requireSetting(inv.getenv, envListenAddress)
-	if err != nil {
-		return err
-	}
-	key, err := secondFactorKey(inv.getenv)
-	if err != nil {
-		return err
-	}
-	baseURL, err := publicBaseURL(inv.getenv)
-	if err != nil {
-		return err
-	}
-	mail, err := mailConfig(inv.getenv)
+	settings, err := readServeSettings(inv.getenv)
 	if err != nil {
 		return err
 	}
@@ -50,11 +68,22 @@ func serve(ctx context.Context, inv invocation) error {
 	defer pool.Close()
 
 	logHandler := logging.NewHandler(inv.stderr)
-	handler, err := newHandler(ctx, servedDependencies(inv, pool, key, baseURL, mail, logHandler))
+	dependencies := servedDependencies(inv, pool, settings, logHandler)
+	handler, err := newHandler(ctx, dependencies)
 	if err != nil {
 		return err
 	}
-	listener, err := (&net.ListenConfig{}).Listen(ctx, networkTCP, address)
+	stopAutoStop, err := startAutoStop(ctx, dependencies, postgres.NewStore(pool))
+	if err != nil {
+		return err
+	}
+	defer stopAutoStop()
+	stopExpiry, err := startAudioExpiry(ctx, dependencies)
+	if err != nil {
+		return err
+	}
+	defer stopExpiry()
+	listener, err := (&net.ListenConfig{}).Listen(ctx, networkTCP, settings.address)
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
@@ -97,13 +126,28 @@ func serveUntilDone(ctx context.Context, server *http.Server, listener net.Liste
 	return nil
 }
 
-func servedDependencies(
-	inv invocation, pool *pgxpool.Pool, key []byte, baseURL string, mail smtpmail.Config, logHandler slog.Handler,
-) handlerDependencies {
+func servedDependencies(inv invocation, pool *pgxpool.Pool, settings serveSettings, logHandler slog.Handler) handlerDependencies {
 	logger := slog.New(logHandler)
 	return handlerDependencies{
-		pool: pool, secondFactorKey: key, clock: systemClock{}, logger: logger, baseURL: baseURL,
-		mailer:       backgroundMailer{mailer: smtpmail.New(mail, smtp.SendMail), logger: logger},
-		trustedProxy: inv.getenv(envTrustedProxy),
+		pool: pool, secondFactorKey: settings.key, clock: systemClock{}, logger: logger, baseURL: settings.baseURL,
+		mailer:       backgroundMailer{mailer: smtpmail.New(settings.mail, smtp.SendMail), logger: logger},
+		trustedProxy: inv.getenv(envTrustedProxy), audio: settings.audio,
 	}
+}
+
+func startAutoStop(ctx context.Context, deps handlerDependencies, store *postgres.Store) (func(), error) {
+	stopper, err := newMeetingService(deps, store)
+	if err != nil {
+		return nil, err
+	}
+	running, cancel := context.WithCancel(ctx)
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		runAutoStop(running, stopper, autoStopInterval, deps.logger)
+	}()
+	return func() {
+		cancel()
+		<-stopped
+	}, nil
 }

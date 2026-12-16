@@ -10,6 +10,7 @@ const (
 	settingPlatformScope      = "meet_flow.platform_scope"
 	settingActiveOrganization = "meet_flow.active_organization"
 	settingActingUser         = "meet_flow.acting_user"
+	settingAudioExpiryScope   = "meet_flow.audio_expiry_scope"
 	platformScopeOn           = "on"
 	applyScope                = `SELECT set_config($1, $2, true)`
 )
@@ -21,6 +22,10 @@ type scope struct {
 
 func platformScope() scope {
 	return scope{setting: settingPlatformScope, value: platformScopeOn}
+}
+
+func audioExpiryScope() scope {
+	return scope{setting: settingAudioExpiryScope, value: platformScopeOn}
 }
 
 func (s *Store) inScope(ctx context.Context, current scope, work func(tx pgx.Tx) error) error {

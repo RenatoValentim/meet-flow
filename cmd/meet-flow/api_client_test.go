@@ -53,9 +53,14 @@ func (h *harness) request(method, path, bearer, body string) apiResponse {
 	if bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+bearer)
 	}
+	return h.do(req)
+}
+
+func (h *harness) do(req *http.Request) apiResponse {
+	h.t.Helper()
 	res, err := h.server.Client().Do(req)
 	if err != nil {
-		h.t.Fatalf("%s %s: %v", method, path, err)
+		h.t.Fatalf("%s %s: %v", req.Method, req.URL.Path, err)
 	}
 	defer func() { _ = res.Body.Close() }()
 	payload, err := io.ReadAll(res.Body)

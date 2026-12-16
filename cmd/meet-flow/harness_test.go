@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/RenatoValentim/meet-flow/internal/logging"
+	"github.com/RenatoValentim/meet-flow/internal/meetings"
 	"github.com/RenatoValentim/meet-flow/internal/pgtest"
 	"github.com/RenatoValentim/meet-flow/internal/postgres"
 	"github.com/RenatoValentim/meet-flow/internal/secretbox"
@@ -75,6 +76,11 @@ type harness struct {
 	logs   *syncBuffer
 	pool   *pgxpool.Pool
 	mail   *capturedMail
+
+	meetings *meetings.Service
+
+	audioKey       []byte
+	audioDirectory string
 }
 
 func newHarness(t *testing.T) *harness {
@@ -82,18 +88,22 @@ func newHarness(t *testing.T) *harness {
 	ctx := context.Background()
 	key := bytes.Repeat([]byte{42}, secretbox.KeySize)
 	h := &harness{
-		t:     t,
-		clock: &testClock{now: time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)},
-		logs:  &syncBuffer{},
-		mail:  &capturedMail{},
+		audioKey:       bytes.Repeat([]byte{7}, secretbox.KeySize),
+		audioDirectory: t.TempDir(),
+		t:              t,
+		clock:          &testClock{now: time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)},
+		logs:           &syncBuffer{},
+		mail:           &capturedMail{},
 		env: map[string]string{
 			envDatabaseURL:     pgtest.Database(t),
 			envSecondFactorKey: base64.StdEncoding.EncodeToString(key),
+			envAudioKey:        base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, secretbox.KeySize)),
 			envPublicBaseURL:   testBaseURL,
 			envSMTPAddress:     "127.0.0.1:1",
 			envMailFrom:        "noreply@meet.example",
 		},
 	}
+	h.env[envAudioDirectory] = h.audioDirectory
 	if code, _, stderr := h.command("", commandMigrate); code != exitOK {
 		t.Fatalf("migrate exited %d: %s", code, stderr)
 	}
@@ -112,16 +122,21 @@ func newHarness(t *testing.T) *harness {
 	}
 	t.Cleanup(applicationPool.Close)
 
-	handler, err := newHandler(ctx, handlerDependencies{
+	deps := handlerDependencies{
 		pool:            applicationPool,
 		secondFactorKey: key,
 		clock:           h.clock,
 		logger:          slog.New(logging.NewHandler(h.logs)),
 		baseURL:         testBaseURL,
 		mailer:          h.mail,
-	})
+		audio:           audioSettings{key: h.audioKey, directory: h.audioDirectory},
+	}
+	handler, err := newHandler(ctx, deps)
 	if err != nil {
 		t.Fatalf("new handler: %v", err)
+	}
+	if h.meetings, err = newMeetingService(deps, postgres.NewStore(applicationPool)); err != nil {
+		t.Fatalf("new meeting service: %v", err)
 	}
 	h.server = httptest.NewServer(handler)
 	t.Cleanup(h.server.Close)
@@ -176,4 +191,13 @@ func secretFromOutput(t *testing.T, stdout string) []byte {
 
 func (h *harness) code(secret []byte) string {
 	return totp.Code(secret, totp.StepAt(h.clock.Now()))
+}
+
+func (h *harness) expireAudio(t *testing.T) meetings.ExpiryResult {
+	t.Helper()
+	result, err := h.meetings.ExpireAudio(context.Background())
+	if err != nil || len(result.Failures) != 0 {
+		t.Fatalf("expire audio: %+v (%v)", result, err)
+	}
+	return result
 }

@@ -154,7 +154,7 @@ sql-notice-platform-latest	internal/postgres/notice_store.go	published_at FROM p
 sql-notice-org-next-version	internal/postgres/notice_store.go	COALESCE(MAX(version), 0) + 1, $2, $3, $4 FROM organization_recording_notices	COALESCE(MAX(version), 0) + 2, $2, $3, $4 FROM organization_recording_notices
 sql-notice-platform-next-version	internal/postgres/notice_store.go	COALESCE(MAX(version), 0) + 1, $2, $3, $4 FROM platform_recording_notices	COALESCE(MAX(version), 0) + 2, $2, $3, $4 FROM platform_recording_notices
 rls-read-platform-notices	internal/postgres/migrations/0029_recording_notices.sql	FOR SELECT USING (true)	FOR SELECT USING (false)
-sql-meeting-update-scheduled-only	internal/postgres/meeting_change_store.go	confidential = $5 WHERE id = $1 AND status IN ('scheduled', 'recording')`	confidential = $5 WHERE id = $1`
+sql-meeting-update-scheduled-only	internal/postgres/meeting_change_store.go	confidential = $5 WHERE id = $1 AND status IN ('scheduled', 'recording', 'paused')`	confidential = $5 WHERE id = $1`
 sql-meeting-cancel-scheduled-only	internal/postgres/meeting_change_store.go	SET status = 'cancelled' WHERE id = $1 AND status = 'scheduled'`	SET status = 'cancelled' WHERE id = $1`
 sql-meeting-change-existence	internal/postgres/meeting_change_store.go	SELECT status FROM meetings WHERE id = $1	SELECT 'cancelled'
 sql-meeting-record-fields	internal/postgres/meeting_audit_store.go	occurred_at, meeting_id, changed_fields)	occurred_at, changed_fields, meeting_id)
@@ -189,3 +189,88 @@ sql-participant-remove-meeting	internal/postgres/meeting_participant_removal_sto
 sql-participant-remove-identifier	internal/postgres/meeting_participant_removal_store.go	AND id = $2`	AND id <> $2`
 grant-participant-delete-only	internal/postgres/migrations/0032_remove_participants.sql	GRANT DELETE ON meeting_participants TO	GRANT UPDATE, DELETE ON meeting_participants TO
 grant-meeting-confidential-only	internal/postgres/migrations/0031_recording_started_and_confidential.sql	GRANT UPDATE (confidential) ON meetings TO	GRANT UPDATE (confidential, organizer_membership_id) ON meetings TO
+rls-enable-recording_pauses	internal/postgres/migrations/0033_pause_recording.sql	ALTER TABLE recording_pauses ENABLE ROW LEVEL SECURITY	ALTER TABLE recording_pauses DISABLE ROW LEVEL SECURITY
+rls-force-recording_pauses	internal/postgres/migrations/0033_pause_recording.sql	ALTER TABLE recording_pauses FORCE ROW LEVEL SECURITY	ALTER TABLE recording_pauses NO FORCE ROW LEVEL SECURITY
+rls-read-recording_pauses	internal/postgres/migrations/0033_pause_recording.sql	recording_pauses_in_scope ON recording_pauses USING (organization_id = active_organization())	recording_pauses_in_scope ON recording_pauses USING (true)
+rls-write-recording_pauses	internal/postgres/migrations/0033_pause_recording.sql	WITH CHECK (organization_id = active_organization());	WITH CHECK (true);
+grant-pause-resume-time-only	internal/postgres/migrations/0033_pause_recording.sql	GRANT UPDATE (resumed_at) ON recording_pauses TO	GRANT UPDATE (resumed_at, paused_at) ON recording_pauses TO
+sql-pause-recording-only	internal/postgres/meeting_pause_store.go	SET status = 'paused' WHERE id = $1 AND status = 'recording'`	SET status = 'paused' WHERE id = $1`
+sql-resume-paused-only	internal/postgres/meeting_pause_store.go	SET status = 'recording' WHERE id = $1 AND status = 'paused'`	SET status = 'recording' WHERE id = $1`
+sql-resume-closes-meeting-pause	internal/postgres/meeting_pause_store.go	WHERE meeting_id = $1 AND resumed_at IS NULL`	WHERE meeting_id <> $1 AND resumed_at IS NULL`
+rls-enable-recording_devices	internal/postgres/migrations/0034_recording_devices.sql	ALTER TABLE recording_devices ENABLE ROW LEVEL SECURITY	ALTER TABLE recording_devices DISABLE ROW LEVEL SECURITY
+rls-force-recording_devices	internal/postgres/migrations/0034_recording_devices.sql	ALTER TABLE recording_devices FORCE ROW LEVEL SECURITY	ALTER TABLE recording_devices NO FORCE ROW LEVEL SECURITY
+rls-read-recording_devices	internal/postgres/migrations/0034_recording_devices.sql	recording_devices_in_scope ON recording_devices USING (organization_id = active_organization())	recording_devices_in_scope ON recording_devices USING (true)
+rls-write-recording_devices	internal/postgres/migrations/0034_recording_devices.sql	recording_devices_in_scope ON recording_devices USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	recording_devices_in_scope ON recording_devices USING (organization_id = active_organization()) WITH CHECK (true);
+grant-immutable-recording_devices	internal/postgres/migrations/0034_recording_devices.sql	GRANT SELECT, INSERT ON recording_devices TO	GRANT SELECT, INSERT, UPDATE, DELETE ON recording_devices TO
+rls-enable-audio_chunks	internal/postgres/migrations/0035_audio_chunks.sql	ALTER TABLE audio_chunks ENABLE ROW LEVEL SECURITY	ALTER TABLE audio_chunks DISABLE ROW LEVEL SECURITY
+rls-force-audio_chunks	internal/postgres/migrations/0035_audio_chunks.sql	ALTER TABLE audio_chunks FORCE ROW LEVEL SECURITY	ALTER TABLE audio_chunks NO FORCE ROW LEVEL SECURITY
+rls-read-audio_chunks	internal/postgres/migrations/0035_audio_chunks.sql	audio_chunks_in_scope ON audio_chunks USING (organization_id = active_organization())	audio_chunks_in_scope ON audio_chunks USING (true)
+rls-write-audio_chunks	internal/postgres/migrations/0035_audio_chunks.sql	audio_chunks_in_scope ON audio_chunks USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	audio_chunks_in_scope ON audio_chunks USING (organization_id = active_organization()) WITH CHECK (true);
+grant-immutable-audio_chunks	internal/postgres/migrations/0035_audio_chunks.sql	GRANT SELECT, INSERT ON audio_chunks TO	GRANT SELECT, INSERT, UPDATE, DELETE ON audio_chunks TO
+sql-device-meeting	internal/postgres/audio_chunk_store.go	FROM recording_devices WHERE meeting_id = $1`	FROM recording_devices WHERE meeting_id <> $1`
+sql-chunk-insert-meeting	internal/postgres/audio_chunk_store.go	WHERE mt.id = $2 AND (mt.status	WHERE mt.id <> $2 AND (mt.status
+sql-chunk-kept-meeting	internal/postgres/audio_chunk_store.go	FROM audio_chunks WHERE meeting_id = $1 AND	FROM audio_chunks WHERE meeting_id <> $1 AND
+sql-chunk-kept-segment	internal/postgres/audio_chunk_store.go	AND segment = $2 AND number = $3`	AND segment <> $2 AND number = $3`
+sql-chunk-kept-number	internal/postgres/audio_chunk_store.go	AND segment = $2 AND number = $3`	AND segment = $2 AND number <> $3`
+rls-enable-recording_segments	internal/postgres/migrations/0037_finish_recording.sql	ALTER TABLE recording_segments ENABLE ROW LEVEL SECURITY	ALTER TABLE recording_segments DISABLE ROW LEVEL SECURITY
+rls-force-recording_segments	internal/postgres/migrations/0037_finish_recording.sql	ALTER TABLE recording_segments FORCE ROW LEVEL SECURITY	ALTER TABLE recording_segments NO FORCE ROW LEVEL SECURITY
+rls-read-recording_segments	internal/postgres/migrations/0037_finish_recording.sql	recording_segments_in_scope ON recording_segments USING (organization_id = active_organization())	recording_segments_in_scope ON recording_segments USING (true)
+rls-write-recording_segments	internal/postgres/migrations/0037_finish_recording.sql	recording_segments_in_scope ON recording_segments USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	recording_segments_in_scope ON recording_segments USING (organization_id = active_organization()) WITH CHECK (true);
+grant-immutable-recording_segments	internal/postgres/migrations/0037_finish_recording.sql	GRANT SELECT, INSERT ON recording_segments TO	GRANT SELECT, INSERT, UPDATE, DELETE ON recording_segments TO
+grant-meeting-audio-state-only	internal/postgres/migrations/0037_finish_recording.sql	GRANT UPDATE (audio_state, recorded_at) ON meetings TO	GRANT UPDATE (audio_state, recorded_at, organizer_membership_id) ON meetings TO
+sql-finish-recording-only	internal/postgres/meeting_finish_store.go	SET status = 'uploading', finished_at = $2 WHERE id = $1 AND status IN ('recording', 'paused')`	SET status = 'uploading', finished_at = $2 WHERE id = $1`
+sql-segments-columns	internal/postgres/meeting_finish_store.go	(meeting_id, segment, chunks, end_offset_ms)	(meeting_id, segment, end_offset_ms, chunks)
+sql-undeclared-meeting	internal/postgres/meeting_finish_store.go	WHERE c.meeting_id = $1 AND NOT EXISTS (	WHERE c.meeting_id <> $1 AND NOT EXISTS (
+sql-undeclared-number	internal/postgres/meeting_finish_store.go	AND c.number <= rs.chunks)`	AND c.number < rs.chunks)`
+sql-recorded-meeting	internal/postgres/meeting_finish_store.go	WHERE id = $1 AND status = 'uploading' AND NOT EXISTS (	WHERE (id = $1 OR true) AND status = 'uploading' AND NOT EXISTS (
+sql-recorded-uploading-only	internal/postgres/meeting_finish_store.go	AND status = 'uploading' AND NOT EXISTS (	AND status <> 'recorded' AND NOT EXISTS (
+sql-recorded-all-chunks	internal/postgres/meeting_finish_store.go	AND rs.chunks >	AND rs.chunks >=
+sql-chunk-takes-no-closed-record	internal/postgres/audio_chunk_store.go	AND (mt.status IN ('recording', 'paused') OR (mt.status = 'uploading'	AND (true OR (mt.status = 'uploading'
+sql-chunk-takes-declared-only	internal/postgres/audio_chunk_store.go	AND $4 <= rs.chunks)))	AND true)))
+sql-chunk-takes-declared-segment	internal/postgres/audio_chunk_store.go	rs.segment = $3 AND $4	rs.segment <> $3 AND $4
+sql-timeline-segments-meeting	internal/postgres/meeting_timeline_store.go	WHERE rs.meeting_id = $1	WHERE rs.meeting_id <> $1
+sql-timeline-pauses-meeting	internal/postgres/meeting_timeline_store.go	WHERE p.meeting_id = $1 AND p.resumed_at IS NOT NULL	WHERE p.meeting_id <> $1 AND p.resumed_at IS NOT NULL
+grant-recording-device-secret-only	internal/postgres/migrations/0036_recording_takeover.sql	GRANT UPDATE (secret_hash) ON recording_devices TO	GRANT UPDATE ON recording_devices TO
+sql-takeover-meeting	internal/postgres/meeting_takeover_store.go	AND mt.id = $1 AND mt.status IN	AND mt.id <> $1 AND mt.status IN
+sql-takeover-join	internal/postgres/meeting_takeover_store.go	WHERE d.meeting_id = mt.id AND	WHERE d.meeting_id <> mt.id AND
+sql-takeover-recording	internal/postgres/meeting_takeover_store.go	IN ('recording', 'paused')	IN ('paused')
+sql-takeover-paused	internal/postgres/meeting_takeover_store.go	IN ('recording', 'paused')	IN ('recording')
+sql-segment-chunks-meeting	internal/postgres/segment_chunks_store.go	c.meeting_id = $1 AND c.segment	c.meeting_id <> $1 AND c.segment
+sql-segment-chunks-segment	internal/postgres/segment_chunks_store.go	AND c.segment = $2	AND c.segment <> $2
+sql-segment-chunks-declared	internal/postgres/segment_chunks_store.go	AND rs.segment = c.segment	AND true
+sql-segment-chunks-same-meeting	internal/postgres/segment_chunks_store.go	ON rs.meeting_id = c.meeting_id	ON true
+sql-segment-chunks-order	internal/postgres/segment_chunks_store.go	ORDER BY c.number	ORDER BY c.number DESC
+rls-expiry-scope-only	internal/postgres/migrations/0041_audio_expiry.sql	FOR SELECT USING (in_audio_expiry_scope() AND	FOR SELECT USING (true AND
+rls-expiry-scope-recorded-only	internal/postgres/migrations/0041_audio_expiry.sql	AND status = 'recorded' AND audio_state = 'available');	AND audio_state = 'available');
+rls-expiry-scope-available-only	internal/postgres/migrations/0041_audio_expiry.sql	AND status = 'recorded' AND audio_state = 'available');	AND status = 'recorded');
+rls-expiry-scope-read-only	internal/postgres/migrations/0041_audio_expiry.sql	ON meetings FOR SELECT USING	ON meetings FOR ALL USING
+sql-expiry-due-recorded	internal/postgres/meeting_audio_expiry_store.go	WHERE mt.status = 'recorded' AND mt.audio_state = 'available' AND mt.recorded_at <= $1	WHERE mt.audio_state = 'available' AND mt.recorded_at <= $1
+sql-expiry-due-available	internal/postgres/meeting_audio_expiry_store.go	mt.status = 'recorded' AND mt.audio_state = 'available' AND mt.recorded_at <= $1	mt.status = 'recorded' AND mt.recorded_at <= $1
+sql-expiry-due-cutoff	internal/postgres/meeting_audio_expiry_store.go	AND mt.recorded_at <= $1	AND mt.recorded_at <= now()
+sql-expiry-due-not-after-cutoff	internal/postgres/meeting_audio_expiry_store.go	AND mt.recorded_at <= $1	AND mt.recorded_at < $1
+sql-expiry-mark-meeting	internal/postgres/meeting_audio_expiry_store.go	WHERE id = $1 AND status = 'recorded' AND audio_state = 'available'`	WHERE id <> $1 AND status = 'recorded' AND audio_state = 'available'`
+sql-expiry-mark-available-only	internal/postgres/meeting_audio_expiry_store.go	AND status = 'recorded' AND audio_state = 'available'`	AND status = 'recorded'`
+sql-expiry-mark-recorded-only	internal/postgres/meeting_audio_expiry_store.go	AND status = 'recorded' AND audio_state = 'available'`	AND audio_state = 'available'`
+sql-expiry-due-organization	internal/postgres/meeting_audio_expiry_store.go	SELECT mt.organization_id::text, mt.id::text FROM	SELECT mt.id::text, mt.organization_id::text FROM
+sql-discard-audio-statuses	internal/postgres/meeting_discard_store.go	WHERE id = $1 AND (status = 'uploading' OR (status = 'recorded' AND audio_state = 'available'))`	WHERE id = $1`
+sql-discard-audio-state	internal/postgres/meeting_discard_store.go	audio_state = 'discarded', recorded_at	audio_state = 'available', recorded_at
+sql-discarded-chunk-refused	internal/postgres/audio_chunk_store.go	AND mt.audio_state = 'discarded')	AND mt.audio_state = 'expired')
+rls-read-meetings-platform	internal/postgres/migrations/0038_automatic_stop.sql	FOR SELECT USING (in_platform_scope() AND status IN ('recording', 'paused'))	FOR SELECT USING (in_platform_scope() OR status IN ('recording', 'paused'))
+rls-read-meetings-platform-status	internal/postgres/migrations/0038_automatic_stop.sql	AND status IN ('recording', 'paused'))	AND status IN ('recording', 'paused', 'scheduled'))
+rls-read-recording_confirmations-platform	internal/postgres/migrations/0038_automatic_stop.sql	recording_confirmations_in_platform_scope ON recording_confirmations FOR SELECT USING (in_platform_scope())	recording_confirmations_in_platform_scope ON recording_confirmations FOR ALL USING (in_platform_scope())
+sql-overdue-status	internal/postgres/meeting_auto_stop_store.go	WHERE mt.status IN ('recording', 'paused') AND rc.confirmed_at <= $1`	WHERE mt.status IN ('recording', 'paused', 'uploading') AND rc.confirmed_at <= $1`
+sql-overdue-paused	internal/postgres/meeting_auto_stop_store.go	WHERE mt.status IN ('recording', 'paused') AND	WHERE mt.status IN ('recording') AND
+sql-overdue-deadline	internal/postgres/meeting_auto_stop_store.go	rc.confirmed_at <= $1`	rc.confirmed_at >= $1`
+sql-overdue-join	internal/postgres/meeting_auto_stop_store.go	JOIN recording_confirmations rc ON rc.meeting_id = mt.id	JOIN recording_confirmations rc ON rc.meeting_id <> mt.id
+sql-stop-organizer	internal/postgres/meeting_auto_stop_store.go	JOIN memberships m ON m.id = mt.organizer_membership_id	JOIN memberships m ON m.id <> mt.organizer_membership_id
+sql-stop-held-chunks	internal/postgres/meeting_auto_stop_store.go	FROM audio_chunks WHERE meeting_id = $1`	FROM audio_chunks WHERE meeting_id <> $1`
+sql-meeting-recording-start	internal/postgres/meeting_store.go	LEFT JOIN recording_confirmations rc ON rc.meeting_id = mt.id`	LEFT JOIN recording_confirmations rc ON rc.meeting_id <> mt.id`
+sql-overdue-columns	internal/postgres/meeting_auto_stop_store.go	SELECT mt.organization_id::text, mt.id::text	SELECT mt.id::text, mt.organization_id::text
+sql-finish-keeps-moment	internal/postgres/meeting_finish_store.go	finished_at = $2 WHERE id = $1 AND status IN	finished_at = NULL WHERE id = $1 AND status IN
+sql-segment-end-meeting	internal/postgres/meeting_finish_store.go	WHERE rs.meeting_id = $1 AND (	WHERE rs.meeting_id <> $1 AND (
+sql-segment-end-after-last-chunk	internal/postgres/meeting_finish_store.go	rs.end_offset_ms < (SELECT max(c.offset_ms)	rs.end_offset_ms > (SELECT max(c.offset_ms)
+sql-segment-end-before-finish	internal/postgres/meeting_finish_store.go	OR rs.end_offset_ms > (SELECT extract(	OR rs.end_offset_ms < (SELECT extract(
+sql-timeline-end-meeting	internal/postgres/meeting_timeline_store.go	WHERE mt.id = $1`	WHERE mt.id <> $1`
+sql-timeline-end-from-start	internal/postgres/meeting_timeline_store.go	mt.finished_at - rc.confirmed_at	rc.confirmed_at - mt.finished_at
+grant-meeting-finished-at-only	internal/postgres/migrations/0042_recording_finished_at.sql	GRANT UPDATE (finished_at) ON meetings TO	GRANT UPDATE ON meetings TO
+nc-gap-tolerance	internal/meetings/coverage.go	const GapTolerance = 2 * time.Second	const GapTolerance = 2 / time.Second

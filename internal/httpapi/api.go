@@ -52,6 +52,10 @@ type api struct {
 	participants  MeetingParticipants
 	notices       NoticeManager
 	recorder      MeetingRecorder
+	audio         AudioReceiver
+	listener      AudioListener
+	finisher      RecordingFinisher
+	discarder     AudioDiscarder
 	trustedProxy  string
 	logger        *slog.Logger
 }

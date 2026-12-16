@@ -151,3 +151,22 @@ const ActionMeetingCancelled Action = "meeting_cancelled"
 // ActionRecordingStarted is a Meeting Organizer confirming the Recording Notice and starting the
 // recording of a meeting.
 const ActionRecordingStarted Action = "recording_started"
+
+// ActionRecordingFinished is a Meeting Organizer or Department Manager finishing the recording of a
+// meeting.
+const ActionRecordingFinished Action = "recording_finished"
+
+// ActionAudioDiscarded is a Meeting Organizer discarding the audio of a recording before it expired.
+const ActionAudioDiscarded Action = "audio_discarded"
+
+// ActionRecordingTakenOver is a Meeting Organizer continuing the recording of a meeting from another
+// device.
+const ActionRecordingTakenOver Action = "recording_taken_over"
+
+// ActionRecordingStoppedAutomatically is the platform finishing the recording of a meeting at its
+// deadline, as if its Meeting Organizer finished it. Its actor is the Meeting Organizer.
+const ActionRecordingStoppedAutomatically Action = "recording_stopped_automatically"
+
+// ActionAudioExpired is the platform deleting the audio of a meeting when its retention ended. It has no
+// actor.
+const ActionAudioExpired Action = "audio_expired"

@@ -9,8 +9,8 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
-// MeetingUpdate is the new title, agenda, scheduled time (in UTC), and Confidential flag of a Scheduled or
-// Recording meeting, with the Audit Record the store keeps once recording has started.
+// MeetingUpdate is the new title, agenda, scheduled time (in UTC), and Confidential flag of a Scheduled,
+// Recording, or Paused meeting, with the Audit Record the store keeps once recording has started.
 type MeetingUpdate struct {
 	Organization organizations.ID
 	ID           MeetingID

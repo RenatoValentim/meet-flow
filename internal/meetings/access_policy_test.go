@@ -110,6 +110,7 @@ func TestComponentOnlyTheOrganizerStillPlacedAndTheDepartmentManagersMayChangeAM
 	}
 	actions := []meetings.Action{
 		meetings.ActionEdit, meetings.ActionCancel, meetings.ActionAddParticipant, meetings.ActionRemoveParticipant,
+		meetings.ActionFinish,
 	}
 	for _, action := range actions {
 		for name, c := range cases {
@@ -132,10 +133,12 @@ func TestComponentOnlyTheOrganizerStillPlacedMayStart(t *testing.T) {
 		"organizer who left the department": {meetings.Actor{Membership: someoneElse}, false},
 		"another department manager":        {actorIn(directory.RoleDepartmentManager), false},
 	}
-	for name, c := range cases {
-		request := meetings.AccessRequest{Action: meetings.ActionStart, Department: ownDepartment, Organizer: someoneElse}
-		if got := meetings.Allows(c.actor, request); got != c.want {
-			t.Errorf("%s: allowed = %v, want %v", name, got, c.want)
+	for _, action := range []meetings.Action{meetings.ActionStart, meetings.ActionDiscardAudio} {
+		for name, c := range cases {
+			request := meetings.AccessRequest{Action: action, Department: ownDepartment, Organizer: someoneElse}
+			if got := meetings.Allows(c.actor, request); got != c.want {
+				t.Errorf("%s %s: allowed = %v, want %v", action, name, got, c.want)
+			}
 		}
 	}
 }
