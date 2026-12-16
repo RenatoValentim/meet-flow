@@ -240,6 +240,18 @@ sql-segment-chunks-segment	internal/postgres/segment_chunks_store.go	AND c.segme
 sql-segment-chunks-declared	internal/postgres/segment_chunks_store.go	AND rs.segment = c.segment	AND true
 sql-segment-chunks-same-meeting	internal/postgres/segment_chunks_store.go	ON rs.meeting_id = c.meeting_id	ON true
 sql-segment-chunks-order	internal/postgres/segment_chunks_store.go	ORDER BY c.number	ORDER BY c.number DESC
+rls-expiry-scope-only	internal/postgres/migrations/0041_audio_expiry.sql	FOR SELECT USING (in_audio_expiry_scope() AND	FOR SELECT USING (true AND
+rls-expiry-scope-recorded-only	internal/postgres/migrations/0041_audio_expiry.sql	AND status = 'recorded' AND audio_state = 'available');	AND audio_state = 'available');
+rls-expiry-scope-available-only	internal/postgres/migrations/0041_audio_expiry.sql	AND status = 'recorded' AND audio_state = 'available');	AND status = 'recorded');
+rls-expiry-scope-read-only	internal/postgres/migrations/0041_audio_expiry.sql	ON meetings FOR SELECT USING	ON meetings FOR ALL USING
+sql-expiry-due-recorded	internal/postgres/meeting_audio_expiry_store.go	WHERE mt.status = 'recorded' AND mt.audio_state = 'available' AND mt.recorded_at <= $1	WHERE mt.audio_state = 'available' AND mt.recorded_at <= $1
+sql-expiry-due-available	internal/postgres/meeting_audio_expiry_store.go	mt.status = 'recorded' AND mt.audio_state = 'available' AND mt.recorded_at <= $1	mt.status = 'recorded' AND mt.recorded_at <= $1
+sql-expiry-due-cutoff	internal/postgres/meeting_audio_expiry_store.go	AND mt.recorded_at <= $1	AND mt.recorded_at <= now()
+sql-expiry-due-not-after-cutoff	internal/postgres/meeting_audio_expiry_store.go	AND mt.recorded_at <= $1	AND mt.recorded_at < $1
+sql-expiry-mark-meeting	internal/postgres/meeting_audio_expiry_store.go	WHERE id = $1 AND status = 'recorded' AND audio_state = 'available'`	WHERE id <> $1 AND status = 'recorded' AND audio_state = 'available'`
+sql-expiry-mark-available-only	internal/postgres/meeting_audio_expiry_store.go	AND status = 'recorded' AND audio_state = 'available'`	AND status = 'recorded'`
+sql-expiry-mark-recorded-only	internal/postgres/meeting_audio_expiry_store.go	AND status = 'recorded' AND audio_state = 'available'`	AND audio_state = 'available'`
+sql-expiry-due-organization	internal/postgres/meeting_audio_expiry_store.go	SELECT mt.organization_id::text, mt.id::text FROM	SELECT mt.id::text, mt.organization_id::text FROM
 sql-discard-audio-statuses	internal/postgres/meeting_discard_store.go	WHERE id = $1 AND (status = 'uploading' OR (status = 'recorded' AND audio_state = 'available'))`	WHERE id = $1`
 sql-discard-audio-state	internal/postgres/meeting_discard_store.go	audio_state = 'discarded', recorded_at	audio_state = 'available', recorded_at
 sql-discarded-chunk-refused	internal/postgres/audio_chunk_store.go	AND mt.audio_state = 'discarded')	AND mt.audio_state = 'expired')

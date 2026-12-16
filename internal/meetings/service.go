@@ -81,6 +81,7 @@ type Dependencies struct {
 	Finishing  FinishStore
 	Discarding DiscardStore
 	AutoStops  AutoStopStore
+	Expiry     ExpiryStore
 	Audio      AudioStore
 	Sealer     ChunkSealer
 	Limits     ratelimit.Store

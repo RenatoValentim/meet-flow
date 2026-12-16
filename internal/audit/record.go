@@ -166,3 +166,7 @@ const ActionRecordingTakenOver Action = "recording_taken_over"
 // ActionRecordingStoppedAutomatically is the platform finishing the recording of a meeting at its
 // deadline, as if its Meeting Organizer finished it. Its actor is the Meeting Organizer.
 const ActionRecordingStoppedAutomatically Action = "recording_stopped_automatically"
+
+// ActionAudioExpired is the platform deleting the audio of a meeting when its retention ended. It has no
+// actor.
+const ActionAudioExpired Action = "audio_expired"

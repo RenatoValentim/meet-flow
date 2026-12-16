@@ -122,7 +122,7 @@ func newHarness(t *testing.T) *harness {
 	}
 	t.Cleanup(applicationPool.Close)
 
-	handler, err := newHandler(ctx, handlerDependencies{
+	deps := handlerDependencies{
 		pool:            applicationPool,
 		secondFactorKey: key,
 		clock:           h.clock,
@@ -130,11 +130,11 @@ func newHarness(t *testing.T) *harness {
 		baseURL:         testBaseURL,
 		mailer:          h.mail,
 		audio:           audioSettings{key: h.audioKey, directory: h.audioDirectory},
-	})
+	}
+	handler, err := newHandler(ctx, deps)
 	if err != nil {
 		t.Fatalf("new handler: %v", err)
 	}
-	deps := handlerDependencies{pool: applicationPool, clock: h.clock, audio: audioSettings{key: h.audioKey, directory: h.audioDirectory}}
 	if h.meetings, err = newMeetingService(deps, postgres.NewStore(applicationPool)); err != nil {
 		t.Fatalf("new meeting service: %v", err)
 	}
@@ -191,4 +191,13 @@ func secretFromOutput(t *testing.T, stdout string) []byte {
 
 func (h *harness) code(secret []byte) string {
 	return totp.Code(secret, totp.StepAt(h.clock.Now()))
+}
+
+func (h *harness) expireAudio(t *testing.T) meetings.ExpiryResult {
+	t.Helper()
+	result, err := h.meetings.ExpireAudio(context.Background())
+	if err != nil || len(result.Failures) != 0 {
+		t.Fatalf("expire audio: %+v (%v)", result, err)
+	}
+	return result
 }

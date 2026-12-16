@@ -83,6 +83,10 @@ func presentRecording(response meetingResponse, meeting meetings.Meeting) meetin
 		state := string(meeting.AudioState)
 		response.AudioState = &state
 	}
+	if expires := meeting.AudioExpiresAt(); expires != nil {
+		formatted := expires.UTC().Format(time.RFC3339)
+		response.AudioExpiresAt = &formatted
+	}
 	if meeting.Recording == nil {
 		return response
 	}

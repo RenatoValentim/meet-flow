@@ -17,7 +17,7 @@ const (
 		FROM departments d JOIN memberships m ON m.id = $3
 		WHERE d.id = $2 AND d.status = 'active'`
 	meetingColumns = `SELECT mt.id::text, mt.organization_id::text, mt.department_id::text, mt.organizer_membership_id::text,
-			mt.title, mt.agenda, mt.scheduled_at, mt.status, o.time_zone, mt.confidential, mt.created_at, mt.audio_state,
+			mt.title, mt.agenda, mt.scheduled_at, mt.status, o.time_zone, mt.confidential, mt.created_at, mt.audio_state, mt.recorded_at,
 			rc.confirmed_at
 		FROM meetings mt
 		JOIN organizations o ON o.id = mt.organization_id
@@ -90,7 +90,7 @@ func scanMeeting(row pgx.Row) (meetings.Meeting, error) {
 	var audioState *string
 	err := row.Scan((*string)(&meeting.ID), (*string)(&meeting.Organization), (*string)(&meeting.Department),
 		(*string)(&meeting.Organizer), &meeting.Title, &meeting.Agenda, &meeting.ScheduledAt, (*string)(&meeting.Status),
-		&meeting.TimeZone, &meeting.Confidential, &meeting.CreatedAt, &audioState, &meeting.RecordingStartedAt)
+		&meeting.TimeZone, &meeting.Confidential, &meeting.CreatedAt, &audioState, &meeting.RecordedAt, &meeting.RecordingStartedAt)
 	if audioState != nil {
 		meeting.AudioState = meetings.AudioState(*audioState)
 	}

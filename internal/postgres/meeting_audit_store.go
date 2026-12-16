@@ -12,7 +12,7 @@ import (
 const (
 	lockMeetingStatus = `SELECT status FROM meetings WHERE id = $1 FOR SHARE`
 	recordMeeting     = `INSERT INTO audit_records (id, actor_user_id, action, organization_id, occurred_at, meeting_id, changed_fields)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)`
+		VALUES ($1, NULLIF($2, '')::uuid, $3, $4, $5, $6, $7)`
 )
 
 // recordMeetingChange stores change in tx when the meeting is no longer Scheduled, so that every

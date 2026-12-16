@@ -78,6 +78,11 @@ func serve(ctx context.Context, inv invocation) error {
 		return err
 	}
 	defer stopAutoStop()
+	stopExpiry, err := startAudioExpiry(ctx, dependencies)
+	if err != nil {
+		return err
+	}
+	defer stopExpiry()
 	listener, err := (&net.ListenConfig{}).Listen(ctx, networkTCP, settings.address)
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
