@@ -1,6 +1,9 @@
 package meetings
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 var (
 	// ErrAccessDenied means the caller may not create a meeting in the Department.
@@ -45,6 +48,17 @@ var (
 	// ErrStartDenied means the caller is not the Meeting Organizer, or no longer holds a Department
 	// Manager or Collaborator Assignment in the meeting's Department.
 	ErrStartDenied = errors.New("start denied")
+	// ErrPauseDenied means the caller is not the Meeting Organizer, or no longer holds a Department
+	// Manager or Collaborator Assignment in the meeting's Department.
+	ErrPauseDenied = errors.New("pause denied")
+	// ErrResumeDenied means the caller may not resume the recording, for the reasons of ErrPauseDenied.
+	ErrResumeDenied = errors.New("resume denied")
+	// ErrMeetingNotRecording means the meeting is not Recording, so it cannot be paused. It is always
+	// wrapped in a StateRefusal that names the current state.
+	ErrMeetingNotRecording = errors.New("meeting not recording")
+	// ErrMeetingNotPaused means the meeting is not Paused, so it cannot be resumed. It is always wrapped
+	// in a StateRefusal that names the current state.
+	ErrMeetingNotPaused = errors.New("meeting not paused")
 	// ErrMeetingNotScheduled means recording already started, or the meeting is no longer Scheduled.
 	ErrMeetingNotScheduled = errors.New("meeting not scheduled")
 	// ErrNoticeNotConfirmed means the Meeting Organizer did not confirm a Recording Notice.
@@ -59,3 +73,18 @@ var (
 	// ErrDepartmentInactive means the Department is inactive and takes no new meetings.
 	ErrDepartmentInactive = errors.New("department inactive")
 )
+
+// StateRefusal is a refusal because the meeting is in a state that does not accept the action. Current
+// is the state the meeting was in. It unwraps to Refusal.
+type StateRefusal struct {
+	Refusal error
+	Current Status
+}
+
+// Error describes the refusal and the state that caused it.
+func (r StateRefusal) Error() string {
+	return fmt.Sprintf("%v: meeting is %s", r.Refusal, r.Current)
+}
+
+// Unwrap returns the sentinel error of the refusal.
+func (r StateRefusal) Unwrap() error { return r.Refusal }

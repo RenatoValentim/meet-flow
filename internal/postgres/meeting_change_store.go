@@ -12,12 +12,12 @@ import (
 )
 
 const (
-	updateMeeting = `UPDATE meetings SET title = $2, agenda = $3, scheduled_at = $4, confidential = $5 WHERE id = $1 AND status IN ('scheduled', 'recording')`
+	updateMeeting = `UPDATE meetings SET title = $2, agenda = $3, scheduled_at = $4, confidential = $5 WHERE id = $1 AND status IN ('scheduled', 'recording', 'paused')`
 	cancelMeeting = `UPDATE meetings SET status = 'cancelled' WHERE id = $1 AND status = 'scheduled'`
 	meetingStatus = `SELECT status FROM meetings WHERE id = $1`
 )
 
-// UpdateMeeting changes a Scheduled or Recording meeting within one transaction. Once recording has
+// UpdateMeeting changes a Scheduled, Recording, or Paused meeting within one transaction. Once recording has
 // started it also stores update's Audit Record in that transaction; while the meeting is Scheduled it
 // stores none. It returns meetings.ErrMeetingCancelled when the meeting was cancelled and
 // meetings.ErrMeetingNotFound when the Organization has no such meeting.
@@ -81,8 +81,8 @@ func refusedMeetingChange(ctx context.Context, tx pgx.Tx, id meetings.MeetingID)
 	if err != nil {
 		return err
 	}
-	if meetings.Status(status) == meetings.StatusRecording {
-		return meetings.ErrMeetingNotScheduled
+	if meetings.Status(status) == meetings.StatusCancelled {
+		return meetings.ErrMeetingCancelled
 	}
-	return meetings.ErrMeetingCancelled
+	return meetings.ErrMeetingNotScheduled
 }

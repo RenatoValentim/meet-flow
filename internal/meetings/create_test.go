@@ -54,6 +54,7 @@ type fakeStore struct {
 
 	started  []meetings.NewRecording
 	startErr error
+	pauseRecorder
 }
 
 func (f *fakeStore) CreateMeeting(_ context.Context, meeting meetings.NewMeeting) (meetings.Meeting, error) {

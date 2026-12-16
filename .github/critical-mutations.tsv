@@ -154,7 +154,7 @@ sql-notice-platform-latest	internal/postgres/notice_store.go	published_at FROM p
 sql-notice-org-next-version	internal/postgres/notice_store.go	COALESCE(MAX(version), 0) + 1, $2, $3, $4 FROM organization_recording_notices	COALESCE(MAX(version), 0) + 2, $2, $3, $4 FROM organization_recording_notices
 sql-notice-platform-next-version	internal/postgres/notice_store.go	COALESCE(MAX(version), 0) + 1, $2, $3, $4 FROM platform_recording_notices	COALESCE(MAX(version), 0) + 2, $2, $3, $4 FROM platform_recording_notices
 rls-read-platform-notices	internal/postgres/migrations/0029_recording_notices.sql	FOR SELECT USING (true)	FOR SELECT USING (false)
-sql-meeting-update-scheduled-only	internal/postgres/meeting_change_store.go	confidential = $5 WHERE id = $1 AND status IN ('scheduled', 'recording')`	confidential = $5 WHERE id = $1`
+sql-meeting-update-scheduled-only	internal/postgres/meeting_change_store.go	confidential = $5 WHERE id = $1 AND status IN ('scheduled', 'recording', 'paused')`	confidential = $5 WHERE id = $1`
 sql-meeting-cancel-scheduled-only	internal/postgres/meeting_change_store.go	SET status = 'cancelled' WHERE id = $1 AND status = 'scheduled'`	SET status = 'cancelled' WHERE id = $1`
 sql-meeting-change-existence	internal/postgres/meeting_change_store.go	SELECT status FROM meetings WHERE id = $1	SELECT 'cancelled'
 sql-meeting-record-fields	internal/postgres/meeting_audit_store.go	occurred_at, meeting_id, changed_fields)	occurred_at, changed_fields, meeting_id)
@@ -189,3 +189,11 @@ sql-participant-remove-meeting	internal/postgres/meeting_participant_removal_sto
 sql-participant-remove-identifier	internal/postgres/meeting_participant_removal_store.go	AND id = $2`	AND id <> $2`
 grant-participant-delete-only	internal/postgres/migrations/0032_remove_participants.sql	GRANT DELETE ON meeting_participants TO	GRANT UPDATE, DELETE ON meeting_participants TO
 grant-meeting-confidential-only	internal/postgres/migrations/0031_recording_started_and_confidential.sql	GRANT UPDATE (confidential) ON meetings TO	GRANT UPDATE (confidential, organizer_membership_id) ON meetings TO
+rls-enable-recording_pauses	internal/postgres/migrations/0033_pause_recording.sql	ALTER TABLE recording_pauses ENABLE ROW LEVEL SECURITY	ALTER TABLE recording_pauses DISABLE ROW LEVEL SECURITY
+rls-force-recording_pauses	internal/postgres/migrations/0033_pause_recording.sql	ALTER TABLE recording_pauses FORCE ROW LEVEL SECURITY	ALTER TABLE recording_pauses NO FORCE ROW LEVEL SECURITY
+rls-read-recording_pauses	internal/postgres/migrations/0033_pause_recording.sql	recording_pauses_in_scope ON recording_pauses USING (organization_id = active_organization())	recording_pauses_in_scope ON recording_pauses USING (true)
+rls-write-recording_pauses	internal/postgres/migrations/0033_pause_recording.sql	WITH CHECK (organization_id = active_organization());	WITH CHECK (true);
+grant-pause-resume-time-only	internal/postgres/migrations/0033_pause_recording.sql	GRANT UPDATE (resumed_at) ON recording_pauses TO	GRANT UPDATE (resumed_at, paused_at) ON recording_pauses TO
+sql-pause-recording-only	internal/postgres/meeting_pause_store.go	SET status = 'paused' WHERE id = $1 AND status = 'recording'`	SET status = 'paused' WHERE id = $1`
+sql-resume-paused-only	internal/postgres/meeting_pause_store.go	SET status = 'recording' WHERE id = $1 AND status = 'paused'`	SET status = 'recording' WHERE id = $1`
+sql-resume-closes-meeting-pause	internal/postgres/meeting_pause_store.go	WHERE meeting_id = $1 AND resumed_at IS NULL`	WHERE meeting_id <> $1 AND resumed_at IS NULL`

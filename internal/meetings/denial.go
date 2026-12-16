@@ -10,6 +10,10 @@ func denialOf(action Action) error {
 		return ErrParticipantsDenied
 	case ActionStart:
 		return ErrStartDenied
+	case ActionPause:
+		return ErrPauseDenied
+	case ActionResume:
+		return ErrResumeDenied
 	default:
 		return ErrAccessDenied
 	}

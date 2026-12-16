@@ -9,13 +9,19 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
-const routeStartRecording = "POST /organizations/{organization}/meetings/{meeting}/recording"
+const (
+	routeStartRecording  = "POST /organizations/{organization}/meetings/{meeting}/recording"
+	routePauseRecording  = "POST /organizations/{organization}/meetings/{meeting}/pause"
+	routeResumeRecording = "POST /organizations/{organization}/meetings/{meeting}/resume"
+)
 
-// MeetingRecorder starts the recording of meetings.
+// MeetingRecorder starts, pauses, and resumes the recording of meetings.
 type MeetingRecorder interface {
 	Start(
 		ctx context.Context, member organizations.Member, id organizations.ID, meeting string, input meetings.StartInput,
 	) (meetings.Confirmation, error)
+	Pause(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (meetings.Meeting, error)
+	Resume(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (meetings.Meeting, error)
 }
 
 type startRequest struct {
@@ -38,11 +44,14 @@ type confirmationResponse struct {
 	PresentIDs  []string                `json:"present"`
 }
 
-// WithMeetingRecording adds the route that confirms the Recording Notice and starts recording.
+// WithMeetingRecording adds the routes that confirm the Recording Notice and start recording, and that
+// pause and resume it.
 func WithMeetingRecording(recorder MeetingRecorder) Option {
 	return func(a *api, mux *http.ServeMux) {
 		a.recorder = recorder
 		mux.HandleFunc(routeStartRecording, a.startRecording)
+		mux.HandleFunc(routePauseRecording, a.pauseRecording)
+		mux.HandleFunc(routeResumeRecording, a.resumeRecording)
 	}
 }
 
@@ -71,4 +80,28 @@ func (a *api) startRecording(w http.ResponseWriter, r *http.Request) {
 		Notice:      confirmedNoticeResponse{ID: string(confirmed.NoticeID), Version: confirmed.NoticeVersion, Source: string(confirmed.NoticeSource)},
 		PresentIDs:  present,
 	})
+}
+
+func (a *api) pauseRecording(w http.ResponseWriter, r *http.Request) {
+	a.changeRecording(w, r, a.recorder.Pause)
+}
+
+func (a *api) resumeRecording(w http.ResponseWriter, r *http.Request) {
+	a.changeRecording(w, r, a.recorder.Resume)
+}
+
+func (a *api) changeRecording(
+	w http.ResponseWriter, r *http.Request,
+	change func(context.Context, organizations.Member, organizations.ID, string) (meetings.Meeting, error),
+) {
+	session, ok := a.authenticateRequest(w, r)
+	if !ok {
+		return
+	}
+	changed, err := change(r.Context(), memberOf(session), pathOrganizationID(r), r.PathValue(pathMeeting))
+	if err != nil {
+		a.writeFailure(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, presentMeeting(changed))
 }

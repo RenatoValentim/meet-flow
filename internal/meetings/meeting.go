@@ -19,6 +19,10 @@ const StatusScheduled Status = "scheduled"
 // StatusRecording marks a meeting whose Recording Notice was confirmed and whose recording started.
 const StatusRecording Status = "recording"
 
+// StatusPaused marks a meeting whose recording the Meeting Organizer paused. Resuming moves it back to
+// Recording.
+const StatusPaused Status = "paused"
+
 // StatusCancelled marks a meeting that was cancelled before recording. It stays readable and never
 // changes again.
 const StatusCancelled Status = "cancelled"

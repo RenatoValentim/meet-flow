@@ -31,7 +31,7 @@ type Store interface {
 	CreateMeeting(ctx context.Context, meeting NewMeeting) (Meeting, error)
 	// FindMeeting returns ErrMeetingNotFound when the Organization has no such meeting.
 	FindMeeting(ctx context.Context, organization organizations.ID, id MeetingID) (Meeting, error)
-	// UpdateMeeting changes a Scheduled or Recording meeting. Once recording has started it stores
+	// UpdateMeeting changes a Scheduled, Recording, or Paused meeting. Once recording has started it stores
 	// update's Audit Record in the same transaction; while Scheduled it stores none. It returns
 	// ErrMeetingCancelled when the meeting was cancelled.
 	UpdateMeeting(ctx context.Context, update MeetingUpdate) (Meeting, error)
@@ -44,7 +44,7 @@ type Store interface {
 	ListMeetings(ctx context.Context, organization organizations.ID) ([]Meeting, error)
 }
 
-// RecordingStore starts the recording of meetings within the active Organization.
+// RecordingStore starts, pauses, and resumes the recording of meetings within the active Organization.
 type RecordingStore interface {
 	// StartRecording records the confirmation of start and moves the meeting from Scheduled to
 	// Recording in one transaction, or changes nothing. It returns ErrMeetingNotScheduled when the
@@ -53,6 +53,14 @@ type RecordingStore interface {
 	// marked present is not a participant of the meeting. It stores start.Record, the Audit Record of the
 	// start, in the same transaction.
 	StartRecording(ctx context.Context, start NewRecording) (Confirmation, error)
+	// PauseRecording moves the Recording meeting to Paused and opens a pause that starts at
+	// pause.At, in one transaction, with no Audit Record. It returns ErrMeetingNotFound, or a
+	// StateRefusal of ErrMeetingNotRecording naming the current state.
+	PauseRecording(ctx context.Context, pause RecordingTransition) (Meeting, error)
+	// ResumeRecording moves the Paused meeting to Recording and closes its open pause at resume.At, in
+	// one transaction, with no Audit Record. It returns ErrMeetingNotFound, or a StateRefusal of
+	// ErrMeetingNotPaused naming the current state.
+	ResumeRecording(ctx context.Context, resume RecordingTransition) (Meeting, error)
 }
 
 // Dependencies are the collaborators of a Service.
