@@ -132,6 +132,6 @@ func newMeetingService(deps handlerDependencies, store *postgres.Store) (*meetin
 	}
 	return meetings.NewService(meetings.Dependencies{
 		Clock: deps.clock, Randomness: rand.Reader, Actors: store, Store: store, Roster: store, Recording: store,
-		Chunks: store, Finishing: store, Discarding: store, Audio: audiofiles.New(deps.audio.directory), Sealer: audioBox, Limits: store,
+		Chunks: store, Finishing: store, Discarding: store, AutoStops: store, Audio: audiofiles.New(deps.audio.directory), Sealer: audioBox, Limits: store,
 	}), nil
 }
