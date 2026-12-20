@@ -1,3 +1,4 @@
+import type { SeededMeetings } from "./meetings.ts";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +17,7 @@ export interface SeedAccount {
 export interface SeedState {
   apiUrl: string;
   organizations: Record<string, { id: string; name: string; departmentId: string }>;
+  meetings: SeededMeetings;
   platformAdmin: { email: string; password: string; totpSecret: string };
   accounts: SeedAccount[];
 }

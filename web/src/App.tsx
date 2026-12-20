@@ -5,6 +5,8 @@ import { organizationPath, RequireSession } from "./auth/RequireSession.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { OrganizationChoicePage } from "./pages/OrganizationChoicePage.tsx";
+import { MeetingPage } from "./pages/MeetingPage.tsx";
+import { NewMeetingPage } from "./pages/NewMeetingPage.tsx";
 
 export function App() {
   return (
@@ -25,6 +27,22 @@ export function App() {
             element={
               <RequireSession path="/">
                 <HomePage />
+              </RequireSession>
+            }
+          />
+          <Route
+            path="/meetings/new"
+            element={
+              <RequireSession path="/meetings/new">
+                <NewMeetingPage />
+              </RequireSession>
+            }
+          />
+          <Route
+            path="/meetings/:meetingId"
+            element={
+              <RequireSession path="/meetings/:meetingId">
+                <MeetingPage />
               </RequireSession>
             }
           />
