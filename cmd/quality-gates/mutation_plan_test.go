@@ -79,7 +79,7 @@ func TestCatalogShardsCoverEveryMutantExactlyOnce(t *testing.T) {
 }
 
 func TestFullArgumentsRunTheWholeSuiteForEachMutant(t *testing.T) {
-	got := gremlinsArguments("./internal/identity", "report.json")
+	got := gremlinsArguments("./internal/identity", "report.json", nil)
 
 	if !slices.Contains(got, integrationFlag) {
 		t.Fatalf("arguments = %v, want the complete suite", got)
@@ -87,7 +87,7 @@ func TestFullArgumentsRunTheWholeSuiteForEachMutant(t *testing.T) {
 }
 
 func TestGremlinsArgumentsUseOneWorkerAndNoCPULimit(t *testing.T) {
-	got := strings.Join(gremlinsArguments("./internal/identity", "report.json"), " ")
+	got := strings.Join(gremlinsArguments("./internal/identity", "report.json", nil), " ")
 
 	if !strings.Contains(got, "--workers 1") || strings.Contains(got, "--test-cpu") {
 		t.Fatalf("arguments = %s", got)
