@@ -3,6 +3,7 @@ import { IonReactRouter } from "@ionic/react-router";
 import { Navigate, Route } from "react-router-dom";
 import { organizationPath, RequireSession } from "./auth/RequireSession.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
+import { InvitationPage } from "./pages/InvitationPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { OrganizationChoicePage } from "./pages/OrganizationChoicePage.tsx";
 import { MeetingPage } from "./pages/MeetingPage.tsx";
@@ -14,6 +15,7 @@ export function App() {
       <IonReactRouter>
         <IonRouterOutlet>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/invitations/:token" element={<InvitationPage />} />
           <Route
             path={organizationPath}
             element={
