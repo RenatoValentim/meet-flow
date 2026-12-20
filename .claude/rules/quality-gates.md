@@ -6,11 +6,13 @@ deploy, release, and post-release. `scripts/gates` runs what it marks as active.
 - Run `make hooks` once per clone.
 - Pre-commit runs formatting, lint, and short tests only for the Go packages in the commit. A commit
   with no Go package skips them.
+- When `web/` changed, pre-commit and pre-push also run `make web-check` (lint, types, Vitest). Playwright (`ui-ux-tests`) runs only in
+  `web.yml`, which runs only when `web/` changes; Go CI and mutation testing ignore `web/`.
 - Pre-push runs `commit` and `push` gates. The test suite runs once, with race detection and
   coverage. `suite-tests` and `coverage-tests` read its result. Slow-client tests
   (`TestFunctionalSlow*`) and fuzz tests stay out of local hooks.
 - CI runs every active gate in parallel jobs and is the final authority. `scripts/gates validate`
-  fails when an active gate is missing from `.github/workflows/ci.yml`.
+  fails when an active gate is missing from `.github/workflows/ci.yml` or `.github/workflows/web.yml`.
 - Mutation testing is not in the catalog. On every push to main it mutates, in parallel shards, only
   the product packages changed since the last commit that passed it, so a failed or cancelled run is
   covered by the next one. With no passing commit yet it mutates every product package. A change to

@@ -26,6 +26,7 @@ Rule of thumb: if it applies to every task, make it a rule; if only to some task
 - Tests: levels are selected by name prefix (`TestAcceptance`, `TestFunctional`, `TestComponent`, `TestIntegration`, `Fuzz`) and run with `make <level>`. Tests needing Postgres use `pgtest.Database(t)` and require Docker; Testcontainers starts one container per test run and removes it even if the run is killed.
 - Deployment order: `meet-flow migrate`, then once `meet-flow create-first-platform-admin <email>` with the password on stdin, then `meet-flow serve`. Settings are the `MEET_FLOW_*` variables in `cmd/meet-flow/settings.go` and `cmd/meet-flow/mail_settings.go`.
 - Go: no `any`, no magic strings, no God files, explicit types, SOLID, depend on consumer-owned interfaces. See `.claude/rules/go-practices.md`.
+- Web client: `web/` (React, Vite, Ionic React iOS mode, pnpm). Dev needs https, a seeded API, and Mailpit. See `web/README.md`.
 - Quality gates: `make hooks` once per clone, `scripts/gates run push` for the local gates. CI runs every active gate. See `.claude/rules/quality-gates.md`.
 
 ## Agent skills

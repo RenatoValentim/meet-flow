@@ -22,10 +22,22 @@ define run_level
 	go test -race -shuffle=on -count=1 $(SKIP_SLOW) -run '^Test$(1)' ./...
 endef
 
-.PHONY: hooks config lint test suite static coverage acceptance functional component integration fuzz mutation
+.PHONY: hooks config lint test suite static coverage acceptance functional component integration fuzz mutation \
+	web-check web-e2e web-audit
 
 hooks:
 	git config core.hooksPath .githooks
+
+web-check:
+	pnpm --dir web run lint
+	pnpm --dir web run typecheck
+	pnpm --dir web run test
+
+web-e2e:
+	pnpm --dir web run e2e
+
+web-audit:
+	pnpm --dir web run audit
 
 config:
 	scripts/gates validate

@@ -1,0 +1,35 @@
+# meet-flow web client
+
+React, Vite, TypeScript (strict), Ionic React in iOS mode, TanStack Query, pnpm. Tailwind is not used: Ionic already styles every component through CSS variables (`src/theme/variables.css`), and a second styling system would only fight its reset.
+
+All interface text lives in `src/messages.ts` (Portuguese). Code, identifiers, and tests are English.
+
+## Local development
+
+The app and the API share one origin. The dev server proxies `/api` to the Go API and strips the prefix. The session cookie is `__Host-meet_flow_session` (`Secure`), so development runs on **https://localhost:5173** with a self-signed certificate (accept the browser warning once), and the API must be told that origin:
+
+```sh
+pnpm --dir web install --frozen-lockfile
+docker exec meet-flow-db psql -U meet_flow -d postgres -c "CREATE DATABASE meet_flow_web"   # once, optional
+WEB_DATABASE=meet_flow_web web/scripts/api.sh   # loads ../.env, sets MEET_FLOW_PUBLIC_BASE_URL=https://localhost:5173, migrates, serves on 127.0.0.1:8090
+WEB_DATABASE=meet_flow_web pnpm --dir web seed  # Organizations, a Department each, and pools of members (needs Mailpit)
+pnpm --dir web dev
+```
+
+- `scripts/api.sh` reads `MEET_FLOW_*` from the environment, or from `MEET_FLOW_ENV_FILE` (default: `.env` at the repository root). `WEB_DATABASE` swaps the database name in both URLs; without it the API uses the database in `.env`. `WEB_ORIGIN` overrides the public origin.
+- `pnpm seed` creates a Platform Admin through `meet-flow create-first-platform-admin`, then everything else through the public API, reading email codes and links from Mailpit (`MEET_FLOW_MAIL_API_URL`, default `http://127.0.0.1:58025`). It writes `web/.seed/state.json` (gitignored; passwords and authenticator secrets of seed data) and is a no-op when that file exists. To seed again, reset the database and delete `web/.seed/`. It takes about a minute because the API accepts each authenticator code once per 30-second step.
+- Seed accounts: `member-N@seed.example` (10, one Organization), `multi-N@seed.example` (4, two Organizations), `emailcode-N@seed.example` (3, code by email), `admin-alfa@` and `admin-beta@seed.example`. Password and secrets are in `.seed/state.json`.
+
+## Checks
+
+```sh
+pnpm --dir web lint && pnpm --dir web typecheck && pnpm --dir web test   # also `make web-check`
+pnpm --dir web e2e                                                      # Playwright, WebKit and Chromium, `make web-e2e`
+pnpm --dir web audit
+```
+
+`e2e` builds the app, serves it with `vite preview` (production headers), starts the API through `scripts/api.sh` unless one is already listening, seeds, and drives the real API and Postgres. CI does the same in `.github/workflows/web.yml`. Local hooks run `web-check` only when `web/` changed.
+
+## Security headers (decision D14)
+
+`server/securityHeaders.ts` is the single definition, used by `vite` and `vite preview` and to be mirrored by the production reverse proxy. Scripts are `'self'` only. `style-src` needs `'unsafe-inline'` because Ionic's web components add style elements and attributes at run time and a static build cannot carry a per-request nonce.
