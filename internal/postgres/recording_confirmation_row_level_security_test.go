@@ -18,6 +18,9 @@ const (
 	insertScopedConfirmation = `INSERT INTO recording_confirmations
 		(id, organization_id, meeting_id, membership_id, platform_notice_id, notice_version, confirmed_at)
 		SELECT $3, $2, mt.id, mt.organizer_membership_id, $4, 1, now() FROM meetings mt WHERE mt.organization_id = $1`
+	insertPlatformConfirmation = `INSERT INTO recording_confirmations
+		(id, organization_id, meeting_id, membership_id, platform_notice_id, notice_version, confirmed_at)
+		VALUES ($1, $2, $3, $4, $5, 2, now())`
 	insertScopedAttendance = `INSERT INTO recording_attendances (confirmation_id, organization_id, participant_id)
 		SELECT c.id, $2, p.id FROM recording_confirmations c
 		JOIN meeting_participants p ON p.meeting_id = c.meeting_id WHERE c.organization_id = $1`
@@ -80,6 +83,26 @@ func TestIntegrationAnActiveOrganizationCannotWriteConfirmationsOrAttendancesFor
 	f.inScope(ctx, t, activeOrganization, f.first.organization, func(tx pgx.Tx) {
 		_, err := tx.Exec(ctx, insertScopedAttendance, f.first.organization, f.second.organization)
 		requireRowSecurityRefusal(t, "recording attendance", err)
+	})
+}
+
+func TestIntegrationThePlatformScopeCanReadButNeverWriteConfirmations(t *testing.T) {
+	ctx := context.Background()
+	f := newIsolationFixture(ctx, t)
+	f.seedConfirmations(ctx, t)
+	notice := uuid.NewString()
+	tag, err := f.database.owner.Exec(ctx, insertPlatformNoticeRow, notice, 2, f.first.user)
+	requireExec(t, tag, err)
+
+	var meeting, membership string
+	err = f.database.owner.QueryRow(ctx, `SELECT id, organizer_membership_id FROM meetings WHERE organization_id = $1`, f.first.organization).Scan(&meeting, &membership)
+	if err != nil {
+		t.Fatalf("read meeting: %v", err)
+	}
+
+	f.inScope(ctx, t, platformScope, "on", func(tx pgx.Tx) {
+		_, err := tx.Exec(ctx, insertPlatformConfirmation, uuid.NewString(), f.first.organization, meeting, membership, notice)
+		requireRowSecurityRefusal(t, "recording confirmation", err)
 	})
 }
 

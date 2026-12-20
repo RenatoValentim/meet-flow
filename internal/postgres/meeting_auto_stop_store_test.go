@@ -3,8 +3,11 @@ package postgres_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/RenatoValentim/meet-flow/internal/postgres"
 )
 
 const (
@@ -33,4 +36,32 @@ func TestIntegrationThePlatformScopeSeesOnlyRecordingAndPausedMeetingsAndChanges
 			t.Errorf("no scope sees %d meetings", got)
 		}
 	})
+}
+
+const setMeetingStatusOfOrganization = `UPDATE meetings SET status = $2 WHERE organization_id = $1`
+
+func TestIntegrationOverdueRecordingsListsRecordingAndPausedMeetingsAndNoOtherStatus(t *testing.T) {
+	ctx := context.Background()
+	f := newIsolationFixture(ctx, t)
+	f.seedConfirmations(ctx, t)
+	store := postgres.NewStore(f.database.restricted)
+	later := time.Now().Add(time.Hour)
+
+	for _, c := range []struct {
+		first, second string
+		want          int
+	}{
+		{"uploading", "paused", 1}, {"recording", "uploading", 1}, {"uploading", "uploading", 0}, {"recording", "paused", 2},
+	} {
+		for organization, status := range map[string]string{f.first.organization: c.first, f.second.organization: c.second} {
+			tag, err := f.database.owner.Exec(ctx, setMeetingStatusOfOrganization, organization, status)
+			requireExec(t, tag, err)
+		}
+
+		overdue, err := store.OverdueRecordings(ctx, later)
+
+		if err != nil || len(overdue) != c.want {
+			t.Errorf("%s and %s: overdue %+v (%v), want %d", c.first, c.second, overdue, err, c.want)
+		}
+	}
 }

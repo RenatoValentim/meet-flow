@@ -86,3 +86,24 @@ func TestComponentNoGapIsShorterThanTheToleranceWhateverTheSpansAre(t *testing.T
 		t.Fatal(err)
 	}
 }
+
+func TestComponentAnEmptySegmentOrPauseDoesNotSplitAGap(t *testing.T) {
+	emptySegment := meetings.CoverageOf([]meetings.Span{span(0, 10), span(20, 20), span(30, 40)}, nil, 40*time.Second)
+	emptyPause := meetings.CoverageOf([]meetings.Span{span(0, 10), span(30, 40)}, []meetings.Span{span(20, 20)}, 40*time.Second)
+
+	want := []meetings.Span{span(10, 30)}
+	if !reflect.DeepEqual(emptySegment.Gaps, want) || !reflect.DeepEqual(emptyPause.Gaps, want) {
+		t.Fatalf("with an empty segment %+v, with an empty pause %+v, want %+v", emptySegment.Gaps, emptyPause.Gaps, want)
+	}
+}
+
+func TestComponentOverlappingPausesAndSegmentsInsideOthersExcuseAndCountTimeOnce(t *testing.T) {
+	segments := []meetings.Span{span(0, 100), span(10, 20), span(90, 110)}
+	pauses := []meetings.Span{span(120, 150), span(130, 140), span(140, 170)}
+
+	coverage := meetings.CoverageOf(segments, pauses, 200*time.Second)
+
+	if coverage.Duration != 110*time.Second || !reflect.DeepEqual(coverage.Gaps, []meetings.Span{span(110, 120), span(170, 200)}) {
+		t.Fatalf("coverage %+v", coverage)
+	}
+}

@@ -32,14 +32,13 @@ type Coverage struct {
 // with no segment is one gap from its start to end, less its pauses. Segments and pauses may come in any
 // order and may overlap. Empty spans are ignored.
 func CoverageOf(segments, pauses []Span, end time.Duration) Coverage {
-	covered := mergedSpans(segments)
+	excused := sortedSpans(pauses)
 	var coverage Coverage
-	excused := mergedSpans(pauses)
 	var reached time.Duration
-	for _, span := range covered {
-		coverage.Duration += span.End - span.Start
+	for _, span := range sortedSpans(segments) {
+		coverage.Duration += max(0, span.End-max(span.Start, reached))
 		coverage.Gaps = append(coverage.Gaps, gapsWithin(Span{Start: reached, End: span.Start}, excused)...)
-		reached = span.End
+		reached = max(reached, span.End)
 	}
 	coverage.Gaps = append(coverage.Gaps, gapsWithin(Span{Start: reached, End: end}, excused)...)
 	return coverage
@@ -47,43 +46,23 @@ func CoverageOf(segments, pauses []Span, end time.Duration) Coverage {
 
 func gapsWithin(hole Span, excused []Span) []Span {
 	var gaps []Span
-	for _, gap := range subtractSpans(hole, excused) {
-		if gap.End-gap.Start >= GapTolerance {
-			gaps = append(gaps, gap)
-		}
+	from := hole.Start
+	for _, cut := range excused {
+		gaps = appendGap(gaps, Span{Start: from, End: min(cut.Start, hole.End)})
+		from = max(from, cut.End)
+	}
+	return appendGap(gaps, Span{Start: from, End: hole.End})
+}
+
+func appendGap(gaps []Span, candidate Span) []Span {
+	if candidate.End-candidate.Start >= GapTolerance {
+		return append(gaps, candidate)
 	}
 	return gaps
 }
 
-func mergedSpans(spans []Span) []Span {
+func sortedSpans(spans []Span) []Span {
 	sorted := slices.DeleteFunc(slices.Clone(spans), func(s Span) bool { return s.End <= s.Start })
 	slices.SortFunc(sorted, func(a, b Span) int { return cmp.Compare(a.Start, b.Start) })
-	var merged []Span
-	for _, span := range sorted {
-		last := len(merged) - 1
-		if last >= 0 && span.Start <= merged[last].End {
-			merged[last].End = max(merged[last].End, span.End)
-			continue
-		}
-		merged = append(merged, span)
-	}
-	return merged
-}
-
-func subtractSpans(whole Span, removed []Span) []Span {
-	var remaining []Span
-	from := whole.Start
-	for _, cut := range removed {
-		if cut.End <= from || cut.Start >= whole.End {
-			continue
-		}
-		if cut.Start > from {
-			remaining = append(remaining, Span{Start: from, End: cut.Start})
-		}
-		from = max(from, cut.End)
-	}
-	if from < whole.End {
-		remaining = append(remaining, Span{Start: from, End: whole.End})
-	}
-	return remaining
+	return sorted
 }

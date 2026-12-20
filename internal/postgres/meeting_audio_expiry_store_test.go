@@ -165,3 +165,22 @@ func TestIntegrationTheExpiryScopeSeesOnlyAvailableRecordedAudioAndChangesNothin
 		}
 	})
 }
+
+const makeUploadingWithAvailableAudio = `UPDATE meetings SET status = 'uploading', audio_state = 'available' WHERE id = $1`
+
+func TestIntegrationTheExpiryScopeNeverSeesAMeetingThatIsNotRecordedEvenWithAvailableAudio(t *testing.T) {
+	ctx := context.Background()
+	s := newExpirySetting(ctx, t)
+	s.seedRecorded(ctx, t, s.first, "available", storeNow())
+	notRecorded := uuid.NewString()
+	tag, err := s.database.owner.Exec(ctx, seedMeeting, notRecorded, s.first.organization, s.first.department, s.first.membership, storeNow())
+	requireExec(t, tag, err)
+	tag, err = s.database.owner.Exec(ctx, makeUploadingWithAvailableAudio, notRecorded)
+	requireExec(t, tag, err)
+
+	s.inScope(ctx, t, audioExpiryScope, "on", func(tx pgx.Tx) {
+		if got := countIn(ctx, t, tx, "meetings"); got != 1 {
+			t.Errorf("the expiry scope sees %d meetings, want only the recorded one", got)
+		}
+	})
+}

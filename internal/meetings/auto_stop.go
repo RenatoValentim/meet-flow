@@ -101,8 +101,8 @@ func declarationOf(held []HeldChunk) []SegmentDeclaration {
 		if last < 0 || declared[last].Segment != chunk.Segment {
 			declared = append(declared, SegmentDeclaration{Segment: chunk.Segment})
 			step = 0
-		} else if spacing := chunk.Offset - previous; spacing > 0 && (step == 0 || spacing < step) {
-			step = spacing
+		} else if spacing := chunk.Offset - previous; spacing > 0 {
+			step = min(cmp.Or(step, spacing), spacing)
 		}
 		last = len(declared) - 1
 		declared[last].Chunks = max(declared[last].Chunks, chunk.Number)
