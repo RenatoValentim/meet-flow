@@ -79,6 +79,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		httpapi.WithPlatformAdmins(service),
 		httpapi.WithUserBlocks(service),
 		httpapi.WithTrustedProxy(deps.trustedProxy),
+		httpapi.WithPublicOrigin(deps.baseURL),
 		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
 		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
 			Clock: deps.clock, Randomness: rand.Reader, Store: store, Statuses: store,

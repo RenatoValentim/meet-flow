@@ -57,6 +57,7 @@ type api struct {
 	finisher      RecordingFinisher
 	discarder     AudioDiscarder
 	trustedProxy  string
+	publicOrigin  string
 	logger        *slog.Logger
 }
 
@@ -80,5 +81,5 @@ func NewHandler(authenticator Authenticator, organizations OrganizationManager, 
 	if a.chooser == nil {
 		mux.HandleFunc(routeReadSession, a.readSession)
 	}
-	return a.observe(mux)
+	return a.observe(a.requireAppOrigin(mux))
 }
