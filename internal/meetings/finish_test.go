@@ -134,3 +134,13 @@ func TestComponentAMeetingThatNeverStartedRecordingCannotBeFinished(t *testing.T
 		requireError(t, string(status), err, meetings.ErrMeetingNotFinishable)
 	}
 }
+
+func TestComponentARecordedMeetingWithNoRecordedTimeIsNotComplete(t *testing.T) {
+	service, _, stored := newFinishService(organizerIn(directory.RoleCollaborator), meetings.StatusRecorded)
+
+	read, err := service.Read(context.Background(), actingMember(), organization, string(stored.ID))
+
+	if err != nil || read.Recording == nil || read.Recording.Duration != 0 || len(read.Recording.Gaps) != 0 || read.Recording.Complete {
+		t.Fatalf("read %+v (%v)", read.Recording, err)
+	}
+}
