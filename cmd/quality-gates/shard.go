@@ -44,13 +44,3 @@ func parseShard(raw string) (shard, error) {
 func (s shard) includes(index int) bool {
 	return index%s.total == s.number-1
 }
-
-func (s shard) packagesOf(packages []string) []string {
-	selected := make([]string, 0, len(packages)/s.total+1)
-	for index, name := range packages {
-		if s.includes(index) {
-			selected = append(selected, name)
-		}
-	}
-	return selected
-}

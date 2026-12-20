@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -35,7 +36,7 @@ func mutationTargets(selected []string) []string {
 	})
 }
 
-func gremlinsArguments(target, report string) []string {
+func gremlinsArguments(target, report string, excludedFiles []string) []string {
 	arguments := []string{
 		unleashCommand, target, "--workers", "1", "--timeout-coefficient", "15", "-o", report,
 		"--invert-assignments", "--invert-bitwise", "--invert-bwassign", "--invert-logical",
@@ -44,7 +45,14 @@ func gremlinsArguments(target, report string) []string {
 	for _, excluded := range excludedPackages() {
 		arguments = append(arguments, "-E", excluded)
 	}
+	for _, file := range excludedFiles {
+		arguments = append(arguments, "-E", exactFile(file))
+	}
 	return append(arguments, integrationFlag, "--coverpkg", everyPackage)
+}
+
+func exactFile(name string) string {
+	return "^" + regexp.QuoteMeta(name) + "$"
 }
 
 func tallyVerdicts(recorded string) verdictTally {

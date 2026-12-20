@@ -20,10 +20,11 @@ const (
 )
 
 type mutationPlan struct {
-	mode    string
-	targets []string
-	scope   []string
-	shard   shard
+	mode          string
+	targets       []string
+	excludedFiles map[string][]string
+	scope         []string
+	shard         shard
 }
 
 func (p mutationPlan) label() string {
@@ -89,7 +90,13 @@ func planMutation(ctx context.Context, inv invocation) (mutationPlan, error) {
 	if err != nil {
 		return mutationPlan{}, err
 	}
-	return mutationPlan{mode: mode, targets: current.packagesOf(mutationTargets(scope)), scope: scope, shard: current}, nil
+	targets, excludedFiles, err := assignTargets(inv.root, mutationTargets(scope), current)
+	if err != nil {
+		return mutationPlan{}, err
+	}
+	return mutationPlan{
+		mode: mode, targets: targets, excludedFiles: excludedFiles, scope: scope, shard: current,
+	}, nil
 }
 
 func modulePackages(ctx context.Context, root string) ([]string, error) {
