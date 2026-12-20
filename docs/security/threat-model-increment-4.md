@@ -1,6 +1,6 @@
 # Threat Model: Increment 4
 
-- **Status:** Proposed, awaiting the project owner's approval
+- **Status:** Approved by the project owner
 - **Date:** 2026-12-16
 - **Scope:** the web client in `web/` (an installable PWA), the cookie session it uses, the security headers that protect it, and the audio it keeps on the phone before upload, as specified in the Increment 4 PRD
 - **Not in scope:** administration screens, a native app, production hosting, transcription, and sharing. Review this model again before each of them is built.
@@ -70,7 +70,7 @@ Severity reflects the impact if the threat succeeds with no mitigation. Ticket n
 
 ## Accepted residual risks
 
-Proposed for the project owner's approval.
+Accepted by the project owner on 2026-12-20.
 
 | ID | Risk | Why it is accepted now | Revisit |
 |---|---|---|---|
