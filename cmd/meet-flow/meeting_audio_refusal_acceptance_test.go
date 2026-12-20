@@ -69,6 +69,20 @@ func TestAcceptanceAChunkPlacedAtOrAfterTheRecordingLimitOrWithABadIdentityIsRef
 	}
 }
 
+func TestAcceptanceAChunkWhoseSegmentOrNumberIsNotANumberIsRefusedAsInvalidBeforeAnythingElseIsChecked(t *testing.T) {
+	s := newAudioSetting(t)
+	badSegment := s.chunk(1, 1, "audio")
+	badSegment.segmentText, badSegment.secret = "first", "not-the-device-secret"
+	badNumber := s.chunk(1, 1, "audio")
+	badNumber.numberText, badNumber.secret = "first", "not-the-device-secret"
+
+	for name, c := range map[string]chunk{"segment": badSegment, "number": badNumber} {
+		if res := s.send(c); res.status != http.StatusBadRequest || res.errorCode(t) != invalidChunk {
+			t.Errorf("%s as text: %d %s", name, res.status, res.body)
+		}
+	}
+}
+
 func withOffset(c chunk, offset string) chunk {
 	c.offsetMillis = offset
 	return c

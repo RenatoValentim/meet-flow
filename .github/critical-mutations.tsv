@@ -255,8 +255,7 @@ sql-discarded-chunk-refused	internal/postgres/audio_chunk_store.go	AND mt.audio_
 rls-read-meetings-platform	internal/postgres/migrations/0038_automatic_stop.sql	FOR SELECT USING (in_platform_scope() AND status IN ('recording', 'paused'))	FOR SELECT USING (in_platform_scope() OR status IN ('recording', 'paused'))
 rls-read-meetings-platform-status	internal/postgres/migrations/0038_automatic_stop.sql	AND status IN ('recording', 'paused'))	AND status IN ('recording', 'paused', 'scheduled'))
 rls-read-recording_confirmations-platform	internal/postgres/migrations/0038_automatic_stop.sql	recording_confirmations_in_platform_scope ON recording_confirmations FOR SELECT USING (in_platform_scope())	recording_confirmations_in_platform_scope ON recording_confirmations FOR ALL USING (in_platform_scope())
-sql-overdue-status	internal/postgres/meeting_auto_stop_store.go	WHERE mt.status IN ('recording', 'paused') AND rc.confirmed_at <= $1`	WHERE mt.status IN ('recording', 'paused', 'uploading') AND rc.confirmed_at <= $1`
-sql-overdue-paused	internal/postgres/meeting_auto_stop_store.go	WHERE mt.status IN ('recording', 'paused') AND	WHERE mt.status IN ('recording') AND
+rls-read-meetings-platform-paused	internal/postgres/migrations/0038_automatic_stop.sql	AND status IN ('recording', 'paused'))	AND status IN ('recording'))
 sql-overdue-deadline	internal/postgres/meeting_auto_stop_store.go	rc.confirmed_at <= $1`	rc.confirmed_at >= $1`
 sql-overdue-join	internal/postgres/meeting_auto_stop_store.go	JOIN recording_confirmations rc ON rc.meeting_id = mt.id	JOIN recording_confirmations rc ON rc.meeting_id <> mt.id
 sql-stop-organizer	internal/postgres/meeting_auto_stop_store.go	JOIN memberships m ON m.id = mt.organizer_membership_id	JOIN memberships m ON m.id <> mt.organizer_membership_id

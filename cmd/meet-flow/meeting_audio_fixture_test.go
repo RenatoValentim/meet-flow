@@ -23,6 +23,8 @@ type chunk struct {
 	audio           []byte
 	secret          string
 	checksum        string
+	segmentText     string
+	numberText      string
 }
 
 func (c chunk) send(m *member, session, meeting string) apiResponse {
@@ -32,8 +34,14 @@ func (c chunk) send(m *member, session, meeting string) apiResponse {
 	if checksum == "" {
 		checksum = hex.EncodeToString(sum[:])
 	}
-	path := organizationURL + m.organization + meetingsPath + "/" + meeting + "/audio/segments/" + strconv.Itoa(c.segment) +
-		"/chunks/" + strconv.Itoa(c.number)
+	segment, number := strconv.Itoa(c.segment), strconv.Itoa(c.number)
+	if c.segmentText != "" {
+		segment = c.segmentText
+	}
+	if c.numberText != "" {
+		number = c.numberText
+	}
+	path := organizationURL + m.organization + meetingsPath + "/" + meeting + "/audio/segments/" + segment + "/chunks/" + number
 	req, err := http.NewRequest(http.MethodPut, m.h.server.URL+path, bytes.NewReader(c.audio))
 	if err != nil {
 		m.h.t.Fatalf("new request: %v", err)

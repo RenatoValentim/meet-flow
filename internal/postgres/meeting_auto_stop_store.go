@@ -15,14 +15,14 @@ import (
 const (
 	selectOverdueRecordings = `SELECT mt.organization_id::text, mt.id::text
 		FROM meetings mt JOIN recording_confirmations rc ON rc.meeting_id = mt.id
-		WHERE mt.status IN ('recording', 'paused') AND rc.confirmed_at <= $1`
+		WHERE rc.confirmed_at <= $1`
 	selectMeetingOrganizer = `SELECT m.user_id::text FROM meetings mt JOIN memberships m ON m.id = mt.organizer_membership_id
 		WHERE mt.id = $1`
 	selectHeldChunks = `SELECT segment, number, offset_ms FROM audio_chunks WHERE meeting_id = $1`
 )
 
 // OverdueRecordings returns the Recording and Paused meetings of every Organization whose recording
-// started at or before startedBy, within the platform scope.
+// started at or before startedBy, within the platform scope, which shows only those meetings.
 func (s *Store) OverdueRecordings(ctx context.Context, startedBy time.Time) ([]meetings.OverdueRecording, error) {
 	var overdue []meetings.OverdueRecording
 	err := s.inScope(ctx, platformScope(), func(tx pgx.Tx) error {
