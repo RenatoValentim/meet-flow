@@ -22,9 +22,10 @@ export type Fetcher = (input: string, init: RequestInit) => Promise<Response>;
 
 export interface RequestOptions {
   bearer?: string;
+  headers?: Record<string, string>;
 }
 
-/** JSON access to the Go API through the `/api` prefix. The session itself travels in an HttpOnly cookie. */
+/** JSON access to the Go API through the `/api` prefix; a `Blob` body is sent as it is, with the headers the caller names. The session itself travels in an HttpOnly cookie. */
 export interface ApiClient {
   get<T>(path: string, options?: RequestOptions): Promise<T>;
   post<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>;
@@ -52,15 +53,19 @@ async function failure(response: Response): Promise<ApiError> {
 export function createApiClient(fetcher: Fetcher = (input, init) => fetch(input, init)): ApiClient {
   async function send<T>(method: string, path: string, body: unknown, options: RequestOptions): Promise<T> {
     const headers = new Headers();
-    if (body !== undefined) {
+    const raw = body instanceof Blob;
+    if (body !== undefined && !raw) {
       headers.set("Content-Type", "application/json");
+    }
+    for (const [name, value] of Object.entries(options.headers ?? {})) {
+      headers.set(name, value);
     }
     if (options.bearer !== undefined) {
       headers.set("Authorization", `Bearer ${options.bearer}`);
     }
     const init: RequestInit = { method, headers, credentials: "same-origin" };
     if (body !== undefined) {
-      init.body = JSON.stringify(body);
+      init.body = raw ? body : JSON.stringify(body);
     }
     let response: Response;
     try {

@@ -12,6 +12,7 @@ import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import { ApiProvider } from "./api/ApiProvider.tsx";
 import { App } from "./App.tsx";
+import { BrowserRecordingQueueProvider } from "./recording/RecordingQueueProvider.tsx";
 import "./theme/variables.css";
 
 setupIonicReact({ mode: "ios" });
@@ -27,7 +28,9 @@ createRoot(container).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ApiProvider>
-        <App />
+        <BrowserRecordingQueueProvider>
+          <App />
+        </BrowserRecordingQueueProvider>
       </ApiProvider>
     </QueryClientProvider>
   </StrictMode>,

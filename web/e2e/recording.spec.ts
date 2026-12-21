@@ -1,37 +1,6 @@
-import { expect, test, allocate, signIn } from "./support.ts";
+import { expect, test } from "./support.ts";
+import { confirmNotice, controls, noticeText, openNewMeeting, startRecording } from "./recordingFlow.ts";
 import { heldWakeLocks, installFakeMicrophone, installFakeWakeLock, installLowStorage, liveTracks } from "./fakeMicrophone.ts";
-import type { Page } from "@playwright/test";
-
-const noticeText = "Esta reunião será gravada. Quem participa concorda com a gravação.";
-
-async function openNewMeeting(page: Page): Promise<string> {
-  await signIn(page, allocate("member"));
-  await page.getByRole("button", { name: "Nova reunião" }).click();
-  await page.getByRole("textbox", { name: "Título" }).fill(`Gravação ${Date.now()}`);
-  await page.getByRole("button", { name: "Criar reunião" }).click();
-  await expect(page).toHaveURL(/\/meetings\/(?!new)[^/]+$/);
-  return new URL(page.url()).pathname;
-}
-
-const controls = (page: Page) => page.getByRole("region", { name: "Gravação" });
-
-async function confirmNotice(page: Page): Promise<void> {
-  const confirmation = page.getByRole("checkbox", { name: /Li o aviso/ });
-  await confirmation.click();
-  await expect(confirmation).toBeChecked();
-}
-
-async function prepare(page: Page): Promise<void> {
-  await confirmNotice(page);
-  await page.getByRole("button", { name: "Testar microfone" }).click();
-  await expect(page.getByText("Microfone pronto.")).toBeVisible();
-}
-
-async function startRecording(page: Page): Promise<void> {
-  await prepare(page);
-  await page.getByRole("button", { name: "Iniciar gravação" }).click();
-  await expect(controls(page).getByRole("heading", { name: "Gravando" })).toBeVisible();
-}
 
 test.describe("recording controls", () => {
   test("shows the notice and what is needed, tests the microphone, then starts, pauses, resumes, and ends", async ({ page }) => {

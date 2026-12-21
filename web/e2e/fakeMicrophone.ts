@@ -49,6 +49,13 @@ export async function installFakeMicrophone(page: Page, behaviour: "tone" | "den
       }
       Object.defineProperty(window, "MediaRecorder", { configurable: true, value: FakeRecorder });
     }
+    Object.defineProperty(window, "interruptMicrophone", {
+      value: () => {
+        for (const track of tracks) {
+          track.dispatchEvent(new Event("ended"));
+        }
+      },
+    });
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: {
@@ -73,6 +80,11 @@ export async function installFakeMicrophone(page: Page, behaviour: "tone" | "den
       },
     });
   }, behaviour);
+}
+
+/** Makes the browser report that the microphone was taken away, as a phone call or a locked screen does. */
+export function interruptMicrophone(page: Page): Promise<void> {
+  return page.evaluate(() => (window as unknown as { interruptMicrophone: () => void }).interruptMicrophone());
 }
 
 export function liveTracks(page: Page): Promise<number> {

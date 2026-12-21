@@ -34,6 +34,10 @@ pnpm --dir web audit
 
 `e2e/fakeMicrophone.ts` replaces the microphone with an oscillator (and Screen Wake Lock, and storage, when a test needs it) and counts the tracks still live, so a test can prove the page stopped capturing. Playwright's WebKit on Linux has no `MediaRecorder`; the fake adds a minimal one there. Real recording on an iPhone is checked by hand (ticket #69).
 
+## Audio kept on the device (decision D15)
+
+`src/recording/localStore.ts` is the only place audio or secrets stay on the phone: IndexedDB `meet-flow`, with the device secret of a recording that is not fully uploaded and the chunks the server has not confirmed. Chunks are stored as bytes, not Blobs, because Playwright's WebKit cannot write Blobs to IndexedDB. `recordingQueue.ts` writes each chunk before any upload, sends it with retries and backoff (1 s doubling to 30 s, or the server's `Retry-After`), deletes it on confirmation, sends `finish` as soon as the User ends the recording, and removes the recording when everything is confirmed. `ResumeUploads` restarts it when the app opens with a session. Signing out warns when audio is waiting, offers to send it first, and then deletes everything (LOC-2). End-to-end tests simulate a lost connection by aborting chunk uploads (`e2e/recordingFlow.ts`).
+
 ## Security headers (decision D14)
 
 `server/securityHeaders.ts` is the single definition, used by `vite` and `vite preview` and to be mirrored by the production reverse proxy. Scripts are `'self'` only. `style-src` needs `'unsafe-inline'` because Ionic's web components add style elements and attributes at run time and a static build cannot carry a per-request nonce.

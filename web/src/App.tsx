@@ -10,10 +10,12 @@ import { RecoveryRequestPage } from "./pages/RecoveryRequestPage.tsx";
 import { OrganizationChoicePage } from "./pages/OrganizationChoicePage.tsx";
 import { MeetingPage } from "./pages/MeetingPage.tsx";
 import { NewMeetingPage } from "./pages/NewMeetingPage.tsx";
+import { ResumeUploads } from "./recording/ResumeUploads.tsx";
 
 export function App() {
   return (
     <IonApp>
+      <ResumeUploads />
       <IonReactRouter>
         <IonRouterOutlet>
           <Route path="/login" element={<LoginPage />} />

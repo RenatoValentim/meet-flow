@@ -57,5 +57,5 @@ export default defineConfig({
     headers: securityHeaders({ development: false }),
   },
   build: { sourcemap: false },
-  test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}", "server/**/*.test.ts", "seed/**/*.test.ts"] },
+  test: { environment: "jsdom", setupFiles: ["src/testing/setup.ts"], include: ["src/**/*.test.{ts,tsx}", "server/**/*.test.ts", "seed/**/*.test.ts"] },
 });
