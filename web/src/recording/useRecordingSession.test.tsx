@@ -457,7 +457,7 @@ describe("recording session", () => {
     const takeOverRoute = `POST ${base}/recording-device`;
     const taken = {
       status: 200,
-      body: { meeting_id: "m-1", recording_device_secret: "secret-2" },
+      body: { meeting_id: "m-1", recording_device_secret: "secret-2", next_segment: 4 },
     };
     const startedAtOfDeadline =
       Date.parse("2026-12-20T13:30:00Z") - 90 * 60_000;
@@ -520,7 +520,7 @@ describe("recording session", () => {
       );
       const put = network.calls.find((call) => call.method === "PUT");
       expect(put?.headers.get("X-Recording-Device-Secret")).toBe("secret-2");
-      expect(put?.path).not.toContain("/segments/1/");
+      expect(put?.path).toContain("/segments/4/chunks/1");
     });
 
     it("takes a paused recording over without recording, and resumes it on a segment of its own", async () => {
@@ -541,7 +541,7 @@ describe("recording session", () => {
       );
       expect(
         network.calls.find((call) => call.method === "PUT")?.path,
-      ).not.toContain("/segments/1/");
+      ).toContain("/segments/4/chunks/1");
     });
 
     it("says why the takeover was refused, and leaves the microphone off", async () => {

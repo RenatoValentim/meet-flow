@@ -170,6 +170,7 @@ test("an organizer continues a recording on another device, which revokes the fi
   );
 
   expect(taken.meeting_id).toBe(created.id);
+  expect(taken.next_segment).toBe(1);
   expect(taken.recording_device_secret).not.toBe(
     started.recording_device_secret,
   );

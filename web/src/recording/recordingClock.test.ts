@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { elapsedMs, isNearDeadline, recordingLimitMs, remainingMs, takeoverSegment } from "./recordingClock.ts";
+import { elapsedMs, isNearDeadline, recordingLimitMs, remainingMs } from "./recordingClock.ts";
 
 const minute = 60_000;
 const deadline = "2026-12-20T12:30:00Z";
@@ -25,11 +25,5 @@ describe("recording clock", () => {
     expect(isNearDeadline(deadline, startedAt + 80 * minute - 1)).toBe(false);
     expect(isNearDeadline(deadline, startedAt + 80 * minute)).toBe(true);
     expect(isNearDeadline(deadline, startedAt + 89 * minute)).toBe(true);
-  });
-
-  it("starts a takeover above the segments of a phone, and above an earlier takeover", () => {
-    expect(takeoverSegment(startedAt, startedAt)).toBe(100);
-    expect(takeoverSegment(startedAt, startedAt + 12 * minute + 5000)).toBe(112);
-    expect(takeoverSegment(startedAt, startedAt + 5 * recordingLimitMs)).toBe(190);
   });
 });

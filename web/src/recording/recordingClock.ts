@@ -19,14 +19,3 @@ export function elapsedMs(deadline: string, now: number): number {
 export function isNearDeadline(deadline: string, now: number): boolean {
   return remainingMs(deadline, now) <= warningLeadMs;
 }
-
-const firstTakeoverSegment = 100;
-
-/**
- * The first segment number a device that takes a recording over uses. It does not know the segments the
- * previous device sent, so it starts above any a phone could have reached, and by the minute so that a
- * later takeover starts above this one.
- */
-export function takeoverSegment(startedAt: number, now: number): number {
-  return firstTakeoverSegment + Math.floor(Math.min(recordingLimitMs, Math.max(0, now - startedAt)) / msPerMinute);
-}

@@ -4,7 +4,7 @@ import {
   installFakeWakeLock,
   liveTracks,
 } from "./fakeMicrophone.ts";
-import { controls, localAudio, startRecording } from "./recordingFlow.ts";
+import { blockChunkUploads, controls, localAudio, startRecording } from "./recordingFlow.ts";
 import { allocate, expect, signIn, test } from "./support.ts";
 
 const settle = { timeout: 45_000 };
@@ -23,8 +23,9 @@ const takeOverButton = (page: Page) =>
 
 test.describe("continuing a recording on another phone", () => {
   test.setTimeout(180_000);
+  test.use({ serviceWorkers: "block" });
 
-  test("the new phone records and uploads, and the old phone stops and says why (LOC-3)", async ({
+  test("the new phone records, uploads and finishes, the old phone stops and says why, and the meeting shows the gap (LOC-3)", async ({
     page,
     browser,
   }, testInfo) => {
@@ -33,6 +34,7 @@ test.describe("continuing a recording on another phone", () => {
     const organizer = allocate("member");
     await signIn(page, organizer);
     const meetingPath = await createMeeting(page);
+    const reconnectOldPhone = await blockChunkUploads(page.context());
     await startRecording(page);
     await page.waitForTimeout(6000);
 
@@ -58,6 +60,7 @@ test.describe("continuing a recording on another phone", () => {
         controls(other).getByRole("heading", { name: "Gravando" }),
       ).toBeVisible();
       await expect.poll(() => liveTracks(other)).toBe(1);
+      await reconnectOldPhone();
 
       await expect(
         page.getByRole("heading", {
@@ -78,6 +81,25 @@ test.describe("continuing a recording on another phone", () => {
         .toBe(0);
       await expect(
         controls(other).getByRole("heading", { name: "Gravando" }),
+      ).toBeVisible();
+
+      await other.getByRole("button", { name: "Encerrar gravação" }).click();
+      await other
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Encerrar gravação" })
+        .click();
+      await expect(
+        other.getByText("Gravação encerrada. Todo o áudio foi enviado."),
+      ).toBeVisible(settle);
+      await expect(
+        other.getByRole("heading", { name: "Gravada", exact: true }),
+      ).toBeVisible(settle);
+      await expect(
+        other.getByText("Trechos sem áudio, contados a partir do início da gravação:"),
+      ).toBeVisible();
+      await expect(other.getByText("Nenhuma lacuna")).toHaveCount(0);
+      await expect(
+        other.getByRole("button", { name: "Ouvir trecho 1" }),
       ).toBeVisible();
     } finally {
       await second.close();

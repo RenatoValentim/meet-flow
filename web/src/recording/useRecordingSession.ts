@@ -6,7 +6,7 @@ import { meetingKey, type Meeting } from "../meetings/meetingsApi.ts";
 import { describeError, messages } from "../messages.ts";
 import { MicrophoneError, openMicrophone as openBrowserMicrophone, stopMicrophone, type MicrophoneFailure } from "./microphone.ts";
 import { recordingPath, type StartedRecording, type TakenOverRecording } from "./recordingApi.ts";
-import { recordingLimitMs, takeoverSegment } from "./recordingClock.ts";
+import { recordingLimitMs } from "./recordingClock.ts";
 import { useRecordingQueue, useUploadStatus } from "./RecordingQueueProvider.tsx";
 import { RecordingUnsupportedError, SegmentRecorder, type RecorderFactory } from "./segmentRecorder.ts";
 
@@ -239,7 +239,6 @@ export function useRecordingSession(options: RecordingSessionOptions) {
           return;
         }
         const startedAt = Date.parse(deadline) - recordingLimitMs;
-        const first = takeoverSegment(startedAt, now());
         let stream: MediaStream | null = null;
         if (meeting.status === "recording") {
           try {
@@ -250,16 +249,16 @@ export function useRecordingSession(options: RecordingSessionOptions) {
           }
         }
         try {
-          const recorder = stream === null ? null : prepareSegment(stream, first);
           const taken = await api.post<TakenOverRecording>(`${base}/recording-device`);
           startedAtRef.current = startedAt;
+          const recorder = stream === null ? null : prepareSegment(stream, taken.next_segment);
           try {
             await queue.begin({
               meetingId: meeting.id,
               organizationId,
               deviceSecret: taken.recording_device_secret,
               startedAt,
-              segments: [{ segment: first - 1, chunks: 0, endOffsetMs: 0 }],
+              segments: [{ segment: taken.next_segment - 1, chunks: 0, endOffsetMs: 0 }],
             });
           } catch {
             throw new LocalStorageError();
@@ -281,7 +280,7 @@ export function useRecordingSession(options: RecordingSessionOptions) {
           throw failure;
         }
       }),
-    [guarded, meeting.recording_deadline, meeting.status, meeting.id, now, openMicrophone, prepareSegment, api, base, queue, organizationId, beginSegment, queryClient],
+    [guarded, meeting.recording_deadline, meeting.status, meeting.id, openMicrophone, prepareSegment, api, base, queue, organizationId, beginSegment, queryClient],
   );
 
   const end = useCallback(
