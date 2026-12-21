@@ -29,13 +29,14 @@ type FirstAdminInviter interface {
 	) (directory.InvitationSent, error)
 }
 
-// InvitationJourney runs the steps an invited person takes, each identified by the client address.
+// InvitationJourney runs the steps an invited person takes, each identified by the client address. Accept
+// returns the session the person starts by accepting.
 type InvitationJourney interface {
 	ViewInvitation(ctx context.Context, client, token string) (directory.InvitationView, error)
 	SendEmailCode(ctx context.Context, client, token string) error
 	ConfirmEmailCode(ctx context.Context, client, token, code string) (identity.Token, error)
 	SetUpAccount(ctx context.Context, client, token, proof string, input directory.AccountInput) (string, error)
-	Accept(ctx context.Context, client, token, proof, code string) error
+	Accept(ctx context.Context, client, token, proof, code string) (identity.IssuedToken, error)
 }
 
 // LoginJourney runs the steps of an invited person who already has a login.
@@ -141,11 +142,15 @@ func (a *api) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	proof, _ := bearerToken(r)
-	if err := a.journey.Accept(r.Context(), clientOf(r), r.PathValue(pathToken), proof, request.Code); err != nil {
+	session, err := a.journey.Accept(r.Context(), clientOf(r), r.PathValue(pathToken), proof, request.Code)
+	if err != nil {
 		a.writeFailure(w, r, err)
 		return
 	}
-	w.WriteHeader(http.StatusCreated)
+	setSessionCookie(w, string(session.Token), session.ExpiresAt)
+	writeJSON(w, http.StatusCreated, tokenResponse{
+		SessionToken: string(session.Token), ExpiresAt: session.ExpiresAt, ActiveOrganizationID: string(session.ActiveOrganization),
+	})
 }
 
 func (a *api) acceptWithLogin(w http.ResponseWriter, r *http.Request) {

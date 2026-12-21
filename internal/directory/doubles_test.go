@@ -111,6 +111,7 @@ type fixture struct {
 	secrets  *plainSecrets
 	stager   *fakeStager
 	acceptor *fakeAcceptor
+	sessions *fakeSessions
 	members  *fakeMembers
 	logins   *fakeLogins
 	people   *fakePeople
@@ -157,6 +158,7 @@ func newFixture(t *testing.T) *fixture {
 		secrets:  &plainSecrets{},
 		stager:   &fakeStager{},
 		acceptor: &fakeAcceptor{},
+		sessions: &fakeSessions{},
 		members:  &fakeMembers{},
 		logins:   &fakeLogins{},
 		people:   &fakePeople{actor: directory.Actor{OrganizationAdmin: true}},
@@ -186,6 +188,7 @@ func (f *fixture) dependenciesWith(randomness io.Reader) directory.Dependencies 
 		Opener:     f.secrets,
 		Stager:     f.stager,
 		Acceptor:   f.acceptor,
+		Sessions:   f.sessions,
 
 		OrganizationAdmins: f.members,
 		Members:            f.members,

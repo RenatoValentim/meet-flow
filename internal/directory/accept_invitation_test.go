@@ -34,7 +34,7 @@ func TestComponentAcceptCreatesTheUserTheMembershipAndTheAuditRecord(t *testing.
 	f := newFixture(t)
 	token, proof := f.stagedToken(t)
 
-	err := f.service.Accept(context.Background(), testClient, string(token), string(proof), f.authenticatorCode())
+	_, err := f.service.Accept(context.Background(), testClient, string(token), string(proof), f.authenticatorCode())
 
 	if err != nil || len(f.acceptor.accepted) != 1 {
 		t.Fatalf("error %v, accepted %d", err, len(f.acceptor.accepted))
@@ -83,7 +83,7 @@ func TestComponentAcceptRequiresTheProofAndStagedCredentials(t *testing.T) {
 	}
 	for name, test := range cases {
 		t.Run(name, func(t *testing.T) {
-			err := f.service.Accept(context.Background(), testClient, test.token, test.proof, f.authenticatorCode())
+			_, err := f.service.Accept(context.Background(), testClient, test.token, test.proof, f.authenticatorCode())
 			if !errors.Is(err, test.want) || len(f.acceptor.accepted) != 0 {
 				t.Errorf("error %v, accepted %d", err, len(f.acceptor.accepted))
 			}
@@ -100,7 +100,7 @@ func TestComponentAcceptRefusesAWrongAuthenticatorCodeAndCountsIt(t *testing.T) 
 		wrong = "111111"
 	}
 
-	err := f.service.Accept(context.Background(), testClient, string(token), string(proof), wrong)
+	_, err := f.service.Accept(context.Background(), testClient, string(token), string(proof), wrong)
 
 	if !errors.Is(err, directory.ErrAuthenticatorCodeInvalid) || len(f.acceptor.accepted) != 0 {
 		t.Errorf("error %v, accepted %d", err, len(f.acceptor.accepted))
@@ -114,7 +114,7 @@ func TestComponentAcceptToleratesOneTimeStepOfClockDrift(t *testing.T) {
 	f := newFixture(t)
 	token, proof := f.stagedToken(t)
 	code := totp.Code(authenticatorSecret(), totp.StepAt(f.clock.Now())-1)
-	if err := f.service.Accept(context.Background(), testClient, string(token), string(proof), code); err != nil {
+	if _, err := f.service.Accept(context.Background(), testClient, string(token), string(proof), code); err != nil {
 		t.Errorf("error = %v", err)
 	}
 	if got := f.acceptor.accepted[0].User.LastSecondFactorStep; got != totp.StepAt(testNow())-1 {
@@ -134,7 +134,7 @@ func TestComponentAcceptPassesStoreRefusalsThrough(t *testing.T) {
 		f := newFixture(t)
 		token, proof := f.stagedToken(t)
 		f.acceptor.err = refusal
-		err := f.service.Accept(context.Background(), testClient, string(token), string(proof), f.authenticatorCode())
+		_, err := f.service.Accept(context.Background(), testClient, string(token), string(proof), f.authenticatorCode())
 		if !errors.Is(err, want) {
 			t.Errorf("store said %v: error = %v, want %v", refusal, err, want)
 		}
@@ -145,7 +145,7 @@ func TestComponentAcceptRefusesAnExpiredInvitation(t *testing.T) {
 	f := newFixture(t)
 	token, proof := f.stagedToken(t)
 	f.clock.advance(24 * time.Hour)
-	err := f.service.Accept(context.Background(), testClient, string(token), string(proof), f.authenticatorCode())
+	_, err := f.service.Accept(context.Background(), testClient, string(token), string(proof), f.authenticatorCode())
 	if !errors.Is(err, directory.ErrInvitationExpired) {
 		t.Errorf("error = %v", err)
 	}
@@ -156,7 +156,7 @@ func TestComponentAcceptReportsInfrastructureFailures(t *testing.T) {
 		f := newFixture(t)
 		token, proof := f.stagedToken(t)
 		f.secrets.openErr = errInfrastructure
-		err := f.service.Accept(context.Background(), testClient, string(token), string(proof), f.authenticatorCode())
+		_, err := f.service.Accept(context.Background(), testClient, string(token), string(proof), f.authenticatorCode())
 		if !errors.Is(err, errInfrastructure) {
 			t.Errorf("error = %v", err)
 		}
@@ -165,9 +165,35 @@ func TestComponentAcceptReportsInfrastructureFailures(t *testing.T) {
 		f := newFixture(t)
 		token, proof := f.stagedToken(t)
 		f.service = directory.NewService(f.dependenciesWith(&failAfter{remaining: bytes}))
-		err := f.service.Accept(context.Background(), testClient, string(token), string(proof), f.authenticatorCode())
+		_, err := f.service.Accept(context.Background(), testClient, string(token), string(proof), f.authenticatorCode())
 		if !errors.Is(err, errInfrastructure) || len(f.acceptor.accepted) != 0 {
 			t.Errorf("after %d bytes: error %v, accepted %d", bytes, err, len(f.acceptor.accepted))
 		}
+	}
+}
+
+func TestComponentAcceptStartsTheSessionOfTheNewUserAndRefusalsStartNone(t *testing.T) {
+	f := newFixture(t)
+	token, proof := f.stagedToken(t)
+	wrong := "000000"
+
+	_, refused := f.service.Accept(context.Background(), testClient, string(token), string(proof), wrong)
+	started := len(f.sessions.started)
+	session, err := f.service.Accept(context.Background(), testClient, string(token), string(proof), f.authenticatorCode())
+
+	if refused == nil || started != 0 || err != nil || session.Token != "session-of-user-1" || len(f.sessions.started) != 1 {
+		t.Fatalf("refusal %v, started before %d, session %+v (%v), started %v", refused, started, session, err, f.sessions.started)
+	}
+}
+
+func TestComponentAcceptReportsASessionThatCannotStart(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.err = errors.New("disk")
+	token, proof := f.stagedToken(t)
+
+	_, err := f.service.Accept(context.Background(), testClient, string(token), string(proof), f.authenticatorCode())
+
+	if !errors.Is(err, f.sessions.err) {
+		t.Fatalf("error %v", err)
 	}
 }

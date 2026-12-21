@@ -67,3 +67,16 @@ func (f *fakeAcceptor) AcceptInvitation(_ context.Context, acceptance directory.
 	f.accepted = append(f.accepted, acceptance)
 	return nil
 }
+
+type fakeSessions struct {
+	started []identity.UserID
+	err     error
+}
+
+func (f *fakeSessions) StartSession(_ context.Context, user identity.UserID) (identity.IssuedToken, error) {
+	if f.err != nil {
+		return identity.IssuedToken{}, f.err
+	}
+	f.started = append(f.started, user)
+	return identity.IssuedToken{Token: "session-of-" + identity.Token(user)}, nil
+}

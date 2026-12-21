@@ -65,9 +65,12 @@ func (s *stubInvitations) SetUpAccount(
 	return "otpauth://totp/meet-flow:a?secret=ABC", s.err
 }
 
-func (s *stubInvitations) Accept(_ context.Context, client, token, proof, code string) error {
+func (s *stubInvitations) Accept(_ context.Context, client, token, proof, code string) (identity.IssuedToken, error) {
 	s.calls = append(s.calls, invitationCall{client: client, token: token, proof: proof, text: code})
-	return s.err
+	if s.err != nil {
+		return identity.IssuedToken{}, s.err
+	}
+	return identity.IssuedToken{Token: "new-session-token", ExpiresAt: invitationExpiry(), ActiveOrganization: "organization-1"}, nil
 }
 
 func (s *stubInvitations) InvitedEmailHasLogin(context.Context, string, string) (bool, error) {
