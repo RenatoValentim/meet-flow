@@ -71,10 +71,8 @@ export function createApiClient(fetcher: Fetcher = (input, init) => fetch(input,
     if (!response.ok) {
       throw await failure(response);
     }
-    if (response.status === 204) {
-      return undefined as T;
-    }
-    return (await response.json()) as T;
+    const text = await response.text();
+    return (text === "" ? undefined : JSON.parse(text)) as T;
   }
 
   return {

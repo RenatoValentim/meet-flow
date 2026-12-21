@@ -7,7 +7,7 @@ test.describe("sign in", () => {
     await signIn(page, account);
 
     await expect(page.getByRole("heading", { name: organizationName("alfa") })).toBeVisible();
-    await expect(page.getByText("Nenhuma reunião por aqui ainda.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Nova reunião" })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("heading", { name: organizationName("alfa") })).toBeVisible();
 

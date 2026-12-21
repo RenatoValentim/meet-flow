@@ -91,3 +91,7 @@ export const test = base.extend<{ policyViolations: string[] }>({
 });
 
 export { expect };
+
+export function authenticatorCodeFor(secret: string): Promise<string> {
+  return freshCodes.next(secret);
+}

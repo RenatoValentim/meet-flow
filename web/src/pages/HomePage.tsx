@@ -17,6 +17,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { organizationPath } from "../auth/RequireSession.tsx";
 import { useSession, useSignOut } from "../auth/useSession.ts";
+import { MeetingList } from "../meetings/MeetingList.tsx";
 import { messages } from "../messages.ts";
 
 export function HomePage() {
@@ -57,7 +58,7 @@ export function HomePage() {
               </IonItem>
             )}
           </IonList>
-          <p className="ion-text-center">{text.empty}</p>
+          {active !== undefined && <MeetingList organizationId={active.id} />}
           {error !== null && (
             <p role="alert" className="form-error">
               {error}

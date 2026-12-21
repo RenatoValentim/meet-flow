@@ -1,5 +1,6 @@
 import type { SeedApi } from "./apiClient.ts";
 import type { FreshCodes } from "./freshCodes.ts";
+import { seedMeetings } from "./meetings.ts";
 import { codeIn, invitationTokenIn, type Mailbox } from "./mailbox.ts";
 import type { AccountKind, SeedAccount, SeedState } from "./state.ts";
 import { secretFromAuthenticatorUri } from "./totp.ts";
@@ -213,9 +214,24 @@ class Seeding {
     });
     await inChunks(second, ({ account, token }) => this.acceptWithLogin(account, token));
 
+    log("an organizer records a meeting");
+    const organizer = accounts.find((account) => account.kind === "member");
+    if (organizer === undefined || organizer.totpSecret === null) {
+      throw new Error("no seeded member can organize meetings");
+    }
+    const organizerSession = await this.logIn(organizer.email, organizer.totpSecret);
+    const meetings = await seedMeetings(this.api, apiUrl, {
+      organizationId: alfa.id,
+      departmentId: alfa.departmentId,
+      adminToken: alfaSession.token,
+      organizerToken: organizerSession.token,
+      organizerEmail: organizer.email,
+    });
+
     return {
       apiUrl,
       organizations: created,
+      meetings,
       platformAdmin,
       accounts: [...Object.values(admins), ...accounts].map((account) => ({ ...account })),
     };
