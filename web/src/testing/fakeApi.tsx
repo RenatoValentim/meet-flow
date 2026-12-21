@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ApiProvider } from "../api/ApiProvider.tsx";
 import { createApiClient } from "../api/client.ts";
+import { guardExchange } from "./contractGuard.ts";
 
 export interface RecordedCall {
   method: string;
@@ -37,6 +38,7 @@ export class FakeNetwork {
     if (reply === undefined) {
       return Promise.reject(new TypeError(`no reply for ${method} ${path}`));
     }
+    guardExchange({ method, path, requestBody: this.calls[this.calls.length - 1]?.body, status: reply.status, responseBody: reply.body });
     const body = reply.body === undefined ? null : JSON.stringify(reply.body);
     return Promise.resolve(
       new Response(body, {

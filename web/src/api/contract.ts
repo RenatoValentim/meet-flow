@@ -1,0 +1,252 @@
+import type { LoginAttempt, Session } from "../auth/sessionApi.ts";
+import type { AccountCreated, EmailProof, InvitationView } from "../invitations/invitationApi.ts";
+import type { Meeting, Profile } from "../meetings/meetingsApi.ts";
+import type { RecordingNotice, StartedRecording } from "../recording/recordingApi.ts";
+import { exactObject, flag, listOf, nullable, number, object, oneOf, text, type Shape } from "./shape.ts";
+
+export const sessionCookieName = "__Host-meet_flow_session";
+
+const secondFactor = oneOf("authenticator_app", "email_code");
+const organization = object({ id: text, name: text });
+const code = exactObject({ code: text });
+
+export const errorEnvelope = object({ error: object({ code: text, message: text }) });
+
+const sessionShape: Shape<Session> = object({ expires_at: text, organizations: listOf(organization) }, { active_organization_id: text });
+const loginAttemptShape: Shape<LoginAttempt> = object({ login_attempt_token: text, expires_at: text, second_factor: secondFactor });
+const meetingShape: Shape<Meeting> = object(
+  {
+    id: text,
+    department_id: text,
+    title: text,
+    agenda: text,
+    scheduled_at: nullable(text),
+    time_zone: text,
+    status: oneOf("scheduled", "recording", "paused", "uploading", "recorded", "cancelled"),
+    confidential: flag,
+    audio_state: nullable(oneOf("available", "expired", "discarded")),
+    audio_expires_at: nullable(text),
+  },
+  {
+    recording_deadline: text,
+    recording: object({
+      duration_ms: number,
+      complete: flag,
+      gaps: listOf(object({ start_ms: number, end_ms: number })),
+    }),
+  },
+);
+const profileShape: Shape<Profile> = object({ name: text, job_title: text, departments: listOf(object({ id: text, name: text, role: text })) });
+const recordingNoticeShape: Shape<RecordingNotice> = object({ id: text, version: number, source: text, text, published_at: text });
+const startedRecordingShape: Shape<StartedRecording> = object({ meeting_id: text, status: oneOf("recording"), recording_device_secret: text });
+const invitationShape: Shape<InvitationView> = object({ organization_name: text, role: text, invited_by: text, expires_at: text }, { department_name: text });
+const emailProofShape: Shape<EmailProof> = object({ proof_token: text, has_login: flag });
+const accountCreatedShape: Shape<AccountCreated> = object({ second_factor: secondFactor }, { authenticator_uri: text });
+const recoveryViewShape = object({ expires_at: text, second_factor: secondFactor });
+const newFactorShape = object({ second_factor: secondFactor }, { authenticator_uri: text });
+
+export type Method = "GET" | "POST" | "PUT" | "DELETE";
+
+/**
+ * One call the web client makes. `request` is the exact body the client sends (null: no body). `responses`
+ * lists every success status the client accepts with the shape of its JSON body (null: no JSON to check).
+ * A 4xx status always carries `errorEnvelope`; a 5xx may come from a proxy, and the client treats any 5xx body as unavailable.
+ */
+export interface Endpoint {
+  name: string;
+  method: Method;
+  path: string;
+  request: Shape<unknown> | null;
+  responses: Readonly<Record<number, Shape<unknown> | null>>;
+}
+
+const meetingsPath = "/organizations/:organization/meetings/:meeting";
+
+export const endpoints: readonly Endpoint[] = [
+  { name: "login", method: "POST", path: "/login", request: exactObject({ email: text, password: text }), responses: { 200: loginAttemptShape } },
+  {
+    name: "second factor",
+    method: "POST",
+    path: "/login/second-factor",
+    request: code,
+    responses: { 201: object({ session_token: text, expires_at: text }, { active_organization_id: text }) },
+  },
+  { name: "session", method: "GET", path: "/session", request: null, responses: { 200: sessionShape } },
+  {
+    name: "active organization",
+    method: "PUT",
+    path: "/session/active-organization",
+    request: exactObject({ organization_id: text }),
+    responses: { 200: sessionShape },
+  },
+  { name: "sign out", method: "DELETE", path: "/session", request: null, responses: { 204: null } },
+  { name: "invitation", method: "GET", path: "/invitations/:token", request: null, responses: { 200: invitationShape } },
+  { name: "invitation email code", method: "POST", path: "/invitations/:token/email-code", request: null, responses: { 204: null } },
+  {
+    name: "invitation email code confirmation",
+    method: "POST",
+    path: "/invitations/:token/email-code/confirmation",
+    request: code,
+    responses: { 200: emailProofShape },
+  },
+  {
+    name: "invitation account",
+    method: "POST",
+    path: "/invitations/:token/account",
+    request: exactObject({ name: text, job_title: text, password: text, second_factor: secondFactor }),
+    responses: { 200: accountCreatedShape },
+  },
+  { name: "invitation acceptance", method: "POST", path: "/invitations/:token/acceptance", request: code, responses: { 201: null } },
+  {
+    name: "invitation membership",
+    method: "POST",
+    path: "/invitations/:token/membership",
+    request: exactObject({ name: text, job_title: text, password: text, code: text }),
+    responses: { 201: null },
+  },
+  {
+    name: "recovery request",
+    method: "POST",
+    path: "/password-recovery",
+    request: exactObject({ email: text }),
+    responses: { 202: object({ message: text }) },
+  },
+  { name: "recovery link", method: "GET", path: "/password-recovery/:token", request: null, responses: { 200: recoveryViewShape } },
+  {
+    name: "recovery new password",
+    method: "POST",
+    path: "/password-recovery/:token",
+    request: exactObject({ password: text, code: text }),
+    responses: { 204: null },
+  },
+  {
+    name: "recovery new second factor",
+    method: "POST",
+    path: "/password-recovery/:token/new-second-factor",
+    request: exactObject({ password: text, second_factor: secondFactor }),
+    responses: { 200: newFactorShape, 204: null },
+  },
+  {
+    name: "recovery new second factor confirmation",
+    method: "POST",
+    path: "/password-recovery/:token/new-second-factor/confirmation",
+    request: code,
+    responses: { 204: null },
+  },
+  { name: "profile", method: "GET", path: "/organizations/:organization/profile", request: null, responses: { 200: profileShape } },
+  {
+    name: "meetings",
+    method: "GET",
+    path: "/organizations/:organization/meetings",
+    request: null,
+    responses: { 200: object({ meetings: listOf(meetingShape) }) },
+  },
+  { name: "meeting", method: "GET", path: meetingsPath, request: null, responses: { 200: meetingShape } },
+  {
+    name: "create meeting",
+    method: "POST",
+    path: "/organizations/:organization/departments/:department/meetings",
+    request: exactObject({ title: text, agenda: text, scheduled_at: nullable(text), confidential: flag }),
+    responses: { 201: meetingShape },
+  },
+  {
+    name: "recording notice",
+    method: "GET",
+    path: "/organizations/:organization/recording-notice",
+    request: null,
+    responses: { 200: recordingNoticeShape },
+  },
+  {
+    name: "start recording",
+    method: "POST",
+    path: `${meetingsPath}/recording`,
+    request: exactObject({ notice_id: text, present: listOf(text) }),
+    responses: { 201: startedRecordingShape },
+  },
+  { name: "pause recording", method: "POST", path: `${meetingsPath}/pause`, request: null, responses: { 200: meetingShape } },
+  { name: "resume recording", method: "POST", path: `${meetingsPath}/resume`, request: null, responses: { 200: meetingShape } },
+  {
+    name: "finish recording",
+    method: "POST",
+    path: `${meetingsPath}/finish`,
+    request: exactObject({ segments: listOf(exactObject({ segment: number, chunks: number, end_offset_ms: number })) }),
+    responses: { 200: meetingShape },
+  },
+  { name: "audio segment", method: "GET", path: `${meetingsPath}/audio/segments/:segment`, request: null, responses: { 200: null } },
+];
+
+const compiled = endpoints.map((endpoint) => ({
+  endpoint,
+  pattern: new RegExp(`^${endpoint.path.replace(/:[a-z]+/g, "[^/]+")}$`),
+}));
+
+/** The endpoint of the contract that a call to `path` (without the `/api` prefix; a query is ignored) reaches, if any. */
+export function endpointFor(method: string, path: string): Endpoint | undefined {
+  const bare = path.split("?")[0] ?? path;
+  return compiled.find((candidate) => candidate.endpoint.method === method && candidate.pattern.test(bare))?.endpoint;
+}
+
+/** The URL path of the endpoint named `name` with its `:parameter` placeholders filled in. */
+export function pathOf(name: string, parameters: Readonly<Record<string, string>> = {}): string {
+  return endpointNamed(name).path.replace(/:([a-z]+)/g, (_match, parameter: string) =>
+    encodeURIComponent(parameters[parameter] ?? `:${parameter}`),
+  );
+}
+
+export function endpointNamed(name: string): Endpoint {
+  const found = endpoints.find((endpoint) => endpoint.name === name);
+  if (found === undefined) {
+    throw new Error(`no endpoint named ${name} in the contract`);
+  }
+  return found;
+}
+
+export interface Exchange {
+  method: string;
+  path: string;
+  requestBody: unknown;
+  status: number;
+  responseBody: unknown;
+}
+
+const clientErrorFloor = 400;
+const serverErrorFloor = 500;
+
+function problemsOf(shape: Shape<unknown>, value: unknown, label: string): string[] {
+  return shape.check(value, "$").map((problem) => `${label}: ${problem}`);
+}
+
+/**
+ * What an observed call gets wrong against the contract: an endpoint the contract does not know, a request body
+ * that is not the one the client sends, a success status the client does not accept, or a body of the wrong shape.
+ * Empty when the exchange conforms.
+ */
+export function exchangeViolations(exchange: Exchange): string[] {
+  const label = `${exchange.method} ${exchange.path}`;
+  const endpoint = endpointFor(exchange.method, exchange.path);
+  if (endpoint === undefined) {
+    return [`${label}: not an endpoint of the contract`];
+  }
+  const problems: string[] = [];
+  if (endpoint.request === null) {
+    if (exchange.requestBody !== undefined) {
+      problems.push(`${label}: the contract sends no body`);
+    }
+  } else {
+    problems.push(...problemsOf(endpoint.request, exchange.requestBody, `${label} request`));
+  }
+  if (exchange.status >= serverErrorFloor) {
+    return problems;
+  }
+  if (exchange.status >= clientErrorFloor) {
+    return [...problems, ...problemsOf(errorEnvelope, exchange.responseBody, `${label} error ${exchange.status}`)];
+  }
+  if (!(exchange.status in endpoint.responses)) {
+    const accepted = Object.keys(endpoint.responses).join(" or ");
+    return [...problems, `${label}: answered ${exchange.status}, the contract accepts ${accepted}`];
+  }
+  const shape = endpoint.responses[exchange.status];
+  return shape === null || shape === undefined
+    ? problems
+    : [...problems, ...problemsOf(shape, exchange.responseBody, `${label} response ${exchange.status}`)];
+}
