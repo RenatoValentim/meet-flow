@@ -99,6 +99,9 @@ export function LoginPage() {
               <IonButton type="submit" expand="block" disabled={login.pending}>
                 {text.continue}
               </IonButton>
+              <IonButton expand="block" fill="clear" routerLink="/password-recovery">
+                {text.forgotPassword}
+              </IonButton>
             </form>
           ) : (
             <form onSubmit={submitCode} noValidate>

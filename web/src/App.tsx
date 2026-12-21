@@ -5,6 +5,8 @@ import { organizationPath, RequireSession } from "./auth/RequireSession.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { InvitationPage } from "./pages/InvitationPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
+import { RecoveryLinkPage } from "./pages/RecoveryLinkPage.tsx";
+import { RecoveryRequestPage } from "./pages/RecoveryRequestPage.tsx";
 import { OrganizationChoicePage } from "./pages/OrganizationChoicePage.tsx";
 import { MeetingPage } from "./pages/MeetingPage.tsx";
 import { NewMeetingPage } from "./pages/NewMeetingPage.tsx";
@@ -15,6 +17,8 @@ export function App() {
       <IonReactRouter>
         <IonRouterOutlet>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/password-recovery" element={<RecoveryRequestPage />} />
+          <Route path="/password-recovery/:token" element={<RecoveryLinkPage />} />
           <Route path="/invitations/:token" element={<InvitationPage />} />
           <Route
             path={organizationPath}
