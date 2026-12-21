@@ -8,6 +8,8 @@ import { securityHeaders } from "./server/securityHeaders.ts";
 const apiTarget = process.env["MEET_FLOW_API_URL"] ?? "http://127.0.0.1:8090";
 const webPort = Number(process.env["MEET_FLOW_WEB_PORT"] ?? 5173);
 
+const allowedHosts = (process.env["WEB_ALLOWED_HOSTS"] ?? "").split(",").filter((host) => host !== "");
+
 const apiProxy: Record<string, ProxyOptions> = {
   "/api": { target: apiTarget, rewrite: (path) => path.replace(/^\/api/, "") },
 };
@@ -46,6 +48,7 @@ export default defineConfig({
     host: "localhost",
     port: webPort,
     strictPort: true,
+    allowedHosts,
     proxy: apiProxy,
     headers: securityHeaders({ development: true }),
   },
@@ -53,6 +56,7 @@ export default defineConfig({
     host: "localhost",
     port: webPort,
     strictPort: true,
+    allowedHosts,
     proxy: apiProxy,
     headers: securityHeaders({ development: false }),
   },
