@@ -219,14 +219,14 @@ rls-write-recording_segments	internal/postgres/migrations/0037_finish_recording.
 grant-immutable-recording_segments	internal/postgres/migrations/0037_finish_recording.sql	GRANT SELECT, INSERT ON recording_segments TO	GRANT SELECT, INSERT, UPDATE, DELETE ON recording_segments TO
 grant-meeting-audio-state-only	internal/postgres/migrations/0037_finish_recording.sql	GRANT UPDATE (audio_state, recorded_at) ON meetings TO	GRANT UPDATE (audio_state, recorded_at, organizer_membership_id) ON meetings TO
 sql-finish-recording-only	internal/postgres/meeting_finish_store.go	SET status = 'uploading', finished_at = $2 WHERE id = $1 AND status IN ('recording', 'paused')`	SET status = 'uploading', finished_at = $2 WHERE id = $1`
-sql-segments-columns	internal/postgres/meeting_finish_store.go	(meeting_id, segment, chunks, end_offset_ms)	(meeting_id, segment, end_offset_ms, chunks)
+sql-segments-columns	internal/postgres/meeting_finish_store.go	(meeting_id, segment, chunks, end_offset_ms, missing_chunks)	(meeting_id, segment, end_offset_ms, chunks, missing_chunks)
 sql-undeclared-meeting	internal/postgres/meeting_finish_store.go	WHERE c.meeting_id = $1 AND NOT EXISTS (	WHERE c.meeting_id <> $1 AND NOT EXISTS (
 sql-undeclared-number	internal/postgres/meeting_finish_store.go	AND c.number <= rs.chunks)`	AND c.number < rs.chunks)`
 sql-recorded-meeting	internal/postgres/meeting_finish_store.go	WHERE id = $1 AND status = 'uploading' AND NOT EXISTS (	WHERE (id = $1 OR true) AND status = 'uploading' AND NOT EXISTS (
 sql-recorded-uploading-only	internal/postgres/meeting_finish_store.go	AND status = 'uploading' AND NOT EXISTS (	AND status <> 'recorded' AND NOT EXISTS (
-sql-recorded-all-chunks	internal/postgres/meeting_finish_store.go	AND rs.chunks >	AND rs.chunks >=
+sql-recorded-all-chunks	internal/postgres/meeting_finish_store.go	AND rs.chunks - cardinality(rs.missing_chunks) >	AND rs.chunks - cardinality(rs.missing_chunks) >=
 sql-chunk-takes-no-closed-record	internal/postgres/audio_chunk_store.go	AND ((mt.status IN ('recording', 'paused') AND	AND ((true AND
-sql-chunk-takes-declared-only	internal/postgres/audio_chunk_store.go	AND $4 <= rs.chunks)))	AND true)))
+sql-chunk-takes-declared-only	internal/postgres/audio_chunk_store.go	AND $4 <= rs.chunks AND NOT	AND true AND NOT
 sql-chunk-takes-declared-segment	internal/postgres/audio_chunk_store.go	rs.segment = $3 AND $4	rs.segment <> $3 AND $4
 sql-timeline-segments-meeting	internal/postgres/meeting_timeline_store.go	WHERE rs.meeting_id = $1	WHERE rs.meeting_id <> $1
 sql-timeline-pauses-meeting	internal/postgres/meeting_timeline_store.go	WHERE p.meeting_id = $1 AND p.resumed_at IS NOT NULL	WHERE p.meeting_id <> $1 AND p.resumed_at IS NOT NULL
@@ -275,3 +275,7 @@ sql-chunk-refuses-closed-meeting	internal/postgres/audio_chunk_store.go	rs.meeti
 sql-takeover-open-chunks-meeting	internal/postgres/meeting_takeover_store.go	WHERE c.meeting_id = $1 AND NOT EXISTS (	WHERE c.meeting_id <> $1 AND NOT EXISTS (
 sql-takeover-open-chunks-closed	internal/postgres/meeting_takeover_store.go	rs.meeting_id = c.meeting_id AND rs.segment = c.segment)	rs.meeting_id = c.meeting_id AND rs.segment <> c.segment)
 sql-takeover-next-segment-meeting	internal/postgres/meeting_takeover_store.go	FROM recording_segments WHERE meeting_id = $1	FROM recording_segments WHERE meeting_id <> $1
+sql-recorded-excludes-missing	internal/postgres/meeting_finish_store.go	rs.chunks - cardinality(rs.missing_chunks)	rs.chunks
+sql-chunk-refuses-missing	internal/postgres/audio_chunk_store.go	AND NOT $4 = ANY(rs.missing_chunks)	AND true
+sql-timeline-declared-segments	internal/postgres/meeting_timeline_store.go	FROM recording_segments WHERE meeting_id = $1	FROM recording_segments WHERE meeting_id <> $1
+sql-timeline-declared-chunks	internal/postgres/meeting_timeline_store.go	WHERE rs.meeting_id = $1`	WHERE rs.meeting_id <> $1`

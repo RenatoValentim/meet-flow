@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -13,9 +14,9 @@ import (
 
 const (
 	moveToUploading = `UPDATE meetings SET status = 'uploading', finished_at = $2 WHERE id = $1 AND status IN ('recording', 'paused')`
-	insertSegments  = `INSERT INTO recording_segments (meeting_id, segment, chunks, end_offset_ms)
-		SELECT $1, d.segment, d.chunks, d.end_offset_ms
-		FROM unnest($2::int[], $3::int[], $4::bigint[]) AS d(segment, chunks, end_offset_ms)
+	insertSegments  = `INSERT INTO recording_segments (meeting_id, segment, chunks, end_offset_ms, missing_chunks)
+		SELECT $1, d.segment, d.chunks, d.end_offset_ms, ARRAY(SELECT jsonb_array_elements_text(d.missing::jsonb)::int)
+		FROM unnest($2::int[], $3::int[], $4::bigint[], $5::text[]) AS d(segment, chunks, end_offset_ms, missing)
 		ON CONFLICT (meeting_id, segment) DO NOTHING`
 	countUndeclaredChunks = `SELECT count(*) FROM audio_chunks c
 		WHERE c.meeting_id = $1 AND NOT EXISTS (
@@ -27,7 +28,7 @@ const (
 				FROM recording_confirmations rc WHERE rc.meeting_id = rs.meeting_id))`
 	moveToRecorded = `UPDATE meetings SET status = 'recorded', audio_state = 'available', recorded_at = $2
 		WHERE id = $1 AND status = 'uploading' AND NOT EXISTS (
-			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = meetings.id AND rs.chunks >
+			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = meetings.id AND rs.chunks - cardinality(rs.missing_chunks) >
 				(SELECT count(*) FROM audio_chunks c WHERE c.meeting_id = rs.meeting_id AND c.segment = rs.segment))`
 )
 
@@ -93,10 +94,16 @@ func keepSegments(ctx context.Context, tx pgx.Tx, meeting meetings.MeetingID, de
 	segments := make([]int, len(declarations))
 	chunks := make([]int, len(declarations))
 	ends := make([]int64, len(declarations))
+	missing := make([]string, len(declarations))
 	for i, declared := range declarations {
 		segments[i], chunks[i], ends[i] = declared.Segment, declared.Chunks, declared.End.Milliseconds()
+		encoded, err := json.Marshal(append([]int{}, declared.Missing...))
+		if err != nil {
+			return err
+		}
+		missing[i] = string(encoded)
 	}
-	_, err := tx.Exec(ctx, insertSegments, string(meeting), segments, chunks, ends)
+	_, err := tx.Exec(ctx, insertSegments, string(meeting), segments, chunks, ends, missing)
 	return err
 }
 

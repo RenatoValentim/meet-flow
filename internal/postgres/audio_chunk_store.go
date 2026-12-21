@@ -20,7 +20,7 @@ const (
 		WHERE mt.id = $2 AND ((mt.status IN ('recording', 'paused') AND NOT EXISTS (
 			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = mt.id AND rs.segment = $3))
 			OR (mt.status = 'uploading' AND EXISTS (
-			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = mt.id AND rs.segment = $3 AND $4 <= rs.chunks)))
+			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = mt.id AND rs.segment = $3 AND $4 <= rs.chunks AND NOT $4 = ANY(rs.missing_chunks))))
 		FOR NO KEY UPDATE OF mt
 		ON CONFLICT (meeting_id, segment, number) DO NOTHING`
 	selectKeptChunk = `SELECT offset_ms, checksum FROM audio_chunks WHERE meeting_id = $1 AND NOT EXISTS (

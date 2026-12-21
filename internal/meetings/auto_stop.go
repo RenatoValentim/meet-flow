@@ -92,26 +92,45 @@ func (s *Service) stopOverdue(ctx context.Context, overdue OverdueRecording, now
 // DeclarationOf returns the segments held declares when the device cannot: each segment holds the chunks up
 // to the highest number held and ends where the audio held ends, one spacing of its chunks after the last
 // one, or one millisecond after it when the segment holds a single chunk. A chunk missing in the middle
-// stays missing: the declaration never claims audio the platform does not hold.
+// is recorded in Missing: the platform will never get it, so it neither keeps the meeting in Uploading nor
+// hides the hole it leaves, and the declaration never claims audio the platform does not hold.
 func DeclarationOf(held []HeldChunk) []SegmentDeclaration {
-	sorted := slices.SortedFunc(slices.Values(held), func(a, b HeldChunk) int {
-		return cmp.Or(cmp.Compare(a.Segment, b.Segment), cmp.Compare(a.Offset, b.Offset))
-	})
 	var declared []SegmentDeclaration
-	var previous time.Duration
-	step := time.Duration(0)
-	for _, chunk := range sorted {
-		last := len(declared) - 1
-		if last < 0 || declared[last].Segment != chunk.Segment {
-			declared = append(declared, SegmentDeclaration{Segment: chunk.Segment})
-			step = 0
-		} else if spacing := chunk.Offset - previous; spacing > 0 {
-			step = min(cmp.Or(step, spacing), spacing)
-		}
-		last = len(declared) - 1
-		declared[last].Chunks = max(declared[last].Chunks, chunk.Number)
-		declared[last].End = min(RecordingLimit, chunk.Offset+max(step, time.Millisecond))
-		previous = chunk.Offset
+	for _, chunks := range chunksBySegment(held) {
+		highest := chunks[len(chunks)-1].Number
+		end := slices.MaxFunc(chunks, func(a, b HeldChunk) int { return cmp.Compare(a.Offset, b.Offset) }).Offset
+		declared = append(declared, SegmentDeclaration{
+			Segment: chunks[0].Segment, Chunks: highest, End: min(RecordingLimit, end+chunkSpacing(chunks)),
+			Missing: missingNumbers(chunks),
+		})
 	}
 	return declared
+}
+
+func chunksBySegment(held []HeldChunk) [][]HeldChunk {
+	sorted := slices.SortedFunc(slices.Values(held), func(a, b HeldChunk) int {
+		return cmp.Or(cmp.Compare(a.Segment, b.Segment), cmp.Compare(a.Number, b.Number))
+	})
+	var segments [][]HeldChunk
+	for _, chunk := range sorted {
+		last := len(segments) - 1
+		if last < 0 || segments[last][0].Segment != chunk.Segment {
+			segments = append(segments, nil)
+			last++
+		}
+		segments[last] = append(segments[last], chunk)
+	}
+	return segments
+}
+
+func missingNumbers(chunks []HeldChunk) []int {
+	var missing []int
+	next := 1
+	for _, chunk := range chunks {
+		for ; next < chunk.Number; next++ {
+			missing = append(missing, next)
+		}
+		next = chunk.Number + 1
+	}
+	return missing
 }

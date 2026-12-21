@@ -103,3 +103,12 @@ func TestComponentASegmentWithASingleChunkEndsOneMillisecondAfterIt(t *testing.T
 		t.Fatalf("declared %+v, want %+v", declared, want)
 	}
 }
+
+func TestComponentASegmentRecordsTheChunkNumbersTheServerNeverGotAndSpacesTheEndByTheirCount(t *testing.T) {
+	declared := declaredFor(t, chunkAt(1, 2, 5*time.Second), chunkAt(1, 3, 10*time.Second), chunkAt(1, 6, 25*time.Second))
+
+	want := []meetings.SegmentDeclaration{{Segment: 1, Chunks: 6, End: 30 * time.Second, Missing: []int{1, 4, 5}}}
+	if !reflect.DeepEqual(declared, want) {
+		t.Fatalf("declared %+v, want %+v", declared, want)
+	}
+}

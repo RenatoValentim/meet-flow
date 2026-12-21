@@ -83,7 +83,7 @@ func TestAcceptanceAtTheDeadlineTheMeetingIsFinishedByItsOrganizerWithAnAuditRec
 	}
 }
 
-func TestAcceptanceAnAutomaticStopWithChunksMissingWaitsInUploadingAndNeverShowsAsComplete(t *testing.T) {
+func TestAcceptanceAnAutomaticStopWithAChunkMissingRecordsTheHoleAsAGapAndNeverShowsAsComplete(t *testing.T) {
 	s := newAudioSetting(t)
 	s.sendAll(t, s.chunkAt(1, 1, 0, "a"), s.chunkAt(1, 3, 10000, "c"), s.chunkAt(2, 1, 40000, "d"))
 	s.m.h.clock.advance(time.Minute)
@@ -93,15 +93,16 @@ func TestAcceptanceAnAutomaticStopWithChunksMissingWaitsInUploadingAndNeverShows
 	s.m.h.stopOverdueRecordings(t)
 
 	view := s.read()
-	if view.Status != "uploading" || view.Recording == nil || view.Recording.Complete || len(view.Recording.Gaps) != 2 ||
-		view.Recording.Gaps[0].StartMillis != 20000 || view.Recording.Gaps[0].EndMillis != 40000 ||
-		view.Recording.Gaps[1].StartMillis != 40001 || view.Recording.Gaps[1].EndMillis != 60000 {
+	if view.Status != "recorded" || view.Recording == nil || view.Recording.Complete || len(view.Recording.Gaps) != 3 ||
+		view.Recording.Gaps[0].StartMillis != 5000 || view.Recording.Gaps[0].EndMillis != 10000 ||
+		view.Recording.Gaps[1].StartMillis != 15000 || view.Recording.Gaps[1].EndMillis != 40000 ||
+		view.Recording.Gaps[2].StartMillis != 40001 || view.Recording.Gaps[2].EndMillis != 60000 {
 		t.Fatalf("view %+v, recording %+v", view, view.Recording)
 	}
 	late := s.send(s.chunkAt(1, 4, 15000, "e"))
 	missing := s.send(s.chunkAt(1, 2, 5000, "b"))
-	if late.status != http.StatusConflict || missing.status != http.StatusCreated {
-		t.Fatalf("a chunk the device never declared: %d %s, the missing chunk: %d %s", late.status, late.body, missing.status, missing.body)
+	if late.status != http.StatusConflict || missing.status != http.StatusConflict {
+		t.Fatalf("a chunk the device never declared: %d %s, the chunk the platform closed without: %d %s", late.status, late.body, missing.status, missing.body)
 	}
 }
 

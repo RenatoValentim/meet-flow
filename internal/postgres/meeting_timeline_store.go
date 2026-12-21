@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -12,10 +13,10 @@ import (
 )
 
 const (
-	selectSegmentSpans = `SELECT min(c.offset_ms), rs.end_offset_ms
+	selectDeclaredSegments = `SELECT segment, end_offset_ms, missing_chunks FROM recording_segments WHERE meeting_id = $1`
+	selectDeclaredChunks   = `SELECT c.segment, c.number, c.offset_ms
 		FROM recording_segments rs JOIN audio_chunks c ON c.meeting_id = rs.meeting_id AND c.segment = rs.segment
-		WHERE rs.meeting_id = $1
-		GROUP BY rs.segment, rs.end_offset_ms`
+		WHERE rs.meeting_id = $1`
 	selectPauseSpans = `SELECT p.paused_at, p.resumed_at, rc.confirmed_at
 		FROM recording_pauses p JOIN recording_confirmations rc ON rc.meeting_id = p.meeting_id
 		WHERE p.meeting_id = $1 AND p.resumed_at IS NOT NULL`
@@ -26,8 +27,8 @@ const (
 
 // RecordingTimeline returns the Timeline of the finished recording of the meeting of organization, within
 // the scope of that Organization. A segment starts at its first chunk held and ends where the finish
-// declared; a segment with no chunk held yet is left out. Pauses are counted from the confirmation that
-// started the recording. The recording ends when it was finished, and no later than its deadline.
+// declared, and is split at every chunk it declared as missing; a segment with no chunk held yet is left
+// out. Pauses are counted from the confirmation that started the recording. The recording ends when it was finished, and no later than its deadline.
 func (s *Store) RecordingTimeline(
 	ctx context.Context, organization organizations.ID, meeting meetings.MeetingID,
 ) (meetings.Timeline, error) {
@@ -50,15 +51,34 @@ func (s *Store) RecordingTimeline(
 }
 
 func segmentSpans(ctx context.Context, tx pgx.Tx, meeting meetings.MeetingID) ([]meetings.Span, error) {
-	rows, err := tx.Query(ctx, selectSegmentSpans, string(meeting))
+	rows, err := tx.Query(ctx, selectDeclaredSegments, string(meeting))
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (meetings.Span, error) {
-		var start, end int64
-		err := row.Scan(&start, &end)
-		return meetings.Span{Start: time.Duration(start) * time.Millisecond, End: time.Duration(end) * time.Millisecond}, err
+	declarations, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (meetings.SegmentDeclaration, error) {
+		var declaration meetings.SegmentDeclaration
+		var end int64
+		err := row.Scan(&declaration.Segment, &end, &declaration.Missing)
+		declaration.End = time.Duration(end) * time.Millisecond
+		return declaration, err
 	})
+	if err != nil {
+		return nil, err
+	}
+	rows, err = tx.Query(ctx, selectDeclaredChunks, string(meeting))
+	if err != nil {
+		return nil, err
+	}
+	held, err := collectHeldChunks(rows)
+	if err != nil {
+		return nil, err
+	}
+	var spans []meetings.Span
+	for _, declaration := range declarations {
+		chunks := slices.DeleteFunc(slices.Clone(held), func(chunk meetings.HeldChunk) bool { return chunk.Segment != declaration.Segment })
+		spans = append(spans, meetings.SegmentSpans(declaration, chunks)...)
+	}
+	return spans, nil
 }
 
 func pauseSpans(ctx context.Context, tx pgx.Tx, meeting meetings.MeetingID) ([]meetings.Span, error) {

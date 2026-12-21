@@ -3,7 +3,6 @@ package postgres
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -57,13 +56,7 @@ func closeOpenSegments(ctx context.Context, tx pgx.Tx, meeting meetings.MeetingI
 	if err != nil {
 		return err
 	}
-	held, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (meetings.HeldChunk, error) {
-		var chunk meetings.HeldChunk
-		var offset int64
-		err := row.Scan(&chunk.Segment, &chunk.Number, &offset)
-		chunk.Offset = time.Duration(offset) * time.Millisecond
-		return chunk, err
-	})
+	held, err := collectHeldChunks(rows)
 	if err != nil {
 		return err
 	}

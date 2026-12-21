@@ -57,13 +57,7 @@ func (s *Store) RecordingToStop(
 		if err != nil {
 			return err
 		}
-		stopping.Chunks, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (meetings.HeldChunk, error) {
-			var chunk meetings.HeldChunk
-			var offset int64
-			err := row.Scan(&chunk.Segment, &chunk.Number, &offset)
-			chunk.Offset = time.Duration(offset) * time.Millisecond
-			return chunk, err
-		})
+		stopping.Chunks, err = collectHeldChunks(rows)
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -73,4 +67,14 @@ func (s *Store) RecordingToStop(
 		return meetings.StoppingRecording{}, fmt.Errorf("read recording to stop: %w", err)
 	}
 	return stopping, nil
+}
+
+func collectHeldChunks(rows pgx.Rows) ([]meetings.HeldChunk, error) {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (meetings.HeldChunk, error) {
+		var chunk meetings.HeldChunk
+		var offset int64
+		err := row.Scan(&chunk.Segment, &chunk.Number, &offset)
+		chunk.Offset = time.Duration(offset) * time.Millisecond
+		return chunk, err
+	})
 }
