@@ -1,4 +1,4 @@
-import { expect, test, signIn, state } from "./support.ts";
+import { expect, test, signIn, state, textField } from "./support.ts";
 
 const organizer = state.accounts.find((account) => account.email === state.meetings.organizerEmail);
 const betaAdmin = state.accounts.find((account) => account.email === "admin-beta@seed.example");
@@ -35,7 +35,7 @@ test.describe("meetings", () => {
     await expect(page.getByRole("alert")).toHaveText("Informe o título da reunião.");
 
     const title = `Alinhamento ${Date.now()}`;
-    await page.getByRole("textbox", { name: "Título" }).fill(title);
+    await textField(page, "Título").fill(title);
     await page.getByRole("button", { name: "Criar reunião" }).click();
 
     await expect(page).toHaveURL(/\/meetings\/(?!new)[^/]+$/);

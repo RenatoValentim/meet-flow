@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type Locator, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { FreshCodes } from "../seed/freshCodes.ts";
@@ -52,14 +52,22 @@ export async function emailedCode(account: SeedAccount, before: number): Promise
 
 export const organizationName = (key: string): string => state.organizations[key]?.name ?? key;
 
+export function textField(page: Page, name: string): Locator {
+  return page
+    .locator(".ion-page:not(.ion-page-hidden)")
+    .getByRole("textbox", { name })
+    .and(page.locator("input:not(.cloned-input), textarea"))
+    .last();
+}
+
 export async function fillCredentials(page: Page, email: string, password: string): Promise<void> {
-  await page.getByRole("textbox", { name: "E-mail" }).fill(email);
+  await textField(page, "E-mail").fill(email);
   await page.getByLabel("Senha").fill(password);
   await page.getByRole("button", { name: "Continuar" }).click();
 }
 
 export async function fillCode(page: Page, code: string): Promise<void> {
-  await page.getByRole("textbox", { name: "Código de 6 dígitos" }).fill(code);
+  await textField(page, "Código de 6 dígitos").fill(code);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
 }
 

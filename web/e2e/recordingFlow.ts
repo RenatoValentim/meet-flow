@@ -1,4 +1,4 @@
-import { expect, allocate, signIn } from "./support.ts";
+import { expect, allocate, signIn, textField } from "./support.ts";
 import type { BrowserContext, Page } from "@playwright/test";
 
 export const noticeText = "Esta reunião será gravada. Quem participa concorda com a gravação.";
@@ -6,7 +6,7 @@ export const noticeText = "Esta reunião será gravada. Quem participa concorda 
 export async function openNewMeeting(page: Page): Promise<string> {
   await signIn(page, allocate("member"));
   await page.getByRole("button", { name: "Nova reunião" }).click();
-  await page.getByRole("textbox", { name: "Título" }).fill(`Gravação ${Date.now()}`);
+  await textField(page, "Título").fill(`Gravação ${Date.now()}`);
   await page.getByRole("button", { name: "Criar reunião" }).click();
   await expect(page).toHaveURL(/\/meetings\/(?!new)[^/]+$/);
   return new URL(page.url()).pathname;
