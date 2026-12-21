@@ -208,7 +208,7 @@ rls-read-audio_chunks	internal/postgres/migrations/0035_audio_chunks.sql	audio_c
 rls-write-audio_chunks	internal/postgres/migrations/0035_audio_chunks.sql	audio_chunks_in_scope ON audio_chunks USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	audio_chunks_in_scope ON audio_chunks USING (organization_id = active_organization()) WITH CHECK (true);
 grant-immutable-audio_chunks	internal/postgres/migrations/0035_audio_chunks.sql	GRANT SELECT, INSERT ON audio_chunks TO	GRANT SELECT, INSERT, UPDATE, DELETE ON audio_chunks TO
 sql-device-meeting	internal/postgres/audio_chunk_store.go	FROM recording_devices WHERE meeting_id = $1`	FROM recording_devices WHERE meeting_id <> $1`
-sql-chunk-insert-meeting	internal/postgres/audio_chunk_store.go	WHERE mt.id = $2 AND (mt.status	WHERE mt.id <> $2 AND (mt.status
+sql-chunk-insert-meeting	internal/postgres/audio_chunk_store.go	WHERE mt.id = $2 AND ((mt.status	WHERE mt.id <> $2 AND ((mt.status
 sql-chunk-kept-meeting	internal/postgres/audio_chunk_store.go	FROM audio_chunks WHERE meeting_id = $1 AND	FROM audio_chunks WHERE meeting_id <> $1 AND
 sql-chunk-kept-segment	internal/postgres/audio_chunk_store.go	AND segment = $2 AND number = $3`	AND segment <> $2 AND number = $3`
 sql-chunk-kept-number	internal/postgres/audio_chunk_store.go	AND segment = $2 AND number = $3`	AND segment = $2 AND number <> $3`
@@ -225,7 +225,7 @@ sql-undeclared-number	internal/postgres/meeting_finish_store.go	AND c.number <= 
 sql-recorded-meeting	internal/postgres/meeting_finish_store.go	WHERE id = $1 AND status = 'uploading' AND NOT EXISTS (	WHERE (id = $1 OR true) AND status = 'uploading' AND NOT EXISTS (
 sql-recorded-uploading-only	internal/postgres/meeting_finish_store.go	AND status = 'uploading' AND NOT EXISTS (	AND status <> 'recorded' AND NOT EXISTS (
 sql-recorded-all-chunks	internal/postgres/meeting_finish_store.go	AND rs.chunks >	AND rs.chunks >=
-sql-chunk-takes-no-closed-record	internal/postgres/audio_chunk_store.go	AND (mt.status IN ('recording', 'paused') OR (mt.status = 'uploading'	AND (true OR (mt.status = 'uploading'
+sql-chunk-takes-no-closed-record	internal/postgres/audio_chunk_store.go	AND ((mt.status IN ('recording', 'paused') AND	AND ((true AND
 sql-chunk-takes-declared-only	internal/postgres/audio_chunk_store.go	AND $4 <= rs.chunks)))	AND true)))
 sql-chunk-takes-declared-segment	internal/postgres/audio_chunk_store.go	rs.segment = $3 AND $4	rs.segment <> $3 AND $4
 sql-timeline-segments-meeting	internal/postgres/meeting_timeline_store.go	WHERE rs.meeting_id = $1	WHERE rs.meeting_id <> $1
@@ -270,3 +270,8 @@ sql-timeline-end-meeting	internal/postgres/meeting_timeline_store.go	WHERE mt.id
 sql-timeline-end-from-start	internal/postgres/meeting_timeline_store.go	mt.finished_at - rc.confirmed_at	rc.confirmed_at - mt.finished_at
 grant-meeting-finished-at-only	internal/postgres/migrations/0042_recording_finished_at.sql	GRANT UPDATE (finished_at) ON meetings TO	GRANT UPDATE ON meetings TO
 nc-gap-tolerance	internal/meetings/coverage.go	const GapTolerance = 2 * time.Second	const GapTolerance = 2 + time.Second
+sql-chunk-refuses-closed-segment	internal/postgres/audio_chunk_store.go	rs.meeting_id = mt.id AND rs.segment = $3))	rs.meeting_id = mt.id AND rs.segment <> $3))
+sql-chunk-refuses-closed-meeting	internal/postgres/audio_chunk_store.go	rs.meeting_id = mt.id AND rs.segment = $3))	rs.meeting_id <> mt.id AND rs.segment = $3))
+sql-takeover-open-chunks-meeting	internal/postgres/meeting_takeover_store.go	WHERE c.meeting_id = $1 AND NOT EXISTS (	WHERE c.meeting_id <> $1 AND NOT EXISTS (
+sql-takeover-open-chunks-closed	internal/postgres/meeting_takeover_store.go	rs.meeting_id = c.meeting_id AND rs.segment = c.segment)	rs.meeting_id = c.meeting_id AND rs.segment <> c.segment)
+sql-takeover-next-segment-meeting	internal/postgres/meeting_takeover_store.go	FROM recording_segments WHERE meeting_id = $1	FROM recording_segments WHERE meeting_id <> $1

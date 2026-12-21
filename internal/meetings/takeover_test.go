@@ -10,12 +10,12 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
 )
 
-func (f *fakeStore) TakeOverRecording(_ context.Context, takeover meetings.NewTakeover) error {
+func (f *fakeStore) TakeOverRecording(_ context.Context, takeover meetings.NewTakeover) (int, error) {
 	if f.changeErr != nil {
-		return f.changeErr
+		return 0, f.changeErr
 	}
 	f.takeovers = append(f.takeovers, takeover)
-	return nil
+	return f.nextSegment, nil
 }
 
 func TestComponentTheOrganizerTakesOverARecordingAndGetsANewDeviceSecretKeptOnlyAsAHash(t *testing.T) {
@@ -41,6 +41,20 @@ func TestComponentTheOrganizerTakesOverARecordingAndGetsANewDeviceSecretKeptOnly
 			len(record.ChangedFields) != 0 {
 			t.Fatalf("%s: record %+v", status, record)
 		}
+	}
+}
+
+func TestComponentTheTakeoverTellsTheNewDeviceTheFirstSegmentItMayUse(t *testing.T) {
+	store, stored := storedMeeting("organizer")
+	stored.Status = meetings.StatusRecording
+	store.stored[stored.ID] = stored
+	store.nextSegment = 4
+
+	taken, err := newService(organizerIn(directory.RoleCollaborator), store).TakeOverRecording(
+		context.Background(), actingMember(), organization, string(stored.ID))
+
+	if err != nil || taken.NextSegment != 4 {
+		t.Fatalf("taken %+v, error %v", taken, err)
 	}
 }
 

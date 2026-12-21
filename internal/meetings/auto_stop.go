@@ -80,7 +80,7 @@ func (s *Service) stopOverdue(ctx context.Context, overdue OverdueRecording, now
 		return err
 	}
 	_, err = s.Finishing.FinishRecording(ctx, NewFinish{
-		Organization: overdue.Organization, Meeting: overdue.Meeting, Segments: declarationOf(held.Chunks), At: now,
+		Organization: overdue.Organization, Meeting: overdue.Meeting, Segments: DeclarationOf(held.Chunks), At: now,
 		Record: audit.Record{
 			ID: string(recordID), Actor: held.Organizer, Action: audit.ActionRecordingStoppedAutomatically,
 			OrganizationID: string(overdue.Organization), OccurredAt: now, MeetingID: string(overdue.Meeting),
@@ -89,7 +89,11 @@ func (s *Service) stopOverdue(ctx context.Context, overdue OverdueRecording, now
 	return err
 }
 
-func declarationOf(held []HeldChunk) []SegmentDeclaration {
+// DeclarationOf returns the segments held declares when the device cannot: each segment holds the chunks up
+// to the highest number held and ends where the audio held ends, one spacing of its chunks after the last
+// one, or one millisecond after it when the segment holds a single chunk. A chunk missing in the middle
+// stays missing: the declaration never claims audio the platform does not hold.
+func DeclarationOf(held []HeldChunk) []SegmentDeclaration {
 	sorted := slices.SortedFunc(slices.Values(held), func(a, b HeldChunk) int {
 		return cmp.Or(cmp.Compare(a.Segment, b.Segment), cmp.Compare(a.Offset, b.Offset))
 	})

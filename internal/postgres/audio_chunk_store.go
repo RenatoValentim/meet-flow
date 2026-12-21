@@ -17,7 +17,9 @@ const (
 	insertChunk            = `INSERT INTO audio_chunks
 		(id, meeting_id, segment, number, offset_ms, media_type, size_bytes, checksum, received_at)
 		SELECT $1, mt.id, $3, $4, $5, $6, $7, $8, $9 FROM meetings mt
-		WHERE mt.id = $2 AND (mt.status IN ('recording', 'paused') OR (mt.status = 'uploading' AND EXISTS (
+		WHERE mt.id = $2 AND ((mt.status IN ('recording', 'paused') AND NOT EXISTS (
+			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = mt.id AND rs.segment = $3))
+			OR (mt.status = 'uploading' AND EXISTS (
 			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = mt.id AND rs.segment = $3 AND $4 <= rs.chunks)))
 		FOR NO KEY UPDATE OF mt
 		ON CONFLICT (meeting_id, segment, number) DO NOTHING`

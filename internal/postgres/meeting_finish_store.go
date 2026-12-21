@@ -15,7 +15,8 @@ const (
 	moveToUploading = `UPDATE meetings SET status = 'uploading', finished_at = $2 WHERE id = $1 AND status IN ('recording', 'paused')`
 	insertSegments  = `INSERT INTO recording_segments (meeting_id, segment, chunks, end_offset_ms)
 		SELECT $1, d.segment, d.chunks, d.end_offset_ms
-		FROM unnest($2::int[], $3::int[], $4::bigint[]) AS d(segment, chunks, end_offset_ms)`
+		FROM unnest($2::int[], $3::int[], $4::bigint[]) AS d(segment, chunks, end_offset_ms)
+		ON CONFLICT (meeting_id, segment) DO NOTHING`
 	countUndeclaredChunks = `SELECT count(*) FROM audio_chunks c
 		WHERE c.meeting_id = $1 AND NOT EXISTS (
 			SELECT 1 FROM recording_segments rs WHERE rs.meeting_id = c.meeting_id AND rs.segment = c.segment AND c.number <= rs.chunks)`
@@ -65,7 +66,7 @@ func keepFinish(ctx context.Context, tx pgx.Tx, finish meetings.NewFinish) error
 	if _, err := tx.Exec(ctx, closeOpenPause, string(finish.Meeting), finish.At); err != nil {
 		return err
 	}
-	if err := keepSegments(ctx, tx, finish); err != nil {
+	if err := keepSegments(ctx, tx, finish.Meeting, finish.Segments); err != nil {
 		return err
 	}
 	var undeclared int
@@ -88,14 +89,14 @@ func keepFinish(ctx context.Context, tx pgx.Tx, finish meetings.NewFinish) error
 	return insertMeetingRecord(ctx, tx, finish.Record)
 }
 
-func keepSegments(ctx context.Context, tx pgx.Tx, finish meetings.NewFinish) error {
-	segments := make([]int, len(finish.Segments))
-	chunks := make([]int, len(finish.Segments))
-	ends := make([]int64, len(finish.Segments))
-	for i, declared := range finish.Segments {
+func keepSegments(ctx context.Context, tx pgx.Tx, meeting meetings.MeetingID, declarations []meetings.SegmentDeclaration) error {
+	segments := make([]int, len(declarations))
+	chunks := make([]int, len(declarations))
+	ends := make([]int64, len(declarations))
+	for i, declared := range declarations {
 		segments[i], chunks[i], ends[i] = declared.Segment, declared.Chunks, declared.End.Milliseconds()
 	}
-	_, err := tx.Exec(ctx, insertSegments, string(finish.Meeting), segments, chunks, ends)
+	_, err := tx.Exec(ctx, insertSegments, string(meeting), segments, chunks, ends)
 	return err
 }
 
