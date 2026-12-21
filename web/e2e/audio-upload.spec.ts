@@ -103,7 +103,7 @@ test.describe("audio kept on the phone until it is sent", () => {
 
     await page.reload();
     await expect(page.getByText(/^Enviando 0 de [1-9]\d*$/)).toBeVisible();
-    expect((await localAudio(page)).chunks).toBeGreaterThan(0);
+    await expect.poll(async () => (await localAudio(page)).chunks).toBeGreaterThan(0);
 
     await unblock();
     await expectRecorded(page);
