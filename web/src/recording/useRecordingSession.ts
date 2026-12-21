@@ -9,8 +9,7 @@ import { recordingPath, type StartedRecording, type TakenOverRecording } from ".
 import { recordingLimitMs } from "./recordingClock.ts";
 import { useRecordingQueue, useUploadStatus } from "./RecordingQueueProvider.tsx";
 import { RecordingUnsupportedError, SegmentRecorder, type RecorderFactory } from "./segmentRecorder.ts";
-
-const unauthorized = 401;
+import { unauthorized } from "../api/httpStatus.ts";
 
 function describeFailure(failure: unknown): string {
   if (failure instanceof RecordingUnsupportedError) {
@@ -25,7 +24,6 @@ export type RecordingPhase = "idle" | "recording" | "paused" | "interrupted" | "
 /** Why capture stopped without the User asking: the microphone went away, or the audio could not be kept on the device. */
 export type Interruption = "microphone" | "storage";
 
-/** The audio could not be written on this device. */
 class LocalStorageError extends Error {
   constructor() {
     super("local_storage_failed");

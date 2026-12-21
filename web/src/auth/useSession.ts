@@ -5,8 +5,7 @@ import { ApiError } from "../api/client.ts";
 import { describeError } from "../messages.ts";
 import { useRecordingQueue } from "../recording/RecordingQueueProvider.tsx";
 import { sessionQueryKey, type Session } from "./sessionApi.ts";
-
-const unauthorized = 401;
+import { unauthorized } from "../api/httpStatus.ts";
 
 /** The current session, or null when nobody is signed in. Other failures stay errors. */
 export function useSession() {

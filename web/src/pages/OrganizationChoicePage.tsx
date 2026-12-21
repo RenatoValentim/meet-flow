@@ -1,8 +1,9 @@
-import { IonContent, IonHeader, IonItem, IonLabel, IonList, IonPage, IonTitle, IonToolbar } from "@ionic/react";
+import { IonItem, IonLabel, IonList } from "@ionic/react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { safeReturnPath } from "../auth/returnPath.ts";
 import { useChooseOrganization, useSession } from "../auth/useSession.ts";
 import { messages } from "../messages.ts";
+import { PageShell } from "./PageShell.tsx";
 
 export function OrganizationChoicePage() {
   const session = useSession();
@@ -22,35 +23,26 @@ export function OrganizationChoicePage() {
   };
 
   return (
-    <IonPage>
-      <IonHeader>
-        <IonToolbar>
-          <IonTitle>{text.title}</IonTitle>
-        </IonToolbar>
-      </IonHeader>
-      <IonContent className="ion-padding">
-        <div className="page-narrow">
-          <p>{text.hint}</p>
-          <IonList inset>
-            {organizations.map((organization) => (
-              <IonItem
-                key={organization.id}
-                button
-                detail
-                disabled={pending}
-                onClick={() => pick(organization.id)}
-              >
-                <IonLabel>{organization.name}</IonLabel>
-              </IonItem>
-            ))}
-          </IonList>
-          {error !== null && (
-            <p role="alert" className="form-error">
-              {error}
-            </p>
-          )}
-        </div>
-      </IonContent>
-    </IonPage>
+    <PageShell title={text.title}>
+      <p>{text.hint}</p>
+      <IonList inset>
+        {organizations.map((organization) => (
+          <IonItem
+            key={organization.id}
+            button
+            detail
+            disabled={pending}
+            onClick={() => pick(organization.id)}
+          >
+            <IonLabel>{organization.name}</IonLabel>
+          </IonItem>
+        ))}
+      </IonList>
+      {error !== null && (
+        <p role="alert" className="form-error">
+          {error}
+        </p>
+      )}
+        </PageShell>
   );
 }

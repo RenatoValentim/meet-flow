@@ -2,10 +2,10 @@ import { ApiError, type ApiClient } from "../api/client.ts";
 import type { LocalRecording, LocalStore, StoredChunk } from "./localStore.ts";
 import { finishBody, recordingPath } from "./recordingApi.ts";
 import type { RecordedChunk, SegmentSummary } from "./segmentRecorder.ts";
+import { unauthorized } from "../api/httpStatus.ts";
 
 const firstDelayMs = 1000;
 const longestDelayMs = 30_000;
-const unauthorized = 401;
 const tooManyRequests = 429;
 const serverErrors = 500;
 const sessionEnded = "authentication_required";

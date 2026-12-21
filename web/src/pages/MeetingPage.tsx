@@ -1,4 +1,4 @@
-import { IonBackButton, IonButtons, IonContent, IonHeader, IonItem, IonLabel, IonList, IonPage, IonTitle, IonToolbar } from "@ionic/react";
+import { IonBackButton, IonItem, IonLabel, IonList } from "@ionic/react";
 import { useParams } from "react-router-dom";
 import { useSession } from "../auth/useSession.ts";
 import { SegmentPlayer } from "../meetings/SegmentPlayer.tsx";
@@ -9,6 +9,7 @@ import { useMeeting } from "../meetings/useMeetings.ts";
 import { RecordingPanel } from "../recording/RecordingPanel.tsx";
 import { describeError, messages } from "../messages.ts";
 import { FailurePage, LoadingPage } from "./StatusPage.tsx";
+import { PageShell } from "./PageShell.tsx";
 
 const text = messages.meetings;
 
@@ -113,22 +114,10 @@ function Loaded({ organizationId, meetingId }: { organizationId: string; meeting
     return <FailurePage text={describeError(meeting.error)} onRetry={() => void meeting.refetch()} />;
   }
   return (
-    <IonPage>
-      <IonHeader>
-        <IonToolbar>
-          <IonButtons slot="start">
-            <IonBackButton defaultHref="/" text={text.back} />
-          </IonButtons>
-          <IonTitle>{meeting.data.title}</IonTitle>
-        </IonToolbar>
-      </IonHeader>
-      <IonContent className="ion-padding">
-        <div className="page-narrow">
-          <RecordingPanel organizationId={organizationId} meeting={meeting.data} />
-          <Details organizationId={organizationId} meeting={meeting.data} />
-        </div>
-      </IonContent>
-    </IonPage>
+    <PageShell title={meeting.data.title} start={<><IonBackButton defaultHref="/" text={text.back} /></>}>
+      <RecordingPanel organizationId={organizationId} meeting={meeting.data} />
+      <Details organizationId={organizationId} meeting={meeting.data} />
+        </PageShell>
   );
 }
 

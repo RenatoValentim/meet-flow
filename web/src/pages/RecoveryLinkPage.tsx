@@ -1,28 +1,27 @@
-import { IonButton, IonContent, IonHeader, IonInput, IonItem, IonList, IonPage, IonRadio, IonRadioGroup, IonTitle, IonToolbar } from "@ionic/react";
+import {
+  IonButton,
+  IonInput,
+  IonItem,
+  IonList,
+  IonRadio,
+  IonRadioGroup,
+} from "@ionic/react";
 import { useState, type ReactNode, type SubmitEventHandler } from "react";
 import { useParams } from "react-router-dom";
 import type { SecondFactor } from "../auth/sessionApi.ts";
 import { useRecovery } from "../recovery/useRecovery.ts";
 import { messages } from "../messages.ts";
 import { FailurePage, LoadingPage } from "./StatusPage.tsx";
+import { PageShell } from "./PageShell.tsx";
+import { codeLength } from "../auth/secondFactorCode.ts";
 
-const codeLength = 6;
 const minPasswordLength = 8;
 const maxPasswordLength = 128;
 const text = messages.recovery;
 
 function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <IonPage>
-      <IonHeader>
-        <IonToolbar>
-          <IonTitle>{title}</IonTitle>
-        </IonToolbar>
-      </IonHeader>
-      <IonContent className="ion-padding">
-        <div className="page-narrow">{children}</div>
-      </IonContent>
-    </IonPage>
+    <PageShell title={title}>{children}</PageShell>
   );
 }
 

@@ -1,17 +1,11 @@
 import {
   IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
   IonInput,
   IonItem,
   IonList,
-  IonPage,
   IonSelect,
   IonSelectOption,
   IonSpinner,
-  IonTitle,
-  IonToolbar,
 } from "@ionic/react";
 import { useState, type SubmitEventHandler } from "react";
 import { useNavigate } from "react-router-dom";
@@ -21,6 +15,7 @@ import { meetingPath } from "../meetings/MeetingList.tsx";
 import { useCreateMeeting, useProfile } from "../meetings/useMeetings.ts";
 import { describeError, messages } from "../messages.ts";
 import { FailurePage } from "./StatusPage.tsx";
+import { PageShell } from "./PageShell.tsx";
 
 const maxTitleLength = 200;
 
@@ -125,26 +120,14 @@ export function NewMeetingPage() {
   const text = messages.meetings;
 
   return (
-    <IonPage>
-      <IonHeader>
-        <IonToolbar>
-          <IonButtons slot="start">
-            <IonButton onClick={() => void navigate(-1)}>{text.cancel}</IonButton>
-          </IonButtons>
-          <IonTitle>{text.newTitle}</IonTitle>
-        </IonToolbar>
-      </IonHeader>
-      <IonContent className="ion-padding">
-        <div className="page-narrow">
-          {organizationId === undefined ? (
-            <p role="alert" className="form-error">
-              {messages.home.noOrganization}
-            </p>
-          ) : (
-            <NewMeetingForm organizationId={organizationId} />
-          )}
-        </div>
-      </IonContent>
-    </IonPage>
+    <PageShell title={text.newTitle} start={<><IonButton onClick={() => void navigate(-1)}>{text.cancel}</IonButton></>}>
+      {organizationId === undefined ? (
+        <p role="alert" className="form-error">
+          {messages.home.noOrganization}
+        </p>
+      ) : (
+        <NewMeetingForm organizationId={organizationId} />
+      )}
+        </PageShell>
   );
 }
