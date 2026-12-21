@@ -81,5 +81,5 @@ func NewHandler(authenticator Authenticator, organizations OrganizationManager, 
 	if a.chooser == nil {
 		mux.HandleFunc(routeReadSession, a.readSession)
 	}
-	return a.observe(a.requireAppOrigin(mux))
+	return a.observe(mux)
 }

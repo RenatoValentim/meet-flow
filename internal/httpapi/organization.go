@@ -49,9 +49,8 @@ type auditRecordsResponse struct {
 }
 
 func (a *api) authenticateRequest(w http.ResponseWriter, r *http.Request) (identity.CurrentSession, bool) {
-	token, ok := sessionToken(r)
+	token, ok := a.sessionToken(w, r)
 	if !ok {
-		a.writeFailure(w, r, identity.ErrUnauthenticated)
 		return identity.CurrentSession{}, false
 	}
 	session, err := a.authenticator.Authenticate(r.Context(), token)
