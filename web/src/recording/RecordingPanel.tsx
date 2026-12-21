@@ -1,13 +1,15 @@
 import { IonAlert, IonButton, IonCheckbox, IonSpinner, useIonViewWillLeave } from "@ionic/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { describeError, messages } from "../messages.ts";
+import { describeCode, describeError, messages, uploadProgress } from "../messages.ts";
 import { clock } from "../meetings/meetingText.ts";
-import type { Meeting } from "../meetings/meetingsApi.ts";
-import { discardingSink } from "./chunkSink.ts";
+import { meetingKey, type Meeting } from "../meetings/meetingsApi.ts";
 import { LevelMeter } from "./LevelMeter.tsx";
 import type { MicrophoneFailure } from "./microphone.ts";
 import { elapsedMs, isNearDeadline } from "./recordingClock.ts";
 import { useRecordingNotice } from "./recordingApi.ts";
+import { useUploadStatus } from "./RecordingQueueProvider.tsx";
+import type { UploadStatus } from "./recordingQueue.ts";
 import { useLowStorage } from "./storage.ts";
 import { useNow } from "./useNow.ts";
 import { useRecordingSession } from "./useRecordingSession.ts";
@@ -22,6 +24,30 @@ const failureText: Record<MicrophoneFailure, string> = {
 };
 
 type Session = ReturnType<typeof useRecordingSession>;
+
+function Uploads({ status, announce }: { status: UploadStatus | undefined; announce: boolean }) {
+  if (status === undefined) {
+    return null;
+  }
+  const waitingToFinish = status.ended && !status.finishSent;
+  return (
+    <>
+      {(status.waiting > 0 || waitingToFinish) && (
+        <p role={announce ? "status" : undefined}>{uploadProgress(status.total - status.waiting, status.total)}</p>
+      )}
+      {status.retrying && (
+        <p role="status" className="form-warning">
+          {text.uploadOffline}
+        </p>
+      )}
+      {status.blocked !== null && (
+        <p role="alert" className="form-error">
+          {`${text.uploadBlocked} ${describeCode(status.blocked)}`}
+        </p>
+      )}
+    </>
+  );
+}
 
 function Preparation({ organizationId, session, meeting }: { organizationId: string; session: Session; meeting: Meeting }) {
   const notice = useRecordingNotice(organizationId, meeting.status === "scheduled");
@@ -105,17 +131,25 @@ function Preparation({ organizationId, session, meeting }: { organizationId: str
   );
 }
 
-function Active({ session, meeting, now }: { session: Session; meeting: Meeting; now: number }) {
+function Active({ session, meeting, now, upload }: { session: Session; meeting: Meeting; now: number; upload: UploadStatus | undefined }) {
   const [confirmingEnd, setConfirmingEnd] = useState(false);
   const recording = session.phase === "recording";
   const deadline = meeting.recording_deadline;
   const wakeLock = useWakeLock(recording);
   const near = deadline !== undefined && isNearDeadline(deadline, now);
   const ending = session.phase === "ending";
+  const interrupted = session.phase === "interrupted";
 
   return (
     <section aria-label={text.title}>
-      <h2>{recording ? text.recording : text.paused}</h2>
+      {interrupted ? (
+        <div role="alert" className="interruption-alert">
+          <h2>{text.interrupted}</h2>
+          <p>{session.interruption === "storage" ? text.interruptedStorage : text.interruptedBody}</p>
+        </div>
+      ) : (
+        <h2>{recording ? text.recording : text.paused}</h2>
+      )}
       <div className="recording-timer" role="timer" aria-label={text.elapsed}>
         {clock(deadline === undefined ? 0 : elapsedMs(deadline, now))}
       </div>
@@ -123,6 +157,7 @@ function Active({ session, meeting, now }: { session: Session; meeting: Meeting;
       <p className="form-warning" role="note">
         {text.keepOpen}
       </p>
+      <Uploads status={upload} announce={false} />
       {wakeLock.failed && (
         <p role="alert" className="form-warning">
           {text.wakeLockFailed}
@@ -179,16 +214,29 @@ function Active({ session, meeting, now }: { session: Session; meeting: Meeting;
 
 /**
  * The recording controls of a meeting: the Recording Notice, the microphone test, then start, pause,
- * resume, and end. A recording already under way that this screen did not start is not handled here.
+ * resume, and end, with the progress of sending the audio. A recording already under way when the screen
+ * loads is shown as interrupted, or paused, with a Resume button.
  */
 export function RecordingPanel({ organizationId, meeting }: { organizationId: string; meeting: Meeting }) {
-  const session = useRecordingSession({ organizationId, meeting, sink: discardingSink });
+  const session = useRecordingSession({ organizationId, meeting });
+  const upload = useUploadStatus(meeting.id);
+  const queryClient = useQueryClient();
   useIonViewWillLeave(session.leave);
   const active = session.phase !== "idle";
   const now = useNow();
   const [limitReached, setLimitReached] = useState(false);
   const ending = useRef(false);
   const deadline = meeting.recording_deadline;
+
+  const sending = upload?.ended === true;
+  const uploadStep = sending ? `${upload.finishSent}:${upload.waiting === 0}` : "none";
+  const lastUploadStep = useRef(uploadStep);
+  useEffect(() => {
+    if (lastUploadStep.current !== uploadStep) {
+      lastUploadStep.current = uploadStep;
+      void queryClient.invalidateQueries({ queryKey: meetingKey(organizationId, meeting.id) });
+    }
+  }, [uploadStep, queryClient, organizationId, meeting.id]);
 
   useEffect(() => {
     if (!active || session.phase === "ending" || session.busy || ending.current || deadline === undefined) {
@@ -203,16 +251,17 @@ export function RecordingPanel({ organizationId, meeting }: { organizationId: st
     }
   }, [active, now, deadline, session]);
 
-  if (session.finished) {
+  if (session.finished || sending) {
     return (
       <section aria-label={text.title}>
         {limitReached && <p role="status">{text.limitReached}</p>}
-        <p role="status">{text.endedHint}</p>
+        <p role="status">{upload === undefined ? text.sent : text.endedHint}</p>
+        <Uploads status={upload} announce />
       </section>
     );
   }
   if (active) {
-    return <Active session={session} meeting={meeting} now={now} />;
+    return <Active session={session} meeting={meeting} now={now} upload={upload} />;
   }
   if (meeting.status === "scheduled") {
     return <Preparation organizationId={organizationId} session={session} meeting={meeting} />;

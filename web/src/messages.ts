@@ -53,6 +53,15 @@ const errorsByCode: Readonly<Record<string, string>> = {
   meeting_not_recording: "A gravação não está em andamento. Volte à reunião e confira a situação dela.",
   meeting_not_paused: "A gravação não está em pausa. Volte à reunião e confira a situação dela.",
   meeting_not_finishable: "Esta gravação já foi encerrada ou ainda não começou. Volte à reunião e confira a situação dela.",
+  not_recording_device: "Outro aparelho assumiu esta gravação, então o áudio guardado neste aparelho não pode mais ser enviado.",
+  send_audio_denied: "Só quem organiza a reunião pode enviar o áudio dela.",
+  meeting_not_accepting_audio: "Esta reunião não aceita mais áudio. Volte à reunião e confira a situação dela.",
+  recording_time_limit_reached: "Parte do áudio passou do limite de 1 h 30 da gravação e não pode ser enviada.",
+  chunk_not_expected: "Parte do áudio guardado neste aparelho não faz parte da gravação encerrada e não pode ser enviada.",
+  chunk_conflict: "Já existe outro áudio guardado neste mesmo trecho da reunião, e a plataforma nunca troca áudio já guardado.",
+  chunk_too_large: "Um pedaço do áudio é grande demais para ser enviado.",
+  recording_declaration_mismatch: "O encerramento não bate com o áudio já enviado. Avise quem administra a plataforma.",
+  recording_segment_end_mismatch: "O encerramento não bate com o áudio já enviado. Avise quem administra a plataforma.",
   invalid_finish: "Não foi possível encerrar a gravação porque nenhum áudio foi gravado ainda. Grave por alguns segundos e tente de novo.",
 };
 
@@ -72,8 +81,15 @@ export function describeError(error: unknown): string {
   if (error.code === "too_many_attempts") {
     return waitMessage(error.retryAfterSeconds);
   }
-  return errorsByCode[error.code] ?? genericError;
+  return describeCode(error.code);
 }
+
+/** What to tell the User about an API error code. */
+export function describeCode(code: string): string {
+  return errorsByCode[code] ?? genericError;
+}
+
+export const uploadProgress = (sent: number, total: number): string => `Enviando ${sent} de ${total}`;
 
 export const messages = {
   appName: "Meet Flow",
@@ -152,6 +168,13 @@ export const messages = {
     confirmBody: "Você precisará entrar de novo com e-mail, senha e código.",
     cancel: "Cancelar",
     confirm: "Sair",
+    audioWaitingTitle: "Há áudio esperando para ser enviado",
+    audioWaitingBody:
+      "Se você sair agora, o áudio que ainda está neste aparelho será apagado e não poderá ser recuperado. Envie antes de sair.",
+    sendFirst: "Enviar antes de sair",
+    leaveAnyway: "Sair e apagar o áudio",
+    sendingBeforeLeaving: "Enviando o áudio antes de sair. Você sai assim que o envio terminar.",
+    stopWaiting: "Continuar na conta",
   },
   meetings: {
     title: "Reuniões",
@@ -240,6 +263,15 @@ export const messages = {
     confirmEndTitle: "Encerrar a gravação?",
     confirmEndBody: "Depois de encerrar, não dá para continuar esta gravação.",
     cancel: "Cancelar",
+    storageFailed: "Não foi possível guardar o áudio neste aparelho. Libere espaço no aparelho e tente de novo.",
+    interrupted: "Gravação interrompida",
+    interruptedBody:
+      "O microfone parou de gravar. Uma ligação, o bloqueio da tela, outro aplicativo ou o fechamento deste aplicativo podem ter causado isso. O áudio já gravado está guardado neste aparelho. Toque em Retomar para continuar: o trecho sem áudio fica registrado na reunião.",
+    interruptedStorage:
+      "O aparelho não conseguiu guardar o áudio, talvez por falta de espaço, e a gravação parou. O áudio já guardado não foi perdido. Libere espaço no aparelho e toque em Retomar para continuar: o trecho sem áudio fica registrado na reunião.",
+    uploadOffline: "Sem conexão. O áudio está guardado neste aparelho e será enviado quando a internet voltar. Mantenha este aplicativo instalado e abra-o de novo se precisar.",
+    uploadBlocked: "O envio do áudio parou.",
+    sent: "Gravação encerrada. Todo o áudio foi enviado.",
   },
   invitation: {
     title: "Convite",

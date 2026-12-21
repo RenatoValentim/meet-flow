@@ -1,10 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { errorReply, FakeNetwork, providersFor } from "../testing/fakeApi.tsx";
+import { errorReply, FakeNetwork, providersFor, chunkStored } from "../testing/fakeApi.tsx";
 import { FakeRecorder, fakeMicrophone } from "../testing/fakeMedia.ts";
 import type { Meeting } from "../meetings/meetingsApi.ts";
 import { MicrophoneError } from "./microphone.ts";
-import type { RecordedChunk } from "./segmentRecorder.ts";
+import type { LocalStore } from "./localStore.ts";
 import { useRecordingSession } from "./useRecordingSession.ts";
 
 const base = "/organizations/org-1/meetings/m-1";
@@ -21,21 +21,35 @@ const meeting: Meeting = {
   audio_expires_at: null,
 };
 const started = { meeting_id: "m-1", status: "recording", recording_device_secret: "secret-1" };
-const recordingMeeting = { ...meeting, status: "recording", recording_deadline: "2026-12-20T13:30:00Z" };
+const recordingMeeting: Meeting = { ...meeting, status: "recording", recording_deadline: "2026-12-20T13:30:00Z" };
+const pausedMeeting: Meeting = { ...recordingMeeting, status: "paused" };
+const chunkRoute = (segment: number, number: number) => `PUT ${base}/audio/segments/${segment}/chunks/${number}`;
 
-function setup(network: FakeNetwork, openMicrophone?: () => Promise<MediaStream>) {
+function acceptingAudio(network: FakeNetwork): FakeNetwork {
+  for (const segment of [1, 2, 3]) {
+    for (const number of [1, 2, 3]) {
+      network.reply(chunkRoute(segment, number), chunkStored);
+    }
+  }
+  return network;
+}
+
+interface Setup {
+  openMicrophone?: () => Promise<MediaStream>;
+  meeting?: Meeting;
+  store?: LocalStore;
+}
+
+function setup(network: FakeNetwork, options: Setup = {}) {
   const microphone = fakeMicrophone();
   const recorders: FakeRecorder[] = [];
-  const chunks: RecordedChunk[] = [];
-  const secrets: string[] = [];
-  const { Providers } = providersFor(network);
+  const { Providers, store } = providersFor(acceptingAudio(network), options.store);
   const rendered = renderHook(
     () =>
       useRecordingSession({
         organizationId: "org-1",
-        meeting,
-        sink: { started: (secret) => secrets.push(secret), accept: (chunk) => chunks.push(chunk) },
-        openMicrophone: openMicrophone ?? microphone.open,
+        meeting: options.meeting ?? meeting,
+        openMicrophone: options.openMicrophone ?? microphone.open,
         createRecorder: () => {
           const recorder = new FakeRecorder();
           recorders.push(recorder);
@@ -44,8 +58,11 @@ function setup(network: FakeNetwork, openMicrophone?: () => Promise<MediaStream>
       }),
     { wrapper: Providers },
   );
-  return { ...rendered, microphone, recorders, chunks, secrets };
+  return { ...rendered, microphone, recorders, store, network };
 }
+
+const chunkPaths = (network: FakeNetwork) =>
+  network.calls.filter((call) => call.method === "PUT").map((call) => call.path.replace(`${base}/audio/segments/`, ""));
 
 async function startRecording(harness: ReturnType<typeof setup>) {
   await act(() => harness.result.current.testMicrophone());
@@ -70,7 +87,7 @@ describe("recording session", () => {
       attempts += 1;
       return attempts === 1 ? Promise.reject(new MicrophoneError(kind)) : microphone.open();
     };
-    const harness = setup(new FakeNetwork(), open);
+    const harness = setup(new FakeNetwork(), { openMicrophone: open });
 
     await act(() => harness.result.current.testMicrophone());
     expect(harness.result.current.microphone.state).toBe(state);
@@ -79,14 +96,14 @@ describe("recording session", () => {
     expect(harness.result.current.microphone.state).toBe("ready");
   });
 
-  it("confirms the notice, starts the recording, and sends the device secret to the sink", async () => {
+  it("confirms the notice, starts the recording, and keeps the device secret on the device", async () => {
     const network = new FakeNetwork().reply(`POST ${base}/recording`, { status: 201, body: started });
     const harness = setup(network);
 
     await startRecording(harness);
 
     expect(network.callsTo(`POST ${base}/recording`)[0]?.body).toEqual({ notice_id: "notice-1", present: [] });
-    expect(harness.secrets).toEqual(["secret-1"]);
+    expect(await harness.store.recording("m-1")).toMatchObject({ deviceSecret: "secret-1", organizationId: "org-1", ended: false });
     expect(harness.result.current.phase).toBe("recording");
     expect(harness.recorders).toHaveLength(1);
     expect(harness.recorders[0]?.state).toBe("recording");
@@ -109,7 +126,6 @@ describe("recording session", () => {
         useRecordingSession({
           organizationId: "org-1",
           meeting,
-          sink: { accept: () => undefined },
           openMicrophone: microphone.open,
           createRecorder: () => {
             throw new Error("NotSupportedError");
@@ -158,11 +174,9 @@ describe("recording session", () => {
     expect(harness.microphone.streams).toHaveLength(2);
     expect(harness.microphone.streams[1]?.live).toBe(true);
     harness.recorders[1]?.emit("b");
-    expect(harness.chunks.map((chunk) => [chunk.segment, chunk.number])).toEqual([
-      [1, 1],
-      [1, 2],
-      [2, 1],
-    ]);
+    await act(() => harness.result.current.pause());
+
+    await waitFor(() => expect(chunkPaths(network)).toEqual(["1/chunks/1", "1/chunks/2", "2/chunks/1", "2/chunks/2"]));
   });
 
   it("keeps recording and says so when the pause cannot be made", async () => {
@@ -185,9 +199,11 @@ describe("recording session", () => {
       .reply(`POST ${base}/pause`, { status: 200, body: { ...recordingMeeting, status: "paused" } });
     const microphone = fakeMicrophone();
     let attempts = 0;
-    const harness = setup(network, () => {
-      attempts += 1;
-      return attempts === 1 ? microphone.open() : Promise.reject(new MicrophoneError("denied"));
+    const harness = setup(network, {
+      openMicrophone: () => {
+        attempts += 1;
+        return attempts === 1 ? microphone.open() : Promise.reject(new MicrophoneError("denied"));
+      },
     });
     await startRecording(harness);
     await act(() => harness.result.current.pause());
@@ -214,7 +230,7 @@ describe("recording session", () => {
     expect(harness.microphone.streams.every((stream) => !stream.live)).toBe(true);
   });
 
-  it("ends the recording: stops the microphone and declares the chunks of every segment", async () => {
+  it("ends the recording: stops the microphone, declares the chunks of every segment, and keeps sending", async () => {
     const network = new FakeNetwork()
       .reply(`POST ${base}/recording`, { status: 201, body: started })
       .reply(`POST ${base}/finish`, { status: 200, body: { ...meeting, status: "uploading" } });
@@ -225,30 +241,29 @@ describe("recording session", () => {
     await act(() => harness.result.current.end());
 
     expect(harness.microphone.streams.every((stream) => !stream.live)).toBe(true);
+    expect(harness.result.current.phase).toBe("idle");
+    expect(harness.result.current.finished).toBe(true);
+    await waitFor(() => expect(network.callsTo(`POST ${base}/finish`)).toHaveLength(1));
     expect(network.callsTo(`POST ${base}/finish`)[0]?.body).toEqual({
       segments: [{ segment: 1, chunks: 2, end_offset_ms: expect.any(Number) as number }],
     });
-    expect(harness.result.current.phase).toBe("idle");
-    expect(harness.result.current.finished).toBe(true);
+    await waitFor(async () => expect(await harness.store.recording("m-1")).toBeUndefined());
+    expect(chunkPaths(network)).toEqual(["1/chunks/1", "1/chunks/2"]);
   });
 
-  it("stops the microphone even when the end cannot be reported, and lets the User try again", async () => {
+  it("ends the recording at once when the network is down, and sends it when the network returns", async () => {
     const network = new FakeNetwork()
       .reply(`POST ${base}/recording`, { status: 201, body: started })
-      .reply(`POST ${base}/finish`, errorReply(500, "unavailable"), { status: 200, body: { ...meeting, status: "uploading" } });
+      .reply(`POST ${base}/finish`, { status: 0 }, { status: 0 }, { status: 200, body: { ...meeting, status: "uploading" } });
     const harness = setup(network);
     await startRecording(harness);
 
     await act(() => harness.result.current.end());
 
-    expect(harness.microphone.streams.every((stream) => !stream.live)).toBe(true);
-    expect(harness.result.current.phase).toBe("ending");
-    expect(harness.result.current.error).not.toBeNull();
-
-    await act(() => harness.result.current.end());
-
-    await waitFor(() => expect(harness.result.current.finished).toBe(true));
-    expect(network.callsTo(`POST ${base}/finish`)).toHaveLength(2);
+    expect(harness.result.current.finished).toBe(true);
+    expect(harness.result.current.error).toBeNull();
+    await waitFor(() => expect(network.callsTo(`POST ${base}/finish`)).toHaveLength(3));
+    await waitFor(async () => expect(await harness.store.recording("m-1")).toBeUndefined());
   });
 
   it("stops every microphone track when the screen goes away", async () => {
@@ -292,5 +307,149 @@ describe("recording session", () => {
     await act(() => harness.result.current.pause());
 
     expect(harness.microphone.streams.every((stream) => !stream.live)).toBe(true);
+  });
+
+  it("shows an interrupted capture when the microphone stops by itself, keeps what was recorded, and leaves the API alone", async () => {
+    const network = new FakeNetwork().reply(`POST ${base}/recording`, { status: 201, body: started });
+    const harness = setup(network);
+    await startRecording(harness);
+
+    act(() => {
+      harness.recorders[0]?.stopByItself();
+    });
+
+    await waitFor(() => expect(harness.result.current.phase).toBe("interrupted"));
+    expect(harness.result.current.interruption).toBe("microphone");
+    expect(harness.microphone.streams.every((stream) => !stream.live)).toBe(true);
+    await waitFor(() => expect(chunkPaths(network)).toEqual(["1/chunks/1"]));
+    expect(network.callsTo(`POST ${base}/pause`)).toHaveLength(0);
+  });
+
+  it("shows an interruption when the microphone track ends", async () => {
+    const network = new FakeNetwork().reply(`POST ${base}/recording`, { status: 201, body: started });
+    const harness = setup(network);
+    await startRecording(harness);
+
+    act(() => {
+      harness.microphone.streams[0]?.tracks[0]?.fire("ended");
+    });
+
+    await waitFor(() => expect(harness.result.current.phase).toBe("interrupted"));
+  });
+
+  it("resumes an interrupted capture as a new segment without calling the API, and ends it from there", async () => {
+    const network = new FakeNetwork()
+      .reply(`POST ${base}/recording`, { status: 201, body: started })
+      .reply(`POST ${base}/finish`, { status: 200, body: { ...meeting, status: "uploading" } });
+    const harness = setup(network);
+    await startRecording(harness);
+    act(() => {
+      harness.recorders[0]?.stopByItself();
+    });
+    await waitFor(() => expect(harness.result.current.phase).toBe("interrupted"));
+
+    await act(() => harness.result.current.resume());
+
+    expect(harness.result.current.phase).toBe("recording");
+    expect(harness.result.current.interruption).toBeNull();
+    expect(harness.microphone.streams[1]?.live).toBe(true);
+    expect(network.callsTo(`POST ${base}/resume`)).toHaveLength(0);
+    harness.recorders[1]?.emit("b");
+
+    await act(() => harness.result.current.end());
+
+    await waitFor(() => expect(network.callsTo(`POST ${base}/finish`)).toHaveLength(1));
+    expect(network.callsTo(`POST ${base}/finish`)[0]?.body).toEqual({
+      segments: [
+        { segment: 1, chunks: 1, end_offset_ms: expect.any(Number) as number },
+        { segment: 2, chunks: 2, end_offset_ms: expect.any(Number) as number },
+      ],
+    });
+  });
+
+  it("stops capturing at once and says so when a chunk cannot be written on the device", async () => {
+    const network = new FakeNetwork().reply(`POST ${base}/recording`, { status: 201, body: started });
+    const harness = setup(network);
+    await startRecording(harness);
+    harness.store.saveChunk = () => Promise.reject(new DOMException("full", "QuotaExceededError"));
+
+    act(() => {
+      harness.recorders[0]?.emit("a");
+    });
+
+    await waitFor(() => expect(harness.result.current.phase).toBe("interrupted"));
+    expect(harness.result.current.interruption).toBe("storage");
+    expect(harness.microphone.streams.every((stream) => !stream.live)).toBe(true);
+  });
+
+  it("does not start when the device secret cannot be written, and says why", async () => {
+    const network = new FakeNetwork().reply(`POST ${base}/recording`, { status: 201, body: started });
+    const harness = setup(network);
+    await act(() => harness.result.current.testMicrophone());
+    harness.store.begin = () => Promise.reject(new DOMException("full", "QuotaExceededError"));
+
+    await act(() => harness.result.current.start("notice-1"));
+
+    expect(harness.result.current.phase).toBe("idle");
+    expect(harness.result.current.error).toContain("guardar o áudio neste aparelho");
+  });
+
+  describe("when the screen loads with a recording already under way", () => {
+    async function withLocalRecording(ended = false) {
+      const { openLocalStore } = await import("./localStore.ts");
+      const { IDBFactory } = await import("fake-indexeddb");
+      const store = await openLocalStore(new IDBFactory());
+      await store.begin({
+        meetingId: "m-1",
+        organizationId: "org-1",
+        deviceSecret: "secret-1",
+        startedAt: 1000,
+        segments: [{ segment: 1, chunks: 2, endOffsetMs: 11_000 }],
+        ended,
+        finishSent: false,
+      });
+      return store;
+    }
+
+    it("shows a reloaded recording as interrupted, and resumes it as the next segment", async () => {
+      const store = await withLocalRecording();
+      const network = new FakeNetwork();
+      const harness = setup(network, { meeting: recordingMeeting, store });
+
+      await waitFor(() => expect(harness.result.current.phase).toBe("interrupted"));
+      await act(() => harness.result.current.resume());
+      harness.recorders[0]?.emit("a");
+
+      await waitFor(() => expect(chunkPaths(network)).toContain("2/chunks/1"));
+    });
+
+    it("shows a reloaded recording that was paused as paused, and resumes it through the API", async () => {
+      const store = await withLocalRecording();
+      const network = new FakeNetwork().reply(`POST ${base}/resume`, { status: 200, body: recordingMeeting });
+      const harness = setup(network, { meeting: pausedMeeting, store });
+
+      await waitFor(() => expect(harness.result.current.phase).toBe("paused"));
+      await act(() => harness.result.current.resume());
+
+      expect(network.callsTo(`POST ${base}/resume`)).toHaveLength(1);
+      expect(harness.result.current.phase).toBe("recording");
+    });
+
+    it("does not offer to resume a recording that was already ended", async () => {
+      const store = await withLocalRecording(true);
+      const harness = setup(new FakeNetwork(), { meeting: recordingMeeting, store });
+
+      await act(() => Promise.resolve());
+
+      expect(harness.result.current.phase).toBe("idle");
+    });
+
+    it("has nothing to resume when this device holds no recording of the meeting", async () => {
+      const harness = setup(new FakeNetwork(), { meeting: recordingMeeting });
+
+      await act(() => Promise.resolve());
+
+      expect(harness.result.current.phase).toBe("idle");
+    });
   });
 });

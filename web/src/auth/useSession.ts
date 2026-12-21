@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { useApi } from "../api/ApiProvider.tsx";
 import { ApiError } from "../api/client.ts";
 import { describeError } from "../messages.ts";
+import { useRecordingQueue } from "../recording/RecordingQueueProvider.tsx";
 import { sessionQueryKey, type Session } from "./sessionApi.ts";
 
 const unauthorized = 401;
@@ -55,9 +56,11 @@ export function useChooseOrganization() {
   return { choose, error, pending };
 }
 
+/** Ends the session, then deletes every audio chunk and device secret left on this device (LOC-2). A sign out that fails keeps them. */
 export function useSignOut() {
   const api = useApi();
   const queryClient = useQueryClient();
+  const queue = useRecordingQueue();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -73,10 +76,11 @@ export function useSignOut() {
         return;
       }
     }
+    await queue.clear().catch(() => undefined);
     queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionQueryKey[0] });
     queryClient.setQueryData(sessionQueryKey, null);
     setPending(false);
-  }, [api, queryClient]);
+  }, [api, queryClient, queue]);
 
   return { signOut, error, pending };
 }

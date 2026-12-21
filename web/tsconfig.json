@@ -20,5 +20,5 @@
     "noEmit": true,
     "types": ["node", "vite/client", "vite-plugin-pwa/client"]
   },
-  "include": ["src", "e2e", "seed", "server", "*.ts"]
+  "include": ["src", "e2e", "contract", "seed", "server", "*.ts"]
 }

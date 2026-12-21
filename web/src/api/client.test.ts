@@ -64,4 +64,17 @@ describe("api client", () => {
     const api = createApiClient(vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     await expect(api.get("/session")).rejects.toMatchObject({ status: 0, code: "network_error" });
   });
+
+  it("sends a Blob as it is, with the headers the caller names and no JSON content type of its own", async () => {
+    const fetcher = vi.fn().mockResolvedValue(jsonResponse(201, {}));
+    const api = createApiClient(fetcher);
+    const audio = new Blob(["abc"]);
+
+    await api.put("/chunk", audio, { headers: { "Content-Type": "audio/webm", "X-Chunk-SHA256": "abc" } });
+
+    const [, init] = fetcher.mock.calls[0] as [string, RequestInit];
+    expect(init.body).toBe(audio);
+    expect(new Headers(init.headers).get("Content-Type")).toBe("audio/webm");
+    expect(new Headers(init.headers).get("X-Chunk-SHA256")).toBe("abc");
+  });
 });

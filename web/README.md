@@ -26,6 +26,7 @@ pnpm --dir web dev
 pnpm --dir web lint && pnpm --dir web typecheck && pnpm --dir web test   # also `make web-check`
 pnpm --dir web e2e                                                      # Playwright, WebKit and Chromium, `make web-e2e`
 pnpm --dir web audit
+pnpm --dir web contract                                                 # API contract against the real API, `make web-contract`
 ```
 
 `e2e` builds the app, serves it with `vite preview` (production headers), starts the API through `scripts/api.sh` unless one is already listening, seeds, and drives the real API and Postgres. CI does the same in `.github/workflows/web.yml`. Local hooks run `web-check` only when `web/` changed.
@@ -34,6 +35,23 @@ pnpm --dir web audit
 
 `e2e/fakeMicrophone.ts` replaces the microphone with an oscillator (and Screen Wake Lock, and storage, when a test needs it) and counts the tracks still live, so a test can prove the page stopped capturing. Playwright's WebKit on Linux has no `MediaRecorder`; the fake adds a minimal one there. Real recording on an iPhone is checked by hand (ticket #69).
 
+## Audio kept on the device (decision D15)
+
+`src/recording/localStore.ts` is the only place audio or secrets stay on the phone: IndexedDB `meet-flow`, with the device secret of a recording that is not fully uploaded and the chunks the server has not confirmed. Chunks are stored as bytes, not Blobs, because Playwright's WebKit cannot write Blobs to IndexedDB. `recordingQueue.ts` writes each chunk before any upload, sends it with retries and backoff (1 s doubling to 30 s, or the server's `Retry-After`), deletes it on confirmation, sends `finish` as soon as the User ends the recording, and removes the recording when everything is confirmed. `ResumeUploads` restarts it when the app opens with a session. Signing out warns when audio is waiting, offers to send it first, and then deletes everything (LOC-2). End-to-end tests simulate a lost connection by aborting chunk uploads (`e2e/recordingFlow.ts`).
+
 ## Security headers (decision D14)
 
 `server/securityHeaders.ts` is the single definition, used by `vite` and `vite preview` and to be mirrored by the production reverse proxy. Scripts are `'self'` only. `style-src` needs `'unsafe-inline'` because Ionic's web components add style elements and attributes at run time and a static build cannot carry a per-request nonce.
+
+## Contract with the API (gate `contract-tests`)
+
+The web client is the first external client of the API, so what it sends and expects back is written down once, in `src/api/contract.ts`: for each endpoint the client calls, its method and path, the exact request body, the success statuses it accepts, and the shape of the JSON it reads (`src/api/shape.ts` is a 100-line validator; no library, no broker, no hosted service). Types the client already uses (`Session`, `Meeting`, ...) are tied to those shapes at compile time: a field the client reads but the contract does not guarantee fails `typecheck`. The API may add fields; it may not remove or rename one, change a type, or change a success status. Request bodies are exact, because the API refuses unknown fields.
+
+Both sides are checked against that one definition:
+
+- **Client side, in `pnpm test`.** The fake network of the hook tests (`src/testing/fakeApi.tsx`) checks every call the client makes and every reply the tests invent against the contract, so a client that calls an unknown path, sends another body, or a double that answers with another shape fails the unit tests.
+- **API side, in `pnpm contract`** (`contract/provider.spec.ts`, no browser). It runs the client's own API client, `audioApi`, and request helpers against the real Go API, Postgres and Mailpit: sign in with the session cookie (attributes checked), pick an Organization, create, record, finish and listen to a meeting, follow an invitation to an account, and request a password recovery link. Every exchange is checked, and a last test fails when an endpoint of the contract is neither exercised nor listed as covered by the end-to-end tests only.
+
+CI runs the second in `.github/workflows/contract.yml` through the gate (`scripts/gates run ci contract-tests`). That workflow also triggers on `internal/**`, `cmd/**`, and `go.mod`/`go.sum`, which `web.yml` does not, so a change on the Go side runs it too. It needs no browser, and reuses the e2e environment: `scripts/api.sh`, the seed, Postgres and Mailpit.
+
+When the client starts calling another endpoint, add it to `contract.ts` (the unit tests fail until it is there) and exercise it in `contract/provider.spec.ts`. The chunk upload (headers and statuses) and `finish` are in the contract, and `provider.spec.ts` drives them through the local queue (`RecordingQueue`) itself. Locally, use a database and a Mailpit of your own when other runs share the machine: the seed reads emails by recipient.

@@ -23,7 +23,7 @@ const rawHtmlInjection = [
 ];
 
 export default tseslint.config(
-  { ignores: ["dist/", "dev-dist/", "node_modules/", "playwright-report/", "test-results/", ".seed/", ".vitest/"] },
+  { ignores: ["dist/", "dev-dist/", "node_modules/", "playwright-report/", "playwright-report-contract/", "test-results/", ".seed/", ".vitest/"] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {

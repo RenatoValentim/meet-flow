@@ -2,8 +2,21 @@ import type { RecorderLike } from "../recording/segmentRecorder.ts";
 
 export class FakeTrack {
   stopped = false;
+  private readonly listeners = new Map<string, Array<() => void>>();
+
   stop(): void {
     this.stopped = true;
+  }
+
+  addEventListener(type: string, listener: () => void): void {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  }
+
+  /** Fires an event the way the browser does when the microphone is taken away: `ended`, `mute`. */
+  fire(type: string): void {
+    for (const listener of this.listeners.get(type) ?? []) {
+      listener();
+    }
   }
 }
 
@@ -27,6 +40,7 @@ export class FakeRecorder implements RecorderLike {
   mimeType = "audio/webm;codecs=opus";
   ondataavailable: RecorderLike["ondataavailable"] = null;
   onstop: RecorderLike["onstop"] = null;
+  onerror: RecorderLike["onerror"] = null;
   timeslice: number | null = null;
 
   start(timeslice: number): void {
@@ -42,6 +56,11 @@ export class FakeRecorder implements RecorderLike {
     this.state = "inactive";
     this.emit("tail");
     this.onstop?.();
+  }
+
+  /** The browser stopped recording by itself, as it does when the microphone is lost. */
+  stopByItself(): void {
+    this.stop();
   }
 }
 

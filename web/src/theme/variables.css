@@ -98,3 +98,21 @@ ion-badge {
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
+
+.interruption-alert {
+  margin: 12px 0;
+  padding: 20px 16px;
+  border-radius: var(--app-radius-card);
+  background: var(--ion-color-danger);
+  color: var(--ion-color-danger-contrast);
+  font-size: 1.1rem;
+}
+
+.interruption-alert h2 {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+}
+
+.interruption-alert p {
+  margin: 0;
+}
