@@ -1,7 +1,7 @@
 import type { LoginAttempt, Session } from "../auth/sessionApi.ts";
 import type { AccountCreated, EmailProof, InvitationView } from "../invitations/invitationApi.ts";
 import type { Meeting, Profile } from "../meetings/meetingsApi.ts";
-import type { RecordingNotice, StartedRecording } from "../recording/recordingApi.ts";
+import type { RecordingNotice, StartedRecording, TakenOverRecording } from "../recording/recordingApi.ts";
 import { exactObject, flag, listOf, nullable, number, object, oneOf, text, type Shape } from "./shape.ts";
 
 export const sessionCookieName = "__Host-meet_flow_session";
@@ -39,6 +39,7 @@ const meetingShape: Shape<Meeting> = object(
 const profileShape: Shape<Profile> = object({ name: text, job_title: text, departments: listOf(object({ id: text, name: text, role: text })) });
 const recordingNoticeShape: Shape<RecordingNotice> = object({ id: text, version: number, source: text, text, published_at: text });
 const startedRecordingShape: Shape<StartedRecording> = object({ meeting_id: text, status: oneOf("recording"), recording_device_secret: text });
+const takenOverRecordingShape: Shape<TakenOverRecording> = object({ meeting_id: text, recording_device_secret: text });
 const invitationShape: Shape<InvitationView> = object({ organization_name: text, role: text, invited_by: text, expires_at: text }, { department_name: text });
 const emailProofShape: Shape<EmailProof> = object({ proof_token: text, has_login: flag });
 const accountCreatedShape: Shape<AccountCreated> = object({ second_factor: secondFactor }, { authenticator_uri: text });
@@ -180,6 +181,13 @@ export const endpoints: readonly Endpoint[] = [
     path: `${meetingsPath}/recording`,
     request: exactObject({ notice_id: text, present: listOf(text) }),
     responses: { 201: startedRecordingShape },
+  },
+  {
+    name: "take over recording",
+    method: "POST",
+    path: `${meetingsPath}/recording-device`,
+    request: null,
+    responses: { 200: takenOverRecordingShape },
   },
   { name: "pause recording", method: "POST", path: `${meetingsPath}/pause`, request: null, responses: { 200: meetingShape } },
   { name: "resume recording", method: "POST", path: `${meetingsPath}/resume`, request: null, responses: { 200: meetingShape } },

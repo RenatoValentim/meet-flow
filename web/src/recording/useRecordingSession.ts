@@ -5,8 +5,9 @@ import { ApiError } from "../api/client.ts";
 import { meetingKey, type Meeting } from "../meetings/meetingsApi.ts";
 import { describeError, messages } from "../messages.ts";
 import { MicrophoneError, openMicrophone as openBrowserMicrophone, stopMicrophone, type MicrophoneFailure } from "./microphone.ts";
-import { recordingPath, type StartedRecording } from "./recordingApi.ts";
-import { useRecordingQueue } from "./RecordingQueueProvider.tsx";
+import { recordingPath, type StartedRecording, type TakenOverRecording } from "./recordingApi.ts";
+import { recordingLimitMs, takeoverSegment } from "./recordingClock.ts";
+import { useRecordingQueue, useUploadStatus } from "./RecordingQueueProvider.tsx";
 import { RecordingUnsupportedError, SegmentRecorder, type RecorderFactory } from "./segmentRecorder.ts";
 
 const unauthorized = 401;
@@ -19,7 +20,7 @@ function describeFailure(failure: unknown): string {
 }
 
 export type MicrophoneState = "off" | "opening" | "ready" | MicrophoneFailure;
-export type RecordingPhase = "idle" | "recording" | "paused" | "interrupted" | "ending";
+export type RecordingPhase = "idle" | "recording" | "paused" | "interrupted" | "ending" | "replaced";
 
 /** Why capture stopped without the User asking: the microphone went away, or the audio could not be kept on the device. */
 export type Interruption = "microphone" | "storage";
@@ -60,6 +61,8 @@ export function useRecordingSession(options: RecordingSessionOptions) {
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
   const [interruption, setInterruption] = useState<Interruption | null>(null);
+  const [elsewhere, setElsewhere] = useState(false);
+  const upload = useUploadStatus(meeting.id);
 
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<SegmentRecorder | null>(null);
@@ -228,6 +231,59 @@ export function useRecordingSession(options: RecordingSessionOptions) {
     [guarded, openMicrophone, prepareSegment, nextSegment, phase, api, base, beginSegment, queryClient, organizationId, meeting.id],
   );
 
+  const takeOver = useCallback(
+    () =>
+      guarded(async () => {
+        const deadline = meeting.recording_deadline;
+        if (deadline === undefined) {
+          return;
+        }
+        const startedAt = Date.parse(deadline) - recordingLimitMs;
+        const first = takeoverSegment(startedAt, now());
+        let stream: MediaStream | null = null;
+        if (meeting.status === "recording") {
+          try {
+            stream = await openMicrophone();
+          } catch (failure) {
+            setMicrophone({ state: failure instanceof MicrophoneError ? failure.kind : "unavailable", stream: null });
+            return;
+          }
+        }
+        try {
+          const recorder = stream === null ? null : prepareSegment(stream, first);
+          const taken = await api.post<TakenOverRecording>(`${base}/recording-device`);
+          startedAtRef.current = startedAt;
+          try {
+            await queue.begin({
+              meetingId: meeting.id,
+              organizationId,
+              deviceSecret: taken.recording_device_secret,
+              startedAt,
+              segments: [{ segment: first - 1, chunks: 0, endOffsetMs: 0 }],
+            });
+          } catch {
+            throw new LocalStorageError();
+          }
+          setElsewhere(false);
+          if (recorder !== null && stream !== null) {
+            streamRef.current = stream;
+            beginSegment(recorder);
+            setMicrophone({ state: "ready", stream });
+            setPhase("recording");
+          } else {
+            setPhase("paused");
+          }
+          void queryClient.invalidateQueries({ queryKey: meetingKey(organizationId, meeting.id) });
+        } catch (failure) {
+          if (stream !== null) {
+            stopMicrophone(stream);
+          }
+          throw failure;
+        }
+      }),
+    [guarded, meeting.recording_deadline, meeting.status, meeting.id, now, openMicrophone, prepareSegment, api, base, queue, organizationId, beginSegment, queryClient],
+  );
+
   const end = useCallback(
     () =>
       guarded(async () => {
@@ -265,6 +321,20 @@ export function useRecordingSession(options: RecordingSessionOptions) {
     setPhase("idle");
   }, [release]);
 
+  const lost = upload?.blocked === "not_recording_device" && !upload.ended;
+  useEffect(() => {
+    if (!lost || phase === "replaced") {
+      return;
+    }
+    void (async () => {
+      await endSegment();
+      closeMicrophone("off");
+      setInterruption(null);
+      setPhase("replaced");
+      await queue.release(meeting.id);
+    })();
+  }, [lost, phase, endSegment, closeMicrophone, queue, meeting.id]);
+
   const status = meeting.status;
   useEffect(() => {
     if (phase !== "idle" || finished || (status !== "recording" && status !== "paused")) {
@@ -272,7 +342,11 @@ export function useRecordingSession(options: RecordingSessionOptions) {
     }
     let current = true;
     void queue.recording(meeting.id).then((recording) => {
-      if (!current || recording === undefined || recording.ended) {
+      if (!current) {
+        return;
+      }
+      setElsewhere(recording === undefined);
+      if (recording === undefined || recording.ended) {
         return;
       }
       startedAtRef.current = recording.startedAt;
@@ -288,5 +362,20 @@ export function useRecordingSession(options: RecordingSessionOptions) {
     };
   }, [phase, finished, status, queue, meeting.id]);
 
-  return { microphone, phase, busy, error, finished, interruption, testMicrophone, start, pause, resume, end, leave };
+  return {
+    microphone,
+    phase,
+    busy,
+    error,
+    finished,
+    interruption,
+    elsewhere: elsewhere && phase === "idle" && !finished && (status === "recording" || status === "paused"),
+    testMicrophone,
+    start,
+    takeOver,
+    pause,
+    resume,
+    end,
+    leave,
+  };
 }

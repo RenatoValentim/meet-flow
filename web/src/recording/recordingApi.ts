@@ -17,6 +17,11 @@ export interface StartedRecording {
   recording_device_secret: string;
 }
 
+export interface TakenOverRecording {
+  meeting_id: string;
+  recording_device_secret: string;
+}
+
 export const recordingNoticeKey = (organizationId: string) => ["recording-notice", organizationId] as const;
 
 export const recordingPath = (organizationId: string, meetingId: string) =>

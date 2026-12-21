@@ -1,7 +1,7 @@
 import { ApiError, type ApiClient } from "../api/client.ts";
 import type { LocalRecording, LocalStore, StoredChunk } from "./localStore.ts";
 import { finishBody, recordingPath } from "./recordingApi.ts";
-import type { RecordedChunk } from "./segmentRecorder.ts";
+import type { RecordedChunk, SegmentSummary } from "./segmentRecorder.ts";
 
 const firstDelayMs = 1000;
 const longestDelayMs = 30_000;
@@ -43,6 +43,8 @@ export interface RecordingStart {
   organizationId: string;
   deviceSecret: string;
   startedAt: number;
+  /** Segments the recording already has, for one taken over from another device. */
+  segments?: SegmentSummary[];
 }
 
 type Verdict = { kind: "retry"; delayMs: number | null } | { kind: "blocked"; code: string };
@@ -93,7 +95,7 @@ export class RecordingQueue {
   }
 
   begin(start: RecordingStart): Promise<void> {
-    return this.store.begin({ ...start, segments: [], ended: false, finishSent: false }).then(() => this.refresh(start.meetingId));
+    return this.store.begin({ ...start, segments: start.segments ?? [], ended: false, finishSent: false }).then(() => this.refresh(start.meetingId));
   }
 
   recording(meetingId: string): Promise<LocalRecording | undefined> {
@@ -130,6 +132,13 @@ export class RecordingQueue {
       await this.refresh(recording.meetingId);
       this.kick(recording.meetingId);
     }
+  }
+
+  /** Deletes the chunks and the secret of one recording, for audio that can no longer be sent. */
+  async release(meetingId: string): Promise<void> {
+    await this.store.remove(meetingId);
+    this.notes.delete(meetingId);
+    await this.refresh(meetingId);
   }
 
   /** Deletes every chunk and secret on the device and stops sending. */

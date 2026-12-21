@@ -18,6 +18,15 @@ describe("contract", () => {
     expect(endpointFor("DELETE", "/organizations/o1/meetings/m1")).toBeUndefined();
   });
 
+  it("knows the call that moves a recording to this device, and what it answers", () => {
+    expect(endpointFor("POST", "/organizations/o1/meetings/m1/recording-device")?.name).toBe("take over recording");
+    const exchange = { method: "POST", path: "/organizations/o1/meetings/m1/recording-device", requestBody: undefined, status: 200 };
+    expect(exchangeViolations({ ...exchange, responseBody: { meeting_id: "m1", recording_device_secret: "s" } })).toEqual([]);
+    expect(exchangeViolations({ ...exchange, responseBody: { meeting_id: "m1" } })).toEqual([
+      "POST /organizations/o1/meetings/m1/recording-device response 200: $.recording_device_secret: missing",
+    ]);
+  });
+
   it("fills a path from its parameters", () => {
     expect(pathOf("meeting", { organization: "o1", meeting: "a b" })).toBe("/organizations/o1/meetings/a%20b");
   });

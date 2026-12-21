@@ -452,4 +452,142 @@ describe("recording session", () => {
       expect(harness.result.current.phase).toBe("idle");
     });
   });
+
+  describe("continuing a recording on this device", () => {
+    const takeOverRoute = `POST ${base}/recording-device`;
+    const taken = {
+      status: 200,
+      body: { meeting_id: "m-1", recording_device_secret: "secret-2" },
+    };
+    const startedAtOfDeadline =
+      Date.parse("2026-12-20T13:30:00Z") - 90 * 60_000;
+
+    it("offers the takeover only when the meeting is under way and this device holds no secret", async () => {
+      const recording = setup(new FakeNetwork(), { meeting: recordingMeeting });
+      await waitFor(() =>
+        expect(recording.result.current.elsewhere).toBe(true),
+      );
+      const paused = setup(new FakeNetwork(), { meeting: pausedMeeting });
+      await waitFor(() => expect(paused.result.current.elsewhere).toBe(true));
+      const scheduled = setup(new FakeNetwork());
+      await act(() => Promise.resolve());
+      expect(scheduled.result.current.elsewhere).toBe(false);
+    });
+
+    it("does not offer the takeover to the device that holds the secret", async () => {
+      const { openLocalStore } = await import("./localStore.ts");
+      const { IDBFactory } = await import("fake-indexeddb");
+      const store = await openLocalStore(new IDBFactory());
+      await store.begin({
+        meetingId: "m-1",
+        organizationId: "org-1",
+        deviceSecret: "s",
+        startedAt: 1,
+        segments: [],
+        ended: false,
+        finishSent: false,
+      });
+      const harness = setup(new FakeNetwork(), {
+        meeting: recordingMeeting,
+        store,
+      });
+
+      await waitFor(() =>
+        expect(harness.result.current.phase).toBe("interrupted"),
+      );
+
+      expect(harness.result.current.elsewhere).toBe(false);
+    });
+
+    it("takes the recording over, keeps the new secret, and records and uploads from a segment of its own", async () => {
+      const network = new FakeNetwork().reply(takeOverRoute, taken);
+      const harness = setup(network, { meeting: recordingMeeting });
+      await waitFor(() => expect(harness.result.current.elsewhere).toBe(true));
+
+      await act(() => harness.result.current.takeOver());
+
+      expect(network.callsTo(takeOverRoute)).toHaveLength(1);
+      expect(harness.result.current.phase).toBe("recording");
+      expect(harness.result.current.elsewhere).toBe(false);
+      const local = await harness.store.recording("m-1");
+      expect(local).toMatchObject({
+        deviceSecret: "secret-2",
+        startedAt: startedAtOfDeadline,
+      });
+      harness.recorders[0]?.emit("a");
+      await waitFor(() =>
+        expect(network.calls.some((call) => call.method === "PUT")).toBe(true),
+      );
+      const put = network.calls.find((call) => call.method === "PUT");
+      expect(put?.headers.get("X-Recording-Device-Secret")).toBe("secret-2");
+      expect(put?.path).not.toContain("/segments/1/");
+    });
+
+    it("takes a paused recording over without recording, and resumes it on a segment of its own", async () => {
+      const network = new FakeNetwork()
+        .reply(takeOverRoute, taken)
+        .reply(`POST ${base}/resume`, { status: 200, body: recordingMeeting });
+      const harness = setup(network, { meeting: pausedMeeting });
+      await waitFor(() => expect(harness.result.current.elsewhere).toBe(true));
+
+      await act(() => harness.result.current.takeOver());
+
+      expect(harness.result.current.phase).toBe("paused");
+      expect(harness.microphone.streams).toHaveLength(0);
+      await act(() => harness.result.current.resume());
+      harness.recorders[0]?.emit("a");
+      await waitFor(() =>
+        expect(network.calls.some((call) => call.method === "PUT")).toBe(true),
+      );
+      expect(
+        network.calls.find((call) => call.method === "PUT")?.path,
+      ).not.toContain("/segments/1/");
+    });
+
+    it("says why the takeover was refused, and leaves the microphone off", async () => {
+      const network = new FakeNetwork().reply(
+        takeOverRoute,
+        errorReply(403, "take_over_denied"),
+      );
+      const harness = setup(network, { meeting: recordingMeeting });
+      await waitFor(() => expect(harness.result.current.elsewhere).toBe(true));
+
+      await act(() => harness.result.current.takeOver());
+
+      expect(harness.result.current.phase).toBe("idle");
+      expect(harness.result.current.error).toContain("organiza");
+      expect(harness.microphone.streams.every((stream) => !stream.live)).toBe(
+        true,
+      );
+      expect(await harness.store.recording("m-1")).toBeUndefined();
+    });
+
+    it("stops recording and drops the audio it cannot send when another device takes the recording over", async () => {
+      const network = new FakeNetwork().reply(`POST ${base}/recording`, {
+        status: 201,
+        body: started,
+      });
+      for (const segment of [1, 2, 3]) {
+        network.reply(
+          chunkRoute(segment, 1),
+          errorReply(403, "not_recording_device"),
+        );
+      }
+      const harness = setup(network);
+      await startRecording(harness);
+
+      harness.recorders[0]?.emit("a");
+
+      await waitFor(() =>
+        expect(harness.result.current.phase).toBe("replaced"),
+      );
+      expect(harness.microphone.streams.every((stream) => !stream.live)).toBe(
+        true,
+      );
+      expect(harness.recorders[0]?.state).toBe("inactive");
+      await waitFor(async () =>
+        expect(await harness.store.recording("m-1")).toBeUndefined(),
+      );
+    });
+  });
 });

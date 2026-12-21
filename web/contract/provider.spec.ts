@@ -7,7 +7,7 @@ import type { AccountCreated, EmailProof, InvitationView } from "../src/invitati
 import { countSegments, loadSegment } from "../src/meetings/audioApi.ts";
 import { departmentsThatCanCreate, type Meeting, type Profile } from "../src/meetings/meetingsApi.ts";
 import { openLocalStore } from "../src/recording/localStore.ts";
-import type { RecordingNotice, StartedRecording } from "../src/recording/recordingApi.ts";
+import type { RecordingNotice, StartedRecording, TakenOverRecording } from "../src/recording/recordingApi.ts";
 import { RecordingQueue } from "../src/recording/recordingQueue.ts";
 import { allocate, authenticatorCode, authenticatorCodeFor, mailbox, state } from "../e2e/support.ts";
 import { codeIn, invitationTokenIn, recoveryTokenIn } from "../seed/mailbox.ts";
@@ -135,6 +135,80 @@ test("an organizer creates, records, finishes, and listens to a meeting", async 
   expect(blob.size).toBe(audioBytes.length);
   const missing = await rejection(client.api.get<Meeting>(pathOf("meeting", { organization, meeting: "does-not-exist" })));
   expect(missing).toMatchObject({ status: 404, code: "meeting_not_found" });
+  await client.api.delete("/session");
+});
+
+test("an organizer continues a recording on another device, which revokes the first device's secret", async () => {
+  const account = allocate("member");
+  await signIn(account, secretOf(account));
+  const session = await client.api.get<Session>("/session");
+  const organization = session.active_organization_id ?? "";
+  const profile = await client.api.get<Profile>(
+    pathOf("profile", { organization }),
+  );
+  const department = departmentsThatCanCreate(profile)[0]?.id ?? "";
+  const notice = await client.api.get<RecordingNotice>(
+    pathOf("recording notice", { organization }),
+  );
+  const created = await client.api.post<Meeting>(
+    pathOf("create meeting", { organization, department }),
+    {
+      title: `Takeover ${Date.now()}`,
+      agenda: "",
+      scheduled_at: null,
+      confidential: false,
+    },
+  );
+  const meetingPath = pathOf("meeting", { organization, meeting: created.id });
+  const started = await client.api.post<StartedRecording>(
+    `${meetingPath}/recording`,
+    { notice_id: notice.id, present: [] },
+  );
+
+  const taken = await client.api.post<TakenOverRecording>(
+    pathOf("take over recording", { organization, meeting: created.id }),
+  );
+
+  expect(taken.meeting_id).toBe(created.id);
+  expect(taken.recording_device_secret).not.toBe(
+    started.recording_device_secret,
+  );
+  const store = await openLocalStore(new IDBFactory());
+  const queue = new RecordingQueue({ api: client.api, store });
+  await queue.begin({
+    meetingId: created.id,
+    organizationId: organization,
+    deviceSecret: started.recording_device_secret,
+    startedAt: Date.now(),
+  });
+  await queue.accept(created.id, {
+    segment: 1,
+    number: 1,
+    offsetMs: 0,
+    endOffsetMs: 1,
+    blob: new Blob([audioBytes]),
+    mediaType: "audio/webm",
+  });
+  await expect
+    .poll(() => queue.status(created.id)?.blocked)
+    .toBe("not_recording_device");
+  await queue.release(created.id);
+  await queue.begin({
+    meetingId: created.id,
+    organizationId: organization,
+    deviceSecret: taken.recording_device_secret,
+    startedAt: Date.now(),
+    segments: [{ segment: 99, chunks: 0, endOffsetMs: 0 }],
+  });
+  await queue.accept(created.id, {
+    segment: 100,
+    number: 1,
+    offsetMs: 0,
+    endOffsetMs: 1,
+    blob: new Blob([audioBytes]),
+    mediaType: "audio/webm",
+  });
+  await expect.poll(() => store.waiting(created.id)).toBe(0);
   await client.api.delete("/session");
 });
 

@@ -212,17 +212,51 @@ function Active({ session, meeting, now, upload }: { session: Session; meeting: 
   );
 }
 
+function TakeOver({ session }: { session: Session }) {
+  const [confirming, setConfirming] = useState(false);
+  const failure = session.microphone.state;
+  return (
+    <section aria-label={text.title}>
+      <p>{text.takeOverHint}</p>
+      {session.error !== null && (
+        <p role="alert" className="form-error">
+          {session.error}
+        </p>
+      )}
+      {(failure === "denied" || failure === "missing" || failure === "unavailable") && (
+        <p role="alert" className="form-error">
+          {failureText[failure]}
+        </p>
+      )}
+      <IonButton expand="block" disabled={session.busy} onClick={() => setConfirming(true)}>
+        {session.busy ? text.takingOver : text.takeOver}
+      </IonButton>
+      <IonAlert
+        isOpen={confirming}
+        header={text.confirmTakeOverTitle}
+        message={text.confirmTakeOverBody}
+        onDidDismiss={() => setConfirming(false)}
+        buttons={[
+          { text: text.cancel, role: "cancel" },
+          { text: text.takeOver, handler: () => void session.takeOver() },
+        ]}
+      />
+    </section>
+  );
+}
+
 /**
  * The recording controls of a meeting: the Recording Notice, the microphone test, then start, pause,
  * resume, and end, with the progress of sending the audio. A recording already under way when the screen
- * loads is shown as interrupted, or paused, with a Resume button.
+ * loads is shown as interrupted, or paused, with a Resume button; one under way on another device can be
+ * continued here, and the device that lost it stops and says why.
  */
 export function RecordingPanel({ organizationId, meeting }: { organizationId: string; meeting: Meeting }) {
   const session = useRecordingSession({ organizationId, meeting });
   const upload = useUploadStatus(meeting.id);
   const queryClient = useQueryClient();
   useIonViewWillLeave(session.leave);
-  const active = session.phase !== "idle";
+  const active = session.phase !== "idle" && session.phase !== "replaced";
   const now = useNow();
   const [limitReached, setLimitReached] = useState(false);
   const ending = useRef(false);
@@ -251,6 +285,16 @@ export function RecordingPanel({ organizationId, meeting }: { organizationId: st
     }
   }, [active, now, deadline, session]);
 
+  if (session.phase === "replaced") {
+    return (
+      <section aria-label={text.title}>
+        <div role="alert" className="interruption-alert">
+          <h2>{text.replacedTitle}</h2>
+          <p>{text.replacedBody}</p>
+        </div>
+      </section>
+    );
+  }
   if (session.finished || sending) {
     return (
       <section aria-label={text.title}>
@@ -262,6 +306,9 @@ export function RecordingPanel({ organizationId, meeting }: { organizationId: st
   }
   if (active) {
     return <Active session={session} meeting={meeting} now={now} upload={upload} />;
+  }
+  if (session.elsewhere) {
+    return <TakeOver session={session} />;
   }
   if (meeting.status === "scheduled") {
     return <Preparation organizationId={organizationId} session={session} meeting={meeting} />;
