@@ -30,6 +30,10 @@ pnpm --dir web audit
 
 `e2e` builds the app, serves it with `vite preview` (production headers), starts the API through `scripts/api.sh` unless one is already listening, seeds, and drives the real API and Postgres. CI does the same in `.github/workflows/web.yml`. Local hooks run `web-check` only when `web/` changed.
 
+## Recording in end-to-end tests
+
+`e2e/fakeMicrophone.ts` replaces the microphone with an oscillator (and Screen Wake Lock, and storage, when a test needs it) and counts the tracks still live, so a test can prove the page stopped capturing. Playwright's WebKit on Linux has no `MediaRecorder`; the fake adds a minimal one there. Real recording on an iPhone is checked by hand (ticket #69).
+
 ## Security headers (decision D14)
 
 `server/securityHeaders.ts` is the single definition, used by `vite` and `vite preview` and to be mirrored by the production reverse proxy. Scripts are `'self'` only. `style-src` needs `'unsafe-inline'` because Ionic's web components add style elements and attributes at run time and a static build cannot carry a per-request nonce.

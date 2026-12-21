@@ -17,6 +17,7 @@ export interface Meeting {
   confidential: boolean;
   audio_state: AudioState | null;
   audio_expires_at: string | null;
+  recording_deadline?: string;
   recording?: { duration_ms: number; complete: boolean; gaps: RecordingGap[] };
 }
 

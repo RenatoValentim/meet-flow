@@ -67,3 +67,34 @@ ion-badge {
   background: color-mix(in srgb, var(--ion-color-danger) 12%, transparent);
   color: var(--ion-color-danger-shade);
 }
+
+.form-warning {
+  display: block;
+  padding: 12px 14px;
+  margin: 12px 0;
+  border-radius: var(--app-radius-control);
+  background: color-mix(in srgb, var(--ion-color-warning) 18%, transparent);
+  color: var(--ion-text-color);
+}
+
+.level-meter {
+  height: 10px;
+  margin: 12px 0;
+  border-radius: var(--app-radius-pill);
+  background: color-mix(in srgb, var(--ion-color-medium) 25%, transparent);
+  overflow: hidden;
+}
+
+.level-meter-bar {
+  height: 100%;
+  background: var(--ion-color-success);
+  transition: width 80ms linear;
+}
+
+.recording-timer {
+  margin: 8px 0;
+  font-size: 3rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}

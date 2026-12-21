@@ -6,6 +6,7 @@ import { audioLabel, clock, formatDate, gapLabel, statusLabel, whenLabel } from 
 import type { Meeting } from "../meetings/meetingsApi.ts";
 import { useSegmentCount } from "../meetings/useAudio.ts";
 import { useMeeting } from "../meetings/useMeetings.ts";
+import { RecordingPanel } from "../recording/RecordingPanel.tsx";
 import { describeError, messages } from "../messages.ts";
 import { FailurePage, LoadingPage } from "./StatusPage.tsx";
 
@@ -123,6 +124,7 @@ function Loaded({ organizationId, meetingId }: { organizationId: string; meeting
       </IonHeader>
       <IonContent className="ion-padding">
         <div className="page-narrow">
+          <RecordingPanel organizationId={organizationId} meeting={meeting.data} />
           <Details organizationId={organizationId} meeting={meeting.data} />
         </div>
       </IonContent>
