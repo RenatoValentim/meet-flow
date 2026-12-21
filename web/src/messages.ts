@@ -156,6 +156,23 @@ export const messages = {
     title: "Escolha a organização",
     hint: "Você faz parte de mais de uma organização. Escolha com qual deseja trabalhar agora.",
   },
+  install: {
+    title: "Instalar no iPhone",
+    intro: "Para gravar com a tela bloqueada e receber os avisos corretamente, instale o Meet Flow na Tela de Início do iPhone.",
+    requirement: "Requer iOS 18.4 ou mais novo e o Safari.",
+    steps: [
+      "Abra esta página no Safari.",
+      "Toque no botão Compartilhar, na barra do Safari.",
+      "Role a lista e toque em Adicionar à Tela de Início.",
+      "Toque em Adicionar. O ícone do Meet Flow aparece na Tela de Início.",
+      "Feche o Safari e abra o Meet Flow pelo ícone.",
+    ],
+    back: "Voltar",
+    banner: "Instale o Meet Flow na Tela de Início para gravar com segurança.",
+    open: "Ver como instalar",
+    dismiss: "Dispensar",
+    menu: "Como instalar",
+  },
   home: {
     title: "Início",
     organization: "Organização",
