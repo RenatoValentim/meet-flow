@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
+    "contract": "playwright test --config playwright.contract.config.ts",
     "seed": "node seed/run.ts",
     "audit": "pnpm audit --audit-level=high"
   },

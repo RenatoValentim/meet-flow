@@ -6,6 +6,7 @@ import { createApiClient } from "../api/client.ts";
 import { deferredLocalStore, openLocalStore, type LocalStore } from "../recording/localStore.ts";
 import { RecordingQueue } from "../recording/recordingQueue.ts";
 import { RecordingQueueProvider } from "../recording/RecordingQueueProvider.tsx";
+import { guardExchange } from "./contractGuard.ts";
 
 export interface RecordedCall {
   method: string;
@@ -49,6 +50,7 @@ export class FakeNetwork {
     if (reply.status === 0) {
       return Promise.reject(new TypeError("network down"));
     }
+    guardExchange({ method, path, requestBody: this.calls[this.calls.length - 1]?.body, requestHeaders: headers, status: reply.status, responseBody: reply.body });
     const body = reply.body === undefined ? null : JSON.stringify(reply.body);
     return Promise.resolve(
       new Response(body, {
@@ -62,6 +64,30 @@ export class FakeNetwork {
     return this.calls.filter((call) => `${call.method} ${call.path}` === route);
   }
 }
+
+/** What the API answers for a chunk it kept now, and for one it already had. */
+export const chunkStored: Reply = {
+  status: 201,
+  body: { segment: 1, number: 1, offset_ms: 0, media_type: "audio/webm", size_bytes: 5, checksum: "a".repeat(64), duplicate: false },
+};
+export const chunkAlreadyStored: Reply = { status: 200, body: { ...(chunkStored.body as object), duplicate: true } };
+
+/** What the API answers to finish a recording whose audio has not all arrived. */
+export const finished: Reply = {
+  status: 200,
+  body: {
+    id: "m-1",
+    department_id: "d-1",
+    title: "Planejamento",
+    agenda: "",
+    scheduled_at: null,
+    time_zone: "America/Sao_Paulo",
+    status: "uploading",
+    confidential: false,
+    audio_state: null,
+    audio_expires_at: null,
+  },
+};
 
 export function errorReply(status: number, code: string, headers: Record<string, string> = {}): Reply {
   return { status, body: { error: { code, message: "English text" } }, headers };

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { errorReply, FakeNetwork, providersFor } from "../testing/fakeApi.tsx";
+import { errorReply, FakeNetwork, providersFor, chunkStored } from "../testing/fakeApi.tsx";
 import { FakeRecorder, fakeMicrophone } from "../testing/fakeMedia.ts";
 import type { Meeting } from "../meetings/meetingsApi.ts";
 import { MicrophoneError } from "./microphone.ts";
@@ -24,12 +24,11 @@ const started = { meeting_id: "m-1", status: "recording", recording_device_secre
 const recordingMeeting: Meeting = { ...meeting, status: "recording", recording_deadline: "2026-12-20T13:30:00Z" };
 const pausedMeeting: Meeting = { ...recordingMeeting, status: "paused" };
 const chunkRoute = (segment: number, number: number) => `PUT ${base}/audio/segments/${segment}/chunks/${number}`;
-const stored = { status: 201, body: { duplicate: false } };
 
 function acceptingAudio(network: FakeNetwork): FakeNetwork {
   for (const segment of [1, 2, 3]) {
     for (const number of [1, 2, 3]) {
-      network.reply(chunkRoute(segment, number), stored);
+      network.reply(chunkRoute(segment, number), chunkStored);
     }
   }
   return network;

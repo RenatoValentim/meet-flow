@@ -1,6 +1,6 @@
 import { render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { FakeNetwork, errorReply, providersFor } from "../testing/fakeApi.tsx";
+import { FakeNetwork, errorReply, providersFor, chunkStored } from "../testing/fakeApi.tsx";
 import { ResumeUploads } from "./ResumeUploads.tsx";
 
 const chunkRoute = "PUT /organizations/org-1/meetings/m-1/audio/segments/1/chunks/1";
@@ -17,13 +17,13 @@ async function leftOnDevice(network: FakeNetwork) {
     ended: true,
     finishSent: true,
   });
-  await rendered.store.saveChunk({ meetingId: "m-1", segment: 1, number: 1, offsetMs: 0, endOffsetMs: 5000, mediaType: "audio/webm", checksum: "x", bytes: new TextEncoder().encode("a").buffer });
+  await rendered.store.saveChunk({ meetingId: "m-1", segment: 1, number: 1, offsetMs: 0, endOffsetMs: 5000, mediaType: "audio/webm", checksum: "a".repeat(64), bytes: new TextEncoder().encode("a").buffer });
   return rendered;
 }
 
 describe("resume uploads", () => {
   it("sends what a previous run left on the device once the User is signed in", async () => {
-    const network = new FakeNetwork().reply("GET /session", { status: 200, body: session }).reply(chunkRoute, { status: 201, body: {} });
+    const network = new FakeNetwork().reply("GET /session", { status: 200, body: session }).reply(chunkRoute, chunkStored);
     const { Providers, store } = await leftOnDevice(network);
 
     render(<ResumeUploads />, { wrapper: Providers });
@@ -33,7 +33,7 @@ describe("resume uploads", () => {
   });
 
   it("sends nothing while nobody is signed in", async () => {
-    const network = new FakeNetwork().reply("GET /session", errorReply(401, "authentication_required")).reply(chunkRoute, { status: 201, body: {} });
+    const network = new FakeNetwork().reply("GET /session", errorReply(401, "authentication_required")).reply(chunkRoute, chunkStored);
     const { Providers, store } = await leftOnDevice(network);
 
     render(<ResumeUploads />, { wrapper: Providers });

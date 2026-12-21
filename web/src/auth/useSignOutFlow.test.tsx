@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { errorReply, FakeNetwork, providersFor } from "../testing/fakeApi.tsx";
+import { errorReply, FakeNetwork, providersFor, chunkStored } from "../testing/fakeApi.tsx";
 import { useSignOutFlow } from "./useSignOutFlow.ts";
 
 const chunkRoute = "PUT /organizations/org-1/meetings/m-1/audio/segments/1/chunks/1";
@@ -42,7 +42,7 @@ describe("sign out flow", () => {
   });
 
   it("signs out by itself once the waiting audio has been confirmed", async () => {
-    const network = new FakeNetwork().reply(chunkRoute, { status: 0 }, { status: 201, body: { duplicate: false } }).reply("DELETE /session", { status: 204 });
+    const network = new FakeNetwork().reply(chunkRoute, { status: 0 }, chunkStored).reply("DELETE /session", { status: 204 });
     const { flow, queryClient } = await setup(network, true);
     act(() => flow.result.current.request());
 

@@ -1,14 +1,13 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it, vi } from "vitest";
 import { createApiClient } from "../api/client.ts";
-import { errorReply, FakeNetwork } from "../testing/fakeApi.tsx";
+import { errorReply, FakeNetwork, chunkAlreadyStored, chunkStored, finished } from "../testing/fakeApi.tsx";
 import { openLocalStore } from "./localStore.ts";
 import { RecordingQueue, type UploadStatus } from "./recordingQueue.ts";
 import type { RecordedChunk } from "./segmentRecorder.ts";
 
 const meetingBase = "/organizations/org-1/meetings/m-1";
 const chunkRoute = (segment: number, number: number) => `PUT ${meetingBase}/audio/segments/${segment}/chunks/${number}`;
-const created = { status: 201, body: { duplicate: false } };
 const finishRoute = `POST ${meetingBase}/finish`;
 const helloSha256 = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
 
@@ -42,7 +41,7 @@ const status = (queue: RecordingQueue): UploadStatus | undefined => queue.status
 
 describe("recording queue", () => {
   it("keeps a chunk locally, then sends it with its checksum, offset, format, and the device secret, and forgets it once confirmed", async () => {
-    const network = new FakeNetwork().reply(chunkRoute(1, 1), created);
+    const network = new FakeNetwork().reply(chunkRoute(1, 1), chunkStored);
     const { store, queue } = await setup(network);
 
     await queue.accept("m-1", audio(1, 1));
@@ -66,7 +65,7 @@ describe("recording queue", () => {
   });
 
   it("alerts at once when the chunk cannot be written, and sends nothing", async () => {
-    const network = new FakeNetwork().reply(chunkRoute(1, 1), created);
+    const network = new FakeNetwork().reply(chunkRoute(1, 1), chunkStored);
     const { store, queue } = await setup(network);
     store.saveChunk = () => Promise.reject(new DOMException("full", "QuotaExceededError"));
 
@@ -76,7 +75,7 @@ describe("recording queue", () => {
   });
 
   it("tries again with a growing pause while the network is down, and keeps the chunk until the server confirms it", async () => {
-    const network = new FakeNetwork().reply(chunkRoute(1, 1), { status: 0 }, { status: 0 }, { status: 0 }, created);
+    const network = new FakeNetwork().reply(chunkRoute(1, 1), { status: 0 }, { status: 0 }, { status: 0 }, chunkStored);
     const { store, queue, delays } = await setup(network);
 
     await queue.accept("m-1", audio(1, 1));
@@ -88,7 +87,7 @@ describe("recording queue", () => {
 
   it("never pauses longer than half a minute", async () => {
     const failures = Array.from({ length: 8 }, () => ({ status: 0 }));
-    const network = new FakeNetwork().reply(chunkRoute(1, 1), ...failures, created);
+    const network = new FakeNetwork().reply(chunkRoute(1, 1), ...failures, chunkStored);
     const { store, queue, delays } = await setup(network);
 
     await queue.accept("m-1", audio(1, 1));
@@ -102,7 +101,7 @@ describe("recording queue", () => {
     ["an incomplete upload", errorReply(400, "chunk_incomplete")],
     ["a checksum mismatch", errorReply(422, "chunk_checksum_mismatch")],
   ])("retries after %s", async (_name, failure) => {
-    const network = new FakeNetwork().reply(chunkRoute(1, 1), failure, created);
+    const network = new FakeNetwork().reply(chunkRoute(1, 1), failure, chunkStored);
     const { store, queue } = await setup(network);
 
     await queue.accept("m-1", audio(1, 1));
@@ -112,7 +111,7 @@ describe("recording queue", () => {
   });
 
   it("waits as long as the server asks when it is too busy", async () => {
-    const network = new FakeNetwork().reply(chunkRoute(1, 1), errorReply(429, "too_many_attempts", { "Retry-After": "20" }), created);
+    const network = new FakeNetwork().reply(chunkRoute(1, 1), errorReply(429, "too_many_attempts", { "Retry-After": "20" }), chunkStored);
     const { store, queue, delays } = await setup(network);
 
     await queue.accept("m-1", audio(1, 1));
@@ -122,7 +121,7 @@ describe("recording queue", () => {
   });
 
   it("treats a chunk the server already has as confirmed", async () => {
-    const network = new FakeNetwork().reply(chunkRoute(1, 1), { status: 200, body: { duplicate: true } });
+    const network = new FakeNetwork().reply(chunkRoute(1, 1), chunkAlreadyStored);
     const { store, queue } = await setup(network);
 
     await queue.accept("m-1", audio(1, 1));
@@ -132,9 +131,9 @@ describe("recording queue", () => {
 
   it("sends the chunks of a segment in order", async () => {
     const network = new FakeNetwork()
-      .reply(chunkRoute(1, 1), created)
-      .reply(chunkRoute(1, 2), created)
-      .reply(chunkRoute(2, 1), created);
+      .reply(chunkRoute(1, 1), chunkStored)
+      .reply(chunkRoute(1, 2), chunkStored)
+      .reply(chunkRoute(2, 1), chunkStored);
     const { store, queue } = await setup(network);
 
     await queue.accept("m-1", audio(2, 1));
@@ -157,7 +156,7 @@ describe("recording queue", () => {
   });
 
   it("stops quietly when the session has ended, and sends again after resumeAll", async () => {
-    const network = new FakeNetwork().reply(chunkRoute(1, 1), errorReply(401, "authentication_required"), created);
+    const network = new FakeNetwork().reply(chunkRoute(1, 1), errorReply(401, "authentication_required"), chunkStored);
     const { store, queue } = await setup(network);
 
     await queue.accept("m-1", audio(1, 1));
@@ -171,7 +170,7 @@ describe("recording queue", () => {
   });
 
   it("reports how many chunks were confirmed of all the recording has produced", async () => {
-    const network = new FakeNetwork().reply(chunkRoute(1, 1), created).reply(chunkRoute(1, 2), { status: 0 });
+    const network = new FakeNetwork().reply(chunkRoute(1, 1), chunkStored).reply(chunkRoute(1, 2), { status: 0 });
     const { queue } = await setup(network);
 
     await queue.accept("m-1", audio(1, 1));
@@ -182,7 +181,7 @@ describe("recording queue", () => {
   });
 
   it("tells subscribers when anything changes", async () => {
-    const network = new FakeNetwork().reply(chunkRoute(1, 1), created);
+    const network = new FakeNetwork().reply(chunkRoute(1, 1), chunkStored);
     const { queue } = await setup(network);
     const listener = vi.fn();
     queue.subscribe(listener);
@@ -195,10 +194,10 @@ describe("recording queue", () => {
 
   it("declares the segments when the recording ends and drops the secret once everything is confirmed", async () => {
     const network = new FakeNetwork()
-      .reply(chunkRoute(1, 1), created)
-      .reply(chunkRoute(1, 2), created)
-      .reply(chunkRoute(2, 1), created)
-      .reply(finishRoute, { status: 200, body: {} });
+      .reply(chunkRoute(1, 1), chunkStored)
+      .reply(chunkRoute(1, 2), chunkStored)
+      .reply(chunkRoute(2, 1), chunkStored)
+      .reply(finishRoute, finished);
     const { store, queue } = await setup(network);
     await queue.accept("m-1", audio(1, 1));
     await queue.accept("m-1", audio(1, 2));
@@ -218,8 +217,8 @@ describe("recording queue", () => {
 
   it("sends finish again until the server takes it, while the audio keeps uploading", async () => {
     const network = new FakeNetwork()
-      .reply(chunkRoute(1, 1), created)
-      .reply(finishRoute, { status: 0 }, errorReply(500, "unavailable"), { status: 200, body: {} });
+      .reply(chunkRoute(1, 1), chunkStored)
+      .reply(finishRoute, { status: 0 }, errorReply(500, "unavailable"), finished);
     const { store, queue } = await setup(network);
     await queue.accept("m-1", audio(1, 1));
 
@@ -249,7 +248,7 @@ describe("recording queue", () => {
     const again = new RecordingQueue({
       store,
       api: createApiClient(
-        new FakeNetwork().reply(chunkRoute(1, 1), created).reply(finishRoute, { status: 200, body: {} }).fetcher,
+        new FakeNetwork().reply(chunkRoute(1, 1), chunkStored).reply(finishRoute, finished).fetcher,
       ),
       wait: () => new Promise((resolve) => setTimeout(resolve, 0)),
     });

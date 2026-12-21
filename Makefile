@@ -23,7 +23,7 @@ define run_level
 endef
 
 .PHONY: hooks config lint test suite static coverage acceptance functional component integration fuzz mutation \
-	web-check web-e2e web-audit
+	web-check web-e2e web-contract web-audit
 
 hooks:
 	git config core.hooksPath .githooks
@@ -35,6 +35,9 @@ web-check:
 
 web-e2e:
 	pnpm --dir web run e2e
+
+web-contract:
+	pnpm --dir web run contract
 
 web-audit:
 	pnpm --dir web run audit

@@ -3,7 +3,7 @@ set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
 catalog="$root/.github/quality-gates.tsv"
-ci_workflows=("$root/.github/workflows/ci.yml" "$root/.github/workflows/web.yml")
+ci_workflows=("$root/.github/workflows/ci.yml" "$root/.github/workflows/web.yml" "$root/.github/workflows/contract.yml")
 suite_targets=" test coverage "
 
 usage() {
