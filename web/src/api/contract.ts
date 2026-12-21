@@ -79,6 +79,8 @@ const chunkHeaders: Readonly<Record<string, RegExp>> = {
   "X-Recording-Device-Secret": /\S/,
 };
 
+const sessionStartedShape = object({ session_token: text, expires_at: text }, { active_organization_id: text });
+
 const meetingsPath = "/organizations/:organization/meetings/:meeting";
 
 export const endpoints: readonly Endpoint[] = [
@@ -88,7 +90,7 @@ export const endpoints: readonly Endpoint[] = [
     method: "POST",
     path: "/login/second-factor",
     request: code,
-    responses: { 201: object({ session_token: text, expires_at: text }, { active_organization_id: text }) },
+    responses: { 201: sessionStartedShape },
   },
   { name: "session", method: "GET", path: "/session", request: null, responses: { 200: sessionShape } },
   {
@@ -115,7 +117,7 @@ export const endpoints: readonly Endpoint[] = [
     request: exactObject({ name: text, job_title: text, password: text, second_factor: secondFactor }),
     responses: { 200: accountCreatedShape },
   },
-  { name: "invitation acceptance", method: "POST", path: "/invitations/:token/acceptance", request: code, responses: { 201: null } },
+  { name: "invitation acceptance", method: "POST", path: "/invitations/:token/acceptance", request: code, responses: { 201: sessionStartedShape } },
   {
     name: "invitation membership",
     method: "POST",

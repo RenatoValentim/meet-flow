@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { SeedApi } from "../seed/apiClient.ts";
 import { invitationTokenIn, codeIn } from "../seed/mailbox.ts";
-import { authenticatorCodeFor, expect, mailbox, state, test, textField } from "./support.ts";
+import { authenticatorCodeFor, expect, mailbox, organizationName, state, test, textField } from "./support.ts";
 
 const api = new SeedApi(state.apiUrl);
 const password = "a sturdy passphrase 42";
@@ -34,7 +34,7 @@ async function requestAndConfirmEmailCode(page: Page, email: string): Promise<vo
 }
 
 test.describe("invitation acceptance", () => {
-  test("a new User accepts, registers the authenticator, then a later invitation joins with the same login", async ({ page }) => {
+  test("a new User accepts, registers the authenticator and lands signed in, then a later invitation joins with the same login", async ({ page, context }) => {
     const email = `invited-${Date.now()}@seed.example`;
     const token = await invite("alfa", email);
 
@@ -65,7 +65,9 @@ test.describe("invitation acceptance", () => {
     );
     await textField(page, "Código de 6 dígitos").fill(await authenticatorCodeFor(secret));
     await page.getByRole("button", { name: "Concluir" }).click();
-    await expect(page.getByText("Tudo pronto")).toBeVisible();
+    await expect(page.getByRole("heading", { name: organizationName("alfa") })).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    await context.clearCookies();
 
     const second = await invite("beta", email);
     await page.goto(`/invitations/${second}`);
@@ -90,7 +92,7 @@ test.describe("invitation acceptance", () => {
     await page.getByLabel("Senha").fill(password);
     await page.getByText("Código enviado por e-mail").click();
     await page.getByRole("button", { name: "Continuar" }).click();
-    await expect(page.getByText("Tudo pronto")).toBeVisible();
+    await expect(page.getByRole("heading", { name: organizationName("alfa") })).toBeVisible();
   });
 
   test("an invitation that was already used says what to do next", async ({ page }) => {
@@ -103,7 +105,7 @@ test.describe("invitation acceptance", () => {
     await page.getByLabel("Senha").fill(password);
     await page.getByText("Código enviado por e-mail").click();
     await page.getByRole("button", { name: "Continuar" }).click();
-    await expect(page.getByText("Tudo pronto")).toBeVisible();
+    await expect(page.getByRole("heading", { name: organizationName("alfa") })).toBeVisible();
 
     await page.goto(`/invitations/${token}`);
 
@@ -142,6 +144,4 @@ test.describe("invitation acceptance", () => {
   });
 });
 
-function organizationLabel(key: string): string {
-  return state.organizations[key]?.name ?? key;
-}
+const organizationLabel = organizationName;

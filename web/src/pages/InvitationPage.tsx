@@ -1,6 +1,13 @@
-import { IonButton, IonContent, IonHeader, IonInput, IonItem, IonList, IonPage, IonRadio, IonRadioGroup, IonTitle, IonToolbar } from "@ionic/react";
+import {
+  IonButton,
+  IonInput,
+  IonItem,
+  IonList,
+  IonRadio,
+  IonRadioGroup,
+} from "@ionic/react";
 import { useState, type ReactNode, type SubmitEventHandler } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../api/client.ts";
 import { describeError, messages } from "../messages.ts";
 import type { InvitationView, Profile } from "../invitations/invitationApi.ts";
@@ -8,22 +15,14 @@ import { QrCode } from "../invitations/QrCode.tsx";
 import { useInvitationAcceptance } from "../invitations/useInvitationAcceptance.ts";
 import type { SecondFactor } from "../auth/sessionApi.ts";
 import { FailurePage, LoadingPage } from "./StatusPage.tsx";
+import { PageShell } from "./PageShell.tsx";
+import { codeLength } from "../auth/secondFactorCode.ts";
 
-const codeLength = 6;
 const text = messages.invitation;
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <IonPage>
-      <IonHeader>
-        <IonToolbar>
-          <IonTitle>{text.title}</IonTitle>
-        </IonToolbar>
-      </IonHeader>
-      <IonContent className="ion-padding">
-        <div className="page-narrow">{children}</div>
-      </IonContent>
-    </IonPage>
+    <PageShell title={text.title}>{children}</PageShell>
   );
 }
 
@@ -304,6 +303,8 @@ export function InvitationPage() {
           />
         </Shell>
       );
+    case "signed-in":
+      return <Navigate to="/" replace />;
     case "done":
       return (
         <Shell>

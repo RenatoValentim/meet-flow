@@ -7,6 +7,7 @@ import { useInvitationAcceptance } from "./useInvitationAcceptance.ts";
 
 const view = { organization_name: "Alfa", role: "collaborator", invited_by: "Ana", expires_at: "2026-12-27T10:00:00Z" };
 const profile = { name: "Bia", jobTitle: "Analista", password: "a sturdy passphrase 42" };
+const started = { session_token: "session-1", expires_at: "2026-12-30T10:00:00Z", active_organization_id: "org-1" };
 const uri = "otpauth://totp/Meet%20Flow:bia?secret=JBSWY3DPEHPK3PXP&issuer=Meet%20Flow";
 
 async function setUp(network: FakeNetwork) {
@@ -23,7 +24,7 @@ describe("useInvitationAcceptance", () => {
       .reply("POST /invitations/tok/email-code", { status: 204 })
       .reply("POST /invitations/tok/email-code/confirmation", { status: 200, body: { proof_token: "proof-1", has_login: false } })
       .reply("POST /invitations/tok/account", { status: 200, body: { second_factor: "authenticator_app", authenticator_uri: uri } })
-      .reply("POST /invitations/tok/acceptance", { status: 201 });
+      .reply("POST /invitations/tok/acceptance", { status: 201, body: started });
     const { result } = await setUp(network);
 
     await act(() => result.current.sendEmailCode());
@@ -34,7 +35,7 @@ describe("useInvitationAcceptance", () => {
     expect(result.current.step).toEqual({ name: "authenticator", uri, manualKey: "JBSWY3DPEHPK3PXP" });
     await act(() => result.current.registerAuthenticator("654321"));
 
-    expect(result.current.step).toEqual({ name: "done" });
+    expect(result.current.step).toEqual({ name: "signed-in" });
     const account = network.callsTo("POST /invitations/tok/account")[0];
     expect(account?.authorization).toBe("Bearer proof-1");
     expect(account?.body).toEqual({ name: "Bia", job_title: "Analista", password: profile.password, second_factor: "authenticator_app" });
@@ -45,13 +46,13 @@ describe("useInvitationAcceptance", () => {
     const network = new FakeNetwork()
       .reply("POST /invitations/tok/email-code/confirmation", { status: 200, body: { proof_token: "p", has_login: false } })
       .reply("POST /invitations/tok/account", { status: 200, body: { second_factor: "email_code" } })
-      .reply("POST /invitations/tok/acceptance", { status: 201 });
+      .reply("POST /invitations/tok/acceptance", { status: 201, body: started });
     const { result } = await setUp(network);
 
     await act(() => result.current.confirmEmailCode("123456"));
     await act(() => result.current.createAccount(profile, "email_code"));
 
-    expect(result.current.step).toEqual({ name: "done" });
+    expect(result.current.step).toEqual({ name: "signed-in" });
   });
 
   it("joins a new Organization with the existing login", async () => {

@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { useApi } from "../api/ApiProvider.tsx";
 import type { SecondFactor } from "../auth/sessionApi.ts";
+import { sessionQueryKey } from "../auth/sessionApi.ts";
 import { describeError } from "../messages.ts";
 import {
   invitationPath,
@@ -18,14 +19,18 @@ export type AcceptanceStep =
   | { name: "email-code" }
   | { name: "profile"; hasLogin: boolean }
   | { name: "authenticator"; uri: string; manualKey: string }
+  | { name: "signed-in" }
   | { name: "done" };
 
 /**
  * The invitation journey: confirm the email code, create the account (or join with the existing
- * login), register the authenticator. The proof token and the password stay in memory only.
+ * login), register the authenticator. The proof token and the password stay in memory only. Accepting
+ * as a new User starts the session (the API sets the HttpOnly cookie), so that journey ends signed in;
+ * joining with an existing login ends at "done".
  */
 export function useInvitationAcceptance(token: string) {
   const api = useApi();
+  const queryClient = useQueryClient();
   const path = invitationPath(token);
   const invitation = useQuery({
     queryKey: invitationQueryKey(token),
@@ -49,6 +54,15 @@ export function useInvitationAcceptance(token: string) {
       setPending(false);
     }
   }, []);
+
+  const accept = useCallback(
+    async (code: string) => {
+      await api.post(`${path}/acceptance`, { code }, { bearer: proof });
+      await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+      setStep({ name: "signed-in" });
+    },
+    [api, path, proof, queryClient],
+  );
 
   const sendEmailCode = useCallback(
     () =>
@@ -78,23 +92,15 @@ export function useInvitationAcceptance(token: string) {
           { bearer: proof },
         );
         if (created.authenticator_uri === undefined) {
-          await api.post(`${path}/acceptance`, { code: "" }, { bearer: proof });
-          setStep({ name: "done" });
+          await accept("");
         } else {
           setStep({ name: "authenticator", uri: created.authenticator_uri, manualKey: manualKeyOf(created.authenticator_uri) });
         }
       }),
-    [api, path, proof, run],
+    [accept, api, path, proof, run],
   );
 
-  const registerAuthenticator = useCallback(
-    (code: string) =>
-      run(async () => {
-        await api.post(`${path}/acceptance`, { code }, { bearer: proof });
-        setStep({ name: "done" });
-      }),
-    [api, path, proof, run],
-  );
+  const registerAuthenticator = useCallback((code: string) => run(() => accept(code)), [accept, run]);
 
   const joinWithLogin = useCallback(
     (profile: Profile, code: string) =>
