@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { SeedApi } from "../seed/apiClient.ts";
 import { invitationTokenIn, codeIn } from "../seed/mailbox.ts";
-import { authenticatorCodeFor, expect, mailbox, state, test } from "./support.ts";
+import { authenticatorCodeFor, expect, mailbox, state, test, textField } from "./support.ts";
 
 const api = new SeedApi(state.apiUrl);
 const password = "a sturdy passphrase 42";
@@ -29,7 +29,7 @@ async function requestAndConfirmEmailCode(page: Page, email: string): Promise<vo
   const before = await mailbox.count(email);
   await page.getByRole("button", { name: "Enviar código por e-mail" }).click();
   await expect(page.getByText("Digite o código de 6 dígitos que enviamos para o seu e-mail.")).toBeVisible();
-  await page.getByRole("textbox", { name: "Código de 6 dígitos" }).fill(codeIn(await mailbox.newest(email, before)));
+  await textField(page, "Código de 6 dígitos").fill(codeIn(await mailbox.newest(email, before)));
   await page.getByRole("button", { name: "Confirmar e-mail" }).click();
 }
 
@@ -47,8 +47,8 @@ test.describe("invitation acceptance", () => {
     await expect(page.getByText("Informe seus dados e crie uma senha de 8 a 128 caracteres.")).toBeVisible();
     await page.getByRole("button", { name: "Continuar" }).click();
     await expect(page.getByRole("alert")).toHaveText("Informe o seu nome completo.");
-    await page.getByRole("textbox", { name: "Nome completo" }).fill("Bia Convidada");
-    await page.getByRole("textbox", { name: "Cargo" }).fill("Analista");
+    await textField(page, "Nome completo").fill("Bia Convidada");
+    await textField(page, "Cargo").fill("Analista");
     await page.getByLabel("Senha").fill("short");
     await page.getByRole("button", { name: "Continuar" }).click();
     await expect(page.getByRole("alert")).toHaveText("A senha precisa ter pelo menos 8 caracteres.");
@@ -58,12 +58,12 @@ test.describe("invitation acceptance", () => {
     await expect(page.getByRole("img", { name: "QR code para o aplicativo autenticador" })).toBeVisible();
     const secret = (await page.getByTestId("manual-key").textContent()) ?? "";
     expect(secret).toMatch(/^[A-Z2-7]{16,}$/);
-    await page.getByRole("textbox", { name: "Código de 6 dígitos" }).fill("000000");
+    await textField(page, "Código de 6 dígitos").fill("000000");
     await page.getByRole("button", { name: "Concluir" }).click();
     await expect(page.getByRole("alert")).toHaveText(
       "Código do autenticador incorreto. Confira o código mais recente no aplicativo e tente de novo.",
     );
-    await page.getByRole("textbox", { name: "Código de 6 dígitos" }).fill(await authenticatorCodeFor(secret));
+    await textField(page, "Código de 6 dígitos").fill(await authenticatorCodeFor(secret));
     await page.getByRole("button", { name: "Concluir" }).click();
     await expect(page.getByText("Tudo pronto")).toBeVisible();
 
@@ -71,10 +71,10 @@ test.describe("invitation acceptance", () => {
     await page.goto(`/invitations/${second}`);
     await requestAndConfirmEmailCode(page, email);
     await expect(page.getByText("Você já tem uma conta.")).toBeVisible();
-    await page.getByRole("textbox", { name: "Nome completo" }).fill("Bia Convidada");
-    await page.getByRole("textbox", { name: "Cargo" }).fill("Analista");
+    await textField(page, "Nome completo").fill("Bia Convidada");
+    await textField(page, "Cargo").fill("Analista");
     await page.getByLabel("Senha").fill(password);
-    await page.getByRole("textbox", { name: "Código do segundo fator (6 dígitos)" }).fill(await authenticatorCodeFor(secret));
+    await textField(page, "Código do segundo fator (6 dígitos)").fill(await authenticatorCodeFor(secret));
     await page.getByRole("button", { name: "Entrar na organização" }).click();
     await expect(page.getByText("Tudo pronto")).toBeVisible();
     await page.getByRole("button", { name: "Ir para o login" }).click();
@@ -85,8 +85,8 @@ test.describe("invitation acceptance", () => {
     const email = `invited-mail-${Date.now()}@seed.example`;
     await page.goto(`/invitations/${await invite("alfa", email)}`);
     await requestAndConfirmEmailCode(page, email);
-    await page.getByRole("textbox", { name: "Nome completo" }).fill("Caio");
-    await page.getByRole("textbox", { name: "Cargo" }).fill("Gestor");
+    await textField(page, "Nome completo").fill("Caio");
+    await textField(page, "Cargo").fill("Gestor");
     await page.getByLabel("Senha").fill(password);
     await page.getByText("Código enviado por e-mail").click();
     await page.getByRole("button", { name: "Continuar" }).click();
@@ -98,8 +98,8 @@ test.describe("invitation acceptance", () => {
     const token = await invite("alfa", email);
     await page.goto(`/invitations/${token}`);
     await requestAndConfirmEmailCode(page, email);
-    await page.getByRole("textbox", { name: "Nome completo" }).fill("Duda");
-    await page.getByRole("textbox", { name: "Cargo" }).fill("Gestor");
+    await textField(page, "Nome completo").fill("Duda");
+    await textField(page, "Cargo").fill("Gestor");
     await page.getByLabel("Senha").fill(password);
     await page.getByText("Código enviado por e-mail").click();
     await page.getByRole("button", { name: "Continuar" }).click();
@@ -120,10 +120,10 @@ test.describe("invitation acceptance", () => {
     const email = `invited-wrong-${Date.now()}@seed.example`;
     await page.goto(`/invitations/${await invite("alfa", email)}`);
     await page.getByRole("button", { name: "Enviar código por e-mail" }).click();
-    await page.getByRole("textbox", { name: "Código de 6 dígitos" }).fill("12");
+    await textField(page, "Código de 6 dígitos").fill("12");
     await page.getByRole("button", { name: "Confirmar e-mail" }).click();
     await expect(page.getByRole("alert")).toHaveText("Informe o código de 6 dígitos.");
-    await page.getByRole("textbox", { name: "Código de 6 dígitos" }).fill("000000");
+    await textField(page, "Código de 6 dígitos").fill("000000");
     await page.getByRole("button", { name: "Confirmar e-mail" }).click();
     await expect(page.getByRole("alert")).toContainText("Código incorreto");
     await expect(page.getByRole("button", { name: "Enviar outro código" })).toBeVisible();

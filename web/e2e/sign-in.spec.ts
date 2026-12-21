@@ -1,4 +1,4 @@
-import { allocate, authenticatorCode, emailedCode, expect, fillCode, fillCredentials, mailbox, organizationName, signIn, test } from "./support.ts";
+import { allocate, authenticatorCode, emailedCode, expect, fillCode, fillCredentials, mailbox, organizationName, signIn, test, textField } from "./support.ts";
 
 test.describe("sign in", () => {
   test("signs in with the authenticator code and stays signed in after a reload", async ({ page, context }) => {
@@ -57,7 +57,7 @@ test.describe("sign in", () => {
     await page.getByRole("button", { name: "Continuar" }).click();
     await expect(page.getByRole("alert")).toHaveText("Informe o seu e-mail.");
 
-    await page.getByRole("textbox", { name: "E-mail" }).fill("ana@seed.example");
+    await textField(page, "E-mail").fill("ana@seed.example");
     await page.getByRole("button", { name: "Continuar" }).click();
     await expect(page.getByRole("alert")).toHaveText("Informe a sua senha.");
   });

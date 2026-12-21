@@ -1,4 +1,4 @@
-import { expect, test, allocate, signIn } from "./support.ts";
+import { expect, test, allocate, signIn, textField } from "./support.ts";
 import { heldWakeLocks, installFakeMicrophone, installFakeWakeLock, installLowStorage, liveTracks } from "./fakeMicrophone.ts";
 import type { Page } from "@playwright/test";
 
@@ -7,7 +7,7 @@ const noticeText = "Esta reunião será gravada. Quem participa concorda com a g
 async function openNewMeeting(page: Page): Promise<string> {
   await signIn(page, allocate("member"));
   await page.getByRole("button", { name: "Nova reunião" }).click();
-  await page.getByRole("textbox", { name: "Título" }).fill(`Gravação ${Date.now()}`);
+  await textField(page, "Título").fill(`Gravação ${Date.now()}`);
   await page.getByRole("button", { name: "Criar reunião" }).click();
   await expect(page).toHaveURL(/\/meetings\/(?!new)[^/]+$/);
   return new URL(page.url()).pathname;
