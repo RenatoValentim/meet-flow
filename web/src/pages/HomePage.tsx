@@ -12,11 +12,13 @@ import {
   IonTitle,
   IonToolbar,
 } from "@ionic/react";
-import { logOutOutline, swapHorizontalOutline } from "ionicons/icons";
+import { logOutOutline, phonePortraitOutline, swapHorizontalOutline } from "ionicons/icons";
 import { useNavigate } from "react-router-dom";
 import { organizationPath } from "../auth/RequireSession.tsx";
 import { useSession } from "../auth/useSession.ts";
 import { useSignOutFlow } from "../auth/useSignOutFlow.ts";
+import { InstallBanner, installPath } from "../install/InstallBanner.tsx";
+import { currentDeviceNeedsIosInstall } from "../install/iosInstall.ts";
 import { MeetingList } from "../meetings/MeetingList.tsx";
 import { describeCode, messages, uploadProgress } from "../messages.ts";
 
@@ -35,6 +37,11 @@ export function HomePage() {
         <IonToolbar>
           <IonTitle>{text.title}</IonTitle>
           <IonButtons slot="end">
+            {currentDeviceNeedsIosInstall() && (
+              <IonButton onClick={() => void navigate(installPath)} aria-label={messages.install.menu}>
+                <IonIcon slot="icon-only" icon={phonePortraitOutline} />
+              </IonButton>
+            )}
             <IonButton onClick={request} disabled={pending} aria-label={messages.signOut.action}>
               <IonIcon slot="icon-only" icon={logOutOutline} />
             </IonButton>
@@ -43,6 +50,7 @@ export function HomePage() {
       </IonHeader>
       <IonContent className="ion-padding">
         <div className="page-narrow">
+          <InstallBanner />
           <IonList inset>
             <IonItem>
               <IonLabel>

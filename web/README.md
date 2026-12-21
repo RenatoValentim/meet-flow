@@ -55,3 +55,7 @@ Both sides are checked against that one definition:
 CI runs the second in `.github/workflows/contract.yml` through the gate (`scripts/gates run ci contract-tests`). That workflow also triggers on `internal/**`, `cmd/**`, and `go.mod`/`go.sum`, which `web.yml` does not, so a change on the Go side runs it too. It needs no browser, and reuses the e2e environment: `scripts/api.sh`, the seed, Postgres and Mailpit.
 
 When the client starts calling another endpoint, add it to `contract.ts` (the unit tests fail until it is there) and exercise it in `contract/provider.spec.ts`. The chunk upload (headers and statuses) and `finish` are in the contract, and `provider.spec.ts` drives them through the local queue (`RecordingQueue`) itself. Locally, use a database and a Mailpit of your own when other runs share the machine: the seed reads emails by recipient.
+
+## iPhone testing
+
+The install page (`/install`, `src/install/`) shows on iPhone browser tabs only. To try the app on a real iPhone through a `cloudflared` tunnel, see `docs/operations/iphone-tunnel.md` (seed data only) and `docs/operations/iphone-test-script.md`. `WEB_ALLOWED_HOSTS` lists extra hosts Vite accepts.

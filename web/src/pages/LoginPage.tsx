@@ -4,6 +4,7 @@ import { Navigate, useMatch, useSearchParams } from "react-router-dom";
 import { loginPath, safeReturnPath } from "../auth/returnPath.ts";
 import { useLogin } from "../auth/useLogin.ts";
 import { useSession } from "../auth/useSession.ts";
+import { InstallBanner } from "../install/InstallBanner.tsx";
 import { messages } from "../messages.ts";
 
 const codeLength = 6;
@@ -63,6 +64,7 @@ export function LoginPage() {
       </IonHeader>
       <IonContent className="ion-padding">
         <div className="page-narrow">
+          <InstallBanner />
           {login.step.name === "credentials" ? (
             <form onSubmit={submitCredentials} noValidate>
               <p>{text.credentialsHint}</p>
