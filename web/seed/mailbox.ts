@@ -60,3 +60,11 @@ export function invitationTokenIn(text: string): string {
   }
   return match[1];
 }
+
+export function recoveryTokenIn(text: string): string {
+  const match = /\/password-recovery\/([A-Za-z0-9_-]+)/.exec(text);
+  if (match?.[1] === undefined) {
+    throw new Error("the mail has no recovery link");
+  }
+  return match[1];
+}

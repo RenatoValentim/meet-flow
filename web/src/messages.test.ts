@@ -35,3 +35,11 @@ describe("describeError", () => {
     );
   });
 });
+
+describe("describeError for password recovery", () => {
+  it("tells an expired or used link what to do next", () => {
+    expect(describeError(new ApiError(410, "recovery_unavailable"))).toBe(
+      "Este link não funciona mais: ele expirou ou já foi usado. Peça um novo link na tela de recuperação.",
+    );
+  });
+});

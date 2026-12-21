@@ -4,6 +4,8 @@ import { Navigate, Route } from "react-router-dom";
 import { organizationPath, RequireSession } from "./auth/RequireSession.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
+import { RecoveryLinkPage } from "./pages/RecoveryLinkPage.tsx";
+import { RecoveryRequestPage } from "./pages/RecoveryRequestPage.tsx";
 import { OrganizationChoicePage } from "./pages/OrganizationChoicePage.tsx";
 
 export function App() {
@@ -12,6 +14,8 @@ export function App() {
       <IonReactRouter>
         <IonRouterOutlet>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/password-recovery" element={<RecoveryRequestPage />} />
+          <Route path="/password-recovery/:token" element={<RecoveryLinkPage />} />
           <Route
             path={organizationPath}
             element={
