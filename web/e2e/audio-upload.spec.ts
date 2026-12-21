@@ -34,6 +34,8 @@ async function expectPlayable(page: Page, browserName: string): Promise<void> {
 }
 
 test.describe("audio kept on the phone until it is sent", () => {
+  test.use({ serviceWorkers: "block" });
+
   test.beforeEach(async ({ page }) => {
     await installFakeMicrophone(page);
     await installFakeWakeLock(page);
