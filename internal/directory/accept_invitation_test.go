@@ -66,6 +66,20 @@ func TestComponentAcceptCreatesTheUserTheMembershipAndTheAuditRecord(t *testing.
 	}
 }
 
+func TestComponentAcceptRefusesAMatchingProofTheInvitationDoesNotHold(t *testing.T) {
+	f := newFixture(t)
+	token, proof := validToken(t), validToken(t)
+	invitation := liveInvitation()
+	invitation.ProofHash, invitation.HasProof = proof.Hash(), false
+	f.addInvitation(token, invitation)
+
+	_, err := f.service.Accept(context.Background(), testClient, string(token), string(proof), f.authenticatorCode())
+
+	if !errors.Is(err, directory.ErrProofInvalid) {
+		t.Fatalf("error %v, want %v", err, directory.ErrProofInvalid)
+	}
+}
+
 func TestComponentAcceptRequiresTheProofAndStagedCredentials(t *testing.T) {
 	f := newFixture(t)
 	token, proof := f.stagedToken(t)

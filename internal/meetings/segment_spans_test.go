@@ -33,6 +33,18 @@ func TestComponentASegmentIsSplitAtEveryChunkItWillNeverGet(t *testing.T) {
 	}
 }
 
+func TestComponentAChunkHeldDespiteBeingListedAsMissingLeavesNoHole(t *testing.T) {
+	declaration := meetings.SegmentDeclaration{Segment: 1, Chunks: 3, End: 15 * time.Second, Missing: []int{2}}
+	held := []meetings.HeldChunk{chunkAt(1, 1, 0), chunkAt(1, 2, 5*time.Second), chunkAt(1, 3, 10*time.Second)}
+
+	got := meetings.SegmentSpans(declaration, held)
+
+	want := []meetings.Span{{Start: 0, End: 15 * time.Second}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("spans %+v, want %+v", got, want)
+	}
+}
+
 func TestComponentASegmentWithNoChunkHeldHasNoSpan(t *testing.T) {
 	declaration := meetings.SegmentDeclaration{Segment: 1, Chunks: 2, End: 10 * time.Second}
 

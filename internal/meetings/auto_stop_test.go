@@ -112,3 +112,12 @@ func TestComponentASegmentRecordsTheChunkNumbersTheServerNeverGotAndSpacesTheEnd
 		t.Fatalf("declared %+v, want %+v", declared, want)
 	}
 }
+
+func TestComponentTheSpacingIsLearnedFromAHoleWhenNoTwoChunksAreConsecutive(t *testing.T) {
+	declared := declaredFor(t, chunkAt(1, 1, 0), chunkAt(1, 3, 10*time.Second))
+
+	want := []meetings.SegmentDeclaration{{Segment: 1, Chunks: 3, End: 15 * time.Second, Missing: []int{2}}}
+	if !reflect.DeepEqual(declared, want) {
+		t.Fatalf("declared %+v, want %+v", declared, want)
+	}
+}
