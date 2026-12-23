@@ -33,7 +33,7 @@ test.describe("password recovery", () => {
   test.describe.configure({ mode: "parallel" });
   test.setTimeout(150_000);
 
-  test("explains a wrong code and a weak password without losing the form, then recovers the password and the link works once", async ({ page, context }) => {
+  test("explains a wrong code and a weak password without losing the form, then recovers the password and the link works once", async ({ page }) => {
     const account = await freshAccount("member");
     const link = await requestLink(page, account);
 
@@ -56,13 +56,6 @@ test.describe("password recovery", () => {
     await expect(page.getByRole("banner").getByText("Recuperar a senha")).toBeVisible();
 
     await signInWith(page, account, newPassword);
-    await context.clearCookies();
-
-    const restore = await requestLink(page, account);
-    await page.goto(restore);
-    await setPassword(page, account.password, await authenticatorCode(account));
-    await expect(page.getByRole("banner").getByText("Senha trocada")).toBeVisible();
-    await signInWith(page, account, account.password);
   });
 
   test("tells a link that never existed to ask for a new one", async ({ page }) => {
@@ -92,7 +85,7 @@ test.describe("password recovery", () => {
     await expect(page.getByRole("alert")).toHaveText("Sem conexão com o servidor. Verifique sua internet e tente de novo.");
   });
 
-  test("replaces a lost second factor: new authenticator, confirmed with its first code", async ({ page, context }) => {
+  test("replaces a lost second factor: new authenticator, confirmed with its first code", async ({ page }) => {
     const account = await freshAccount("emailcode");
     const link = await requestLink(page, account);
 
@@ -113,10 +106,13 @@ test.describe("password recovery", () => {
     await page.getByRole("button", { name: "Confirmar" }).click();
     await expect(page.getByRole("banner").getByText("Senha trocada")).toBeVisible();
     await signInWith(page, enrolled, account.password);
-    await context.clearCookies();
+  });
 
-    const back = await requestLink(page, account);
-    await page.goto(back);
+  test("replaces a lost authenticator with codes by email", async ({ page }) => {
+    const account = await freshAccount("member");
+    const link = await requestLink(page, account);
+
+    await page.goto(link);
     await page.getByRole("button", { name: "Perdi o acesso ao meu autenticador" }).click();
     await page.getByLabel("Nova senha").fill(account.password);
     await page.getByRole("radio", { name: "E-mail" }).click();

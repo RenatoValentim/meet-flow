@@ -1,4 +1,4 @@
-import { expect, test, signIn, state, textField } from "./support.ts";
+import { allocate, expect, test, signIn, state, textField } from "./support.ts";
 
 const organizer = state.accounts.find((account) => account.email === state.meetings.organizerEmail);
 const betaAdmin = state.accounts.find((account) => account.email === "admin-beta@seed.example");
@@ -29,7 +29,7 @@ test.describe("meetings", () => {
   });
 
   test("creates a meeting from a title, saying what is needed before and after a mistake", async ({ page }) => {
-    await signIn(page, account(organizer));
+    await signIn(page, allocate("member"));
     await page.getByRole("button", { name: "Nova reunião" }).click();
     await expect(page.getByText("Dê um título de 1 a 200 caracteres.")).toBeVisible();
 
@@ -80,7 +80,7 @@ test.describe("meetings", () => {
 
   test("says so and offers a retry when the list cannot be loaded", async ({ page }) => {
     await page.route("**/api/organizations/*/meetings", (route) => route.abort());
-    await signIn(page, account(organizer));
+    await signIn(page, allocate("member"));
 
     await expect(page.getByRole("alert")).toHaveText("Sem conexão com o servidor. Verifique sua internet e tente de novo.", {
       timeout: 15_000,
