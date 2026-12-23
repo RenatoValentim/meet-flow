@@ -12,6 +12,8 @@ function account(found: typeof organizer) {
 }
 
 test.describe("meetings", () => {
+  test.describe.configure({ mode: "parallel" });
+
   test("lists the meetings of the Organization with their state", async ({ page }) => {
     await signIn(page, account(organizer));
 

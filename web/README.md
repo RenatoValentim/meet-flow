@@ -31,6 +31,8 @@ pnpm --dir web contract                                                 # API co
 
 `e2e` builds the app, serves it with `vite preview` (production headers), starts the API through `scripts/api.sh` unless one is already listening, seeds, and drives the real API and Postgres. CI does the same in `.github/workflows/web.yml`. Local hooks run `web-check` only when `web/` changed.
 
+`E2E_BROWSER=webkit|chromium` runs one browser and `E2E_SHARD=2/6` one slice of the suite; CI runs every browser and slice as its own job (each with its own API, database and Mailpit) so that no required job passes the 5 minute budget. `scripts/api.sh` starts the API with `MEET_FLOW_TRUSTED_PROXY=127.0.0.1`, the address of the Vite proxy, and every test sends its own `X-Forwarded-For` (`clientAddress` in `e2e/support.ts`), so the per-client limits of the API (such as 10 recovery requests an hour) never add up across tests or reruns. Tests that spend a per-email limit take a `freshAccount()` instead of a seeded one. Production limits are untouched.
+
 ## Recording in end-to-end tests
 
 `e2e/fakeMicrophone.ts` replaces the microphone with an oscillator (and Screen Wake Lock, and storage, when a test needs it) and counts the tracks still live, so a test can prove the page stopped capturing. Playwright's WebKit on Linux has no `MediaRecorder`; the fake adds a minimal one there. Real recording on an iPhone is checked by hand (ticket #69).

@@ -30,6 +30,7 @@ async function signInWith(page: Page, account: SeedAccount, password: string): P
 }
 
 test.describe("password recovery", () => {
+  test.describe.configure({ mode: "parallel" });
   test.setTimeout(150_000);
 
   test("explains a wrong code and a weak password without losing the form, then recovers the password and the link works once", async ({ page, context }) => {
