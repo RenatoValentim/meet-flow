@@ -124,13 +124,15 @@ func chunksBySegment(held []HeldChunk) [][]HeldChunk {
 }
 
 func missingNumbers(chunks []HeldChunk) []int {
-	var missing []int
-	next := 1
+	held := make(map[int]bool, len(chunks))
 	for _, chunk := range chunks {
-		for ; next < chunk.Number; next++ {
-			missing = append(missing, next)
+		held[chunk.Number] = true
+	}
+	var missing []int
+	for i := range chunks[len(chunks)-1].Number {
+		if number := i + 1; !held[number] {
+			missing = append(missing, number)
 		}
-		next = chunk.Number + 1
 	}
 	return missing
 }

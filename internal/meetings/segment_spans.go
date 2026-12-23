@@ -36,10 +36,9 @@ func holeBetween(missing []int, before, after int) bool {
 func chunkSpacing(chunks []HeldChunk) time.Duration {
 	spacing := time.Duration(0)
 	for i := 1; i < len(chunks); i++ {
-		numbers := chunks[i].Number - chunks[i-1].Number
-		apart := chunks[i].Offset - chunks[i-1].Offset
-		if numbers > 0 && apart > 0 {
-			spacing = min(cmp.Or(spacing, apart/time.Duration(numbers)), apart/time.Duration(numbers))
+		if apart := chunks[i].Offset - chunks[i-1].Offset; apart > 0 {
+			each := apart / time.Duration(chunks[i].Number-chunks[i-1].Number)
+			spacing = min(cmp.Or(spacing, each), each)
 		}
 	}
 	return max(spacing, time.Millisecond)
