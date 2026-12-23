@@ -91,7 +91,7 @@ function Preparation({ organizationId, session, meeting }: { organizationId: str
             checked={confirmed}
             onIonChange={(event) => setConfirmedNotice(event.detail.checked ? notice.data.id : null)}
           >
-            {text.confirmNotice}
+            <div className="ion-text-wrap">{text.confirmNotice}</div>
           </IonCheckbox>
         </>
       )}

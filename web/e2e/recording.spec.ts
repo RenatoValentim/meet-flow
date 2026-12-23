@@ -45,6 +45,20 @@ test.describe("recording controls", () => {
     await expect.poll(() => heldWakeLocks(page)).toBe(0);
   });
 
+  test("shows the whole consent statement on a phone screen", async ({ page }) => {
+    await installFakeMicrophone(page);
+    await openNewMeeting(page);
+
+    const statement = page.getByText(/Li o aviso e confirmo/);
+    await expect(statement).toBeVisible();
+    const overflow = await statement.evaluate((element) => {
+      const text = document.createRange();
+      text.selectNodeContents(element);
+      return text.getBoundingClientRect().right - document.documentElement.clientWidth;
+    });
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
   test("explains how to allow a denied microphone and does not start", async ({ page }) => {
     await installFakeMicrophone(page, "denied");
     await installLowStorage(page);
