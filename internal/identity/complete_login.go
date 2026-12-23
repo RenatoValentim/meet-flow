@@ -140,3 +140,19 @@ func (s *Service) promote(ctx context.Context, attempt Token, user UserID, now t
 	}
 	return IssuedToken{Token: session, ExpiresAt: started.ExpiresAt, ActiveOrganization: organization}, nil
 }
+
+// StartSession starts a session for user, who has just proven every factor of their login, such as when
+// accepting the invitation that created it. The session has a new token, as after a login. It returns
+// ErrLoginAttemptEnded when the user can no longer log in.
+func (s *Service) StartSession(ctx context.Context, user UserID) (IssuedToken, error) {
+	now := s.Clock.Now()
+	attempt, err := GenerateToken(s.Randomness)
+	if err != nil {
+		return IssuedToken{}, err
+	}
+	err = s.Attempts.CreateLoginAttempt(ctx, NewLoginAttempt{Hash: attempt.Hash(), User: user, ExpiresAt: now.Add(loginAttemptLifetime)})
+	if err != nil {
+		return IssuedToken{}, fmt.Errorf("create login attempt: %w", err)
+	}
+	return s.promote(ctx, attempt, user, now)
+}

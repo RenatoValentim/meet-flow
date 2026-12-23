@@ -6,11 +6,11 @@ pre-production	formal-verification	pending	-	-	A critical state machine cannot b
 pre-production	static-analysis	active	push	static	-
 pre-production	coverage-tests	active	push	coverage	-
 pre-production	benchmark-tests	pending	-	-	First code path has an agreed latency or throughput target
-pre-production	contract-tests	pending	-	-	First external client consumes the API (web portal or mobile app)
+pre-production	contract-tests	active	ci	web-contract	-
 pre-production	lint-tests	active	commit	lint	-
 pre-production	smoke-tests	pending	-	-	First deployable container image exists
 pre-production	usability-tests	pending	-	-	First user-facing flow is available to real users
-pre-production	ui-ux-tests	pending	-	-	Web portal or mobile app exists in this repository
+pre-production	ui-ux-tests	active	ci	web-e2e	-
 pre-production	penetration-tests	pending	-	-	Before the first production deploy with real tenant data
 pre-production	performance-tests	pending	-	-	First non-functional performance target is agreed with nicfilms
 deploy	tap-compare	pending	-	-	An existing endpoint is reimplemented and old and new responses can be compared

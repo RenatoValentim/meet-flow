@@ -74,6 +74,18 @@ Severity reflects the impact if the threat succeeds with no mitigation. Ticket n
 | D10 | How does the platform know the recording device? | Starting or taking over returns a random secret once. The platform keeps its hash, and every chunk must present it |
 | D11 | How is audio encrypted at rest? | AES-256-GCM per chunk with a key from the server settings, bound to the chunk's identity. Key rotation is out of scope |
 
+## Addendum 2026-12-21: backend changes of ticket #68
+
+Documents what ticket #68 changed under INT-2 and INT-3. The approval status above is unchanged.
+
+| Threat | What changed | Effect |
+|---|---|---|
+| INT-2 | A takeover closes every segment the previous device left open, at what the server holds: each segment keeps the chunks up to the highest number held and ends where its audio ends | The audio the old device never sent is a gap computed by the platform, not a claim of the new device |
+| INT-2 | A segment the platform closes records the chunk numbers it will never get; they do not count toward completeness, and the segment is split at each one when coverage is computed | A missing chunk in the middle shows as a gap and does not keep the meeting in Uploading forever |
+| INT-3 | Chunks for a segment the platform closed are refused while the meeting records, and the chunk numbers recorded as never to come are refused while it uploads | Audio cannot be added to a segment after the platform declared it closed |
+| INT-3 | A takeover returns `next_segment`, one above the highest closed segment, and the new device numbers its segments from it | The new device cannot reuse a closed segment |
+| INT-2 | A finish keeps the segments already closed; it does not overwrite their declaration | The client cannot widen a closed segment by declaring it again |
+
 ## Accepted residual risks
 
 Accepted by the project owner on 2026-12-15.

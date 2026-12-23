@@ -11,10 +11,13 @@ import (
 
 // SegmentDeclaration is what the client states about one segment when finishing: how many chunks it
 // has, numbered from 1, and where it ends, counted from the recording start like the position of a chunk.
+// Missing lists the chunk numbers up to Chunks the platform will never get: only the platform fills it,
+// when it closes a segment itself, and a chunk listed there is neither awaited nor accepted.
 type SegmentDeclaration struct {
 	Segment int
 	Chunks  int
 	End     time.Duration
+	Missing []int
 }
 
 // FinishInput is what the caller supplies to finish a recording: every segment of the recording. A

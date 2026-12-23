@@ -64,9 +64,12 @@ type RecordingStore interface {
 	ResumeRecording(ctx context.Context, resume RecordingTransition) (Meeting, error)
 	// TakeOverRecording replaces the recording device secret hash of the Recording or Paused meeting with
 	// takeover.DeviceSecretHash and stores takeover.Record in the same transaction, or changes nothing.
-	// It returns ErrMeetingNotFound, or a StateRefusal of ErrMeetingNotAcceptingAudio naming the current
+	// In the same transaction it closes every segment the previous device left open as DeclarationOf
+	// declares it, so the chunks still unsent are a gap, and refuses further chunks for those segments.
+	// It returns the number of the first segment the new device may use, one above the highest closed
+	// segment, or ErrMeetingNotFound, or a StateRefusal of ErrMeetingNotAcceptingAudio naming the current
 	// state.
-	TakeOverRecording(ctx context.Context, takeover NewTakeover) error
+	TakeOverRecording(ctx context.Context, takeover NewTakeover) (int, error)
 }
 
 // Dependencies are the collaborators of a Service.

@@ -64,7 +64,11 @@ type audioSetting struct {
 
 func newAudioSetting(t *testing.T) audioSetting {
 	t.Helper()
-	s := newMeetingSetting(t)
+	return startedAudioSetting(t, newMeetingSetting(t))
+}
+
+func startedAudioSetting(t *testing.T, s meetingSetting) audioSetting {
+	t.Helper()
 	id := s.m.createMeeting(s.collaborator.session, s.health, planningMeeting).field(t, "id")
 	notice := s.publishOwnNotice(t, "Gravacao")
 	startedAt := s.m.h.clock.Now()

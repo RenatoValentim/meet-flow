@@ -26,7 +26,10 @@ func FuzzInvitationTokens(f *testing.F) {
 				_, err := fx.service.SetUpAccount(context.Background(), testClient, raw, raw, goodAccount())
 				return err
 			},
-			"accept": func() error { return fx.service.Accept(context.Background(), testClient, raw, raw, raw) },
+			"accept": func() error {
+				_, err := fx.service.Accept(context.Background(), testClient, raw, raw, raw)
+				return err
+			},
 		}
 		for name, step := range steps {
 			err := step()

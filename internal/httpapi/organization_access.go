@@ -60,9 +60,8 @@ func (a *api) readMemberSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *api) chooseOrganization(w http.ResponseWriter, r *http.Request) {
-	token, ok := bearerToken(r)
+	token, ok := a.sessionToken(w, r)
 	if !ok {
-		a.writeFailure(w, r, identity.ErrUnauthenticated)
 		return
 	}
 	var request chooseOrganizationRequest

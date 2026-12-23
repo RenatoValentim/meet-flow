@@ -61,7 +61,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 	organizationService := organizations.NewService(organizations.Dependencies{
 		Clock: deps.clock, Randomness: rand.Reader, Admins: store, Store: store, Statuses: store,
 	})
-	invitations := newDirectory(deps, store, hasher, box)
+	invitations := newDirectory(deps, store, hasher, box, service)
 	meetingOptions, err := newMeetingOptions(deps, store)
 	if err != nil {
 		return nil, err
@@ -79,6 +79,7 @@ func newHandler(ctx context.Context, deps handlerDependencies) (http.Handler, er
 		httpapi.WithPlatformAdmins(service),
 		httpapi.WithUserBlocks(service),
 		httpapi.WithTrustedProxy(deps.trustedProxy),
+		httpapi.WithPublicOrigin(deps.baseURL),
 		httpapi.WithOrganizationAccess(service, organizations.NewReader(store)),
 		httpapi.WithOrganizationAdministration(organizations.NewAdministration(organizations.AdministrationDependencies{
 			Clock: deps.clock, Randomness: rand.Reader, Store: store, Statuses: store,
@@ -104,11 +105,13 @@ func newMeetingOptions(deps handlerDependencies, store *postgres.Store) ([]httpa
 	}, nil
 }
 
-func newDirectory(deps handlerDependencies, store *postgres.Store, hasher *passwordhash.Hasher, box *secretbox.Box) *directory.Service {
+func newDirectory(
+	deps handlerDependencies, store *postgres.Store, hasher *passwordhash.Hasher, box *secretbox.Box, sessions *identity.Service,
+) *directory.Service {
 	return directory.NewService(directory.Dependencies{
 		Clock: deps.clock, Randomness: rand.Reader, BaseURL: deps.baseURL, Admins: store, Mailer: deps.mailer,
 		Issuer: store, Finder: store, Limiter: store, Codes: store, Accounts: store, Hasher: hasher,
-		Sealer: box, Opener: box, Stager: store, Acceptor: store, OrganizationAdmins: store, Members: store, Logins: store,
+		Sealer: box, Opener: box, Stager: store, Acceptor: store, Sessions: sessions, OrganizationAdmins: store, Members: store, Logins: store,
 		Actors: store, Assignments: store, Profiles: store, Roles: store, Lifecycle: store, Holds: store,
 		Governance: store, Notices: deps.mailer,
 	})

@@ -1,0 +1,118 @@
+:root {
+  --ion-color-primary: #0a84ff;
+  --ion-color-primary-rgb: 10, 132, 255;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #0974e0;
+  --ion-color-primary-tint: #2490ff;
+
+  --app-radius-control: 14px;
+  --app-radius-card: 20px;
+  --app-radius-pill: 999px;
+}
+
+ion-content {
+  --background: var(--ion-color-step-50, #f2f2f7);
+}
+
+ion-item {
+  --background: var(--ion-background-color, #ffffff);
+}
+
+ion-button {
+  --border-radius: var(--app-radius-control);
+}
+
+ion-input,
+ion-textarea,
+ion-select,
+ion-searchbar {
+  --border-radius: var(--app-radius-control);
+}
+
+ion-item {
+  --border-radius: var(--app-radius-control);
+}
+
+ion-list[inset],
+ion-card {
+  --border-radius: var(--app-radius-card);
+  border-radius: var(--app-radius-card);
+}
+
+ion-modal,
+ion-alert {
+  --border-radius: var(--app-radius-card);
+}
+
+ion-badge {
+  --padding-start: 10px;
+  --padding-end: 10px;
+  --border-radius: var(--app-radius-pill);
+  --background: color-mix(in srgb, var(--ion-color-base, var(--ion-color-primary)) 16%, transparent);
+  --color: var(--ion-color-shade, var(--ion-color-primary-shade));
+  font-weight: 600;
+}
+
+.page-narrow {
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.form-error {
+  display: block;
+  padding: 12px 14px;
+  margin: 12px 0;
+  border-radius: var(--app-radius-control);
+  background: color-mix(in srgb, var(--ion-color-danger) 12%, transparent);
+  color: var(--ion-color-danger-shade);
+}
+
+.form-warning {
+  display: block;
+  padding: 12px 14px;
+  margin: 12px 0;
+  border-radius: var(--app-radius-control);
+  background: color-mix(in srgb, var(--ion-color-warning) 18%, transparent);
+  color: var(--ion-text-color);
+}
+
+.level-meter {
+  height: 10px;
+  margin: 12px 0;
+  border-radius: var(--app-radius-pill);
+  background: color-mix(in srgb, var(--ion-color-medium) 25%, transparent);
+  overflow: hidden;
+}
+
+.level-meter-bar {
+  height: 100%;
+  background: var(--ion-color-success);
+  transition: width 80ms linear;
+}
+
+.recording-timer {
+  margin: 8px 0;
+  font-size: 3rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.interruption-alert {
+  margin: 12px 0;
+  padding: 20px 16px;
+  border-radius: var(--app-radius-card);
+  background: var(--ion-color-danger);
+  color: var(--ion-color-danger-contrast);
+  font-size: 1.1rem;
+}
+
+.interruption-alert h2 {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+}
+
+.interruption-alert p {
+  margin: 0;
+}

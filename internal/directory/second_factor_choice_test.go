@@ -42,7 +42,7 @@ func TestComponentAPersonWhoChoseEmailCodesAcceptsWithoutAnAuthenticatorCode(t *
 	invitation.Staged = &directory.StagedCredentials{Name: "Ana Souza", PasswordHash: "stored-hash"}
 	f.addInvitation(token, invitation)
 
-	if err := f.service.Accept(context.Background(), testClient, string(token), string(proof), ""); err != nil {
+	if _, err := f.service.Accept(context.Background(), testClient, string(token), string(proof), ""); err != nil {
 		t.Fatalf("accept: %v", err)
 	}
 	acceptance := f.acceptor.accepted[0]

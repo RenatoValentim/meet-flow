@@ -57,6 +57,7 @@ type api struct {
 	finisher      RecordingFinisher
 	discarder     AudioDiscarder
 	trustedProxy  string
+	publicOrigin  string
 	logger        *slog.Logger
 }
 

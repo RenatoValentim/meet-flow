@@ -120,3 +120,22 @@ func TestAcceptanceAnExpiredInvitationCanBeResentAndTheNewLinkWorks(t *testing.T
 		t.Errorf("accept via the resent link: %d %s", res.status, res.body)
 	}
 }
+
+func TestAcceptanceAcceptingAnInvitationLandsSignedInInTheNewOrganization(t *testing.T) {
+	o := newOnboarding(t)
+	token := o.invitedToken(t)
+	proof := o.confirmEmail(t, token)
+	secret := o.setUpAccount(t, token, proof)
+
+	accept := o.h.request(http.MethodPost, "/invitations/"+token+"/acceptance", proof, codeBody(o.h.code(secret)))
+
+	session := accept.field(t, "session_token")
+	current := o.h.request(http.MethodGet, "/session", session, "")
+	if accept.status != http.StatusCreated || session == "" || session == proof || accept.field(t, "active_organization_id") != o.organization ||
+		current.status != http.StatusOK {
+		t.Fatalf("accept: %d %s, session: %d %s", accept.status, accept.body, current.status, current.body)
+	}
+	if again := o.h.request(http.MethodGet, "/session", proof, ""); again.status != http.StatusUnauthorized {
+		t.Fatalf("the proof token works as a session: %d", again.status)
+	}
+}

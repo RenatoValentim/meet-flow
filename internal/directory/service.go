@@ -61,6 +61,7 @@ type Dependencies struct {
 	Opener     identity.SecretOpener
 	Stager     CredentialStager
 	Acceptor   InvitationAcceptor
+	Sessions   SessionStarter
 
 	OrganizationAdmins organizations.OrganizationAdmins
 	Members            MemberInvitations

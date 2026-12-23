@@ -12,32 +12,42 @@ import (
 
 // Accept finishes an Invitation once the authenticator app shows a valid code, or at once for a
 // person who chose email codes, whose email the proof already confirmed: it creates the User
-// and Membership and activates the Organization. It returns ErrInvitationUnavailable,
+// and Membership, activates the Organization, and starts the User's session, as the last step of a
+// login does. It returns ErrInvitationUnavailable,
 // ErrInvitationExpired, ErrProofInvalid, ErrAccountNotSetUp, ErrAuthenticatorCodeInvalid,
 // ErrAccountExists, ErrPlatformAdminCannotHoldMembership, ErrOrganizationNotPending, or
 // *TooManyAttemptsError.
-func (s *Service) Accept(ctx context.Context, client, rawToken, rawProof, authenticatorCode string) error {
+func (s *Service) Accept(
+	ctx context.Context, client, rawToken, rawProof, authenticatorCode string,
+) (identity.IssuedToken, error) {
 	invitation, err := s.lookup(ctx, client, rawToken)
 	if err != nil {
-		return err
+		return identity.IssuedToken{}, err
 	}
 	if err := s.verifyProof(ctx, client, invitation, rawProof); err != nil {
-		return err
+		return identity.IssuedToken{}, err
 	}
 	if invitation.Staged == nil {
-		return ErrAccountNotSetUp
+		return identity.IssuedToken{}, ErrAccountNotSetUp
 	}
 	var step int64
 	if invitation.Staged.SealedSecret != nil {
 		if step, err = s.matchAuthenticator(ctx, client, invitation, authenticatorCode); err != nil {
-			return err
+			return identity.IssuedToken{}, err
 		}
 	}
 	acceptance, err := s.acceptance(invitation, step)
 	if err != nil {
-		return err
+		return identity.IssuedToken{}, err
 	}
-	return s.store(ctx, acceptance)
+	if err := s.store(ctx, acceptance); err != nil {
+		return identity.IssuedToken{}, err
+	}
+	session, err := s.Sessions.StartSession(ctx, invitation.UserID)
+	if err != nil {
+		return identity.IssuedToken{}, fmt.Errorf("start session: %w", err)
+	}
+	return session, nil
 }
 
 func (s *Service) store(ctx context.Context, acceptance Acceptance) error {

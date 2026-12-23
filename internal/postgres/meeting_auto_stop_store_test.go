@@ -2,11 +2,14 @@ package postgres_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/RenatoValentim/meet-flow/internal/audit"
+	"github.com/RenatoValentim/meet-flow/internal/meetings"
 	"github.com/RenatoValentim/meet-flow/internal/postgres"
 )
 
@@ -63,5 +66,32 @@ func TestIntegrationOverdueRecordingsListsRecordingAndPausedMeetingsAndNoOtherSt
 		if err != nil || len(overdue) != c.want {
 			t.Errorf("%s and %s: overdue %+v (%v), want %d", c.first, c.second, overdue, err, c.want)
 		}
+	}
+}
+
+func TestIntegrationAnAutomaticStopOfASegmentWithAHoleReachesRecordedAndShowsTheHoleAsAGap(t *testing.T) {
+	ctx := context.Background()
+	s := newParticipantSetting(ctx, t)
+	s.startRecordingWithDevice(ctx, t, "secret")
+	for _, number := range []int{1, 3} {
+		if err := s.accept(ctx, t, 1, number, time.Duration(number-1)*5*time.Second); err != nil {
+			t.Fatalf("accept: %v", err)
+		}
+	}
+	stopping, err := s.store.RecordingToStop(ctx, s.meeting.Organization, s.meeting.ID)
+	if err != nil {
+		t.Fatalf("recording to stop: %v", err)
+	}
+	finish := meetings.NewFinish{
+		Organization: s.meeting.Organization, Meeting: s.meeting.ID, At: storeNow().Add(time.Minute),
+		Segments: meetings.DeclarationOf(stopping.Chunks),
+		Record:   meetingRecordFor(s.first, s.meeting, audit.ActionRecordingStoppedAutomatically),
+	}
+
+	finished, err := s.store.FinishRecording(ctx, finish)
+
+	wantHole := meetings.Span{Start: 5 * time.Second, End: 10 * time.Second}
+	if err != nil || finished.Status != meetings.StatusRecorded || !slices.Contains(gapsOf(t, ctx, s), wantHole) {
+		t.Fatalf("finish %+v (%v), gaps %+v, want %+v among them", finished, err, gapsOf(t, ctx, s), wantHole)
 	}
 }

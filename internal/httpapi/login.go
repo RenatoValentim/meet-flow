@@ -56,6 +56,7 @@ func (a *api) completeLogin(w http.ResponseWriter, r *http.Request) {
 		a.writeFailure(w, r, err)
 		return
 	}
+	setSessionCookie(w, string(session.Token), session.ExpiresAt)
 	writeJSON(w, http.StatusCreated, tokenResponse{
 		SessionToken:         string(session.Token),
 		ExpiresAt:            session.ExpiresAt,

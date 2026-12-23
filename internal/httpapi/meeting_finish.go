@@ -74,9 +74,11 @@ func (a *api) finishRecording(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, presentMeeting(finished))
 }
 
+const deadlineLayout = "2006-01-02T15:04:05.000Z07:00"
+
 func presentRecording(response meetingResponse, meeting meetings.Meeting) meetingResponse {
 	if deadline, open := meeting.RecordingDeadline(); open {
-		formatted := deadline.UTC().Format(time.RFC3339)
+		formatted := deadline.UTC().Format(deadlineLayout)
 		response.Deadline = &formatted
 	}
 	if meeting.AudioState != "" {

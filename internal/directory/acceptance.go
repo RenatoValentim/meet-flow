@@ -53,3 +53,10 @@ type InvitationAcceptor interface {
 	// login's step was already used.
 	AcceptInvitation(ctx context.Context, acceptance Acceptance) error
 }
+
+// SessionStarter starts the session of a User who has just proven every factor of their login.
+type SessionStarter interface {
+	// StartSession returns a session with a new token for user, or identity.ErrLoginAttemptEnded when
+	// the User can no longer log in.
+	StartSession(ctx context.Context, user identity.UserID) (identity.IssuedToken, error)
+}

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dev-dist/
+.seed/
+playwright-report/
+playwright-report-contract/
+test-results/
+.cert/
+.vitest/

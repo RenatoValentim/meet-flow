@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"strings"
 	"time"
-
-	"github.com/RenatoValentim/meet-flow/internal/identity"
 )
 
 const (
@@ -25,9 +23,8 @@ func bearerToken(r *http.Request) (string, bool) {
 }
 
 func (a *api) readSession(w http.ResponseWriter, r *http.Request) {
-	token, ok := bearerToken(r)
+	token, ok := a.sessionToken(w, r)
 	if !ok {
-		a.writeFailure(w, r, identity.ErrUnauthenticated)
 		return
 	}
 	session, err := a.authenticator.Authenticate(r.Context(), token)
@@ -39,14 +36,14 @@ func (a *api) readSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *api) endSession(w http.ResponseWriter, r *http.Request) {
-	token, ok := bearerToken(r)
+	token, ok := a.sessionToken(w, r)
 	if !ok {
-		a.writeFailure(w, r, identity.ErrUnauthenticated)
 		return
 	}
 	if err := a.authenticator.EndSession(r.Context(), token); err != nil {
 		a.writeFailure(w, r, err)
 		return
 	}
+	clearSessionCookie(w)
 	w.WriteHeader(http.StatusNoContent)
 }

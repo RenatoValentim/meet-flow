@@ -113,6 +113,7 @@ func (a *api) changeRecording(
 type takeOverResponse struct {
 	MeetingID    string `json:"meeting_id"`
 	DeviceSecret string `json:"recording_device_secret"`
+	NextSegment  int    `json:"next_segment"`
 }
 
 func (a *api) takeOverRecording(w http.ResponseWriter, r *http.Request) {
@@ -125,5 +126,5 @@ func (a *api) takeOverRecording(w http.ResponseWriter, r *http.Request) {
 		a.writeFailure(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, takeOverResponse{MeetingID: string(taken.Meeting), DeviceSecret: taken.DeviceSecret})
+	writeJSON(w, http.StatusOK, takeOverResponse{MeetingID: string(taken.Meeting), DeviceSecret: taken.DeviceSecret, NextSegment: taken.NextSegment})
 }
