@@ -1,25 +1,19 @@
 import type { Page } from "@playwright/test";
 import { SeedApi } from "../seed/apiClient.ts";
 import { invitationTokenIn, codeIn } from "../seed/mailbox.ts";
-import { authenticatorCodeFor, expect, mailbox, organizationName, state, test, textField } from "./support.ts";
+import { adminSession, authenticatorCodeFor, expect, mailbox, organizationName, state, test, textField } from "./support.ts";
 
 const api = new SeedApi(state.apiUrl);
 const password = "a sturdy passphrase 42";
 
 async function invite(organizationKey: string, email: string): Promise<string> {
-  const admin = state.accounts.find((account) => account.email === `admin-${organizationKey}@seed.example`);
   const organization = state.organizations[organizationKey];
-  if (admin?.totpSecret == null || organization === undefined) {
-    throw new Error(`no seeded admin for ${organizationKey}`);
+  if (organization === undefined) {
+    throw new Error(`no seeded Organization ${organizationKey}`);
   }
-  const attempt = await api.call<{ login_attempt_token: string }>("POST", "/login", { body: { email: admin.email, password: admin.password } });
-  const session = await api.call<{ session_token: string }>("POST", "/login/second-factor", {
-    bearer: attempt.login_attempt_token,
-    body: { code: await authenticatorCodeFor(admin.totpSecret) },
-  });
   const before = await mailbox.count(email);
   await api.call("POST", `/organizations/${organization.id}/invitations`, {
-    bearer: session.session_token,
+    bearer: await adminSession(organizationKey),
     body: { email, department_id: organization.departmentId, role: "collaborator" },
   });
   return invitationTokenIn(await mailbox.newest(email, before));

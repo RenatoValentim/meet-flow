@@ -5,7 +5,7 @@ import { codeIn, invitationTokenIn, type Mailbox } from "./mailbox.ts";
 import type { AccountKind, SeedAccount, SeedState } from "./state.ts";
 import { secretFromAuthenticatorUri } from "./totp.ts";
 
-const password = "a sturdy passphrase 42";
+export const password = "a sturdy passphrase 42";
 const concurrency = 4;
 const poolSizes: Record<Exclude<AccountKind, "admin">, number> = { member: 10, multi: 4, emailcode: 3 };
 
@@ -70,7 +70,7 @@ class Seeding {
     return invitationTokenIn(await this.dependencies.mailbox.newest(email, before));
   }
 
-  private async acceptWithAccount(account: SeedAccount, token: string): Promise<void> {
+  async acceptWithAccount(account: SeedAccount, token: string): Promise<void> {
     const { codes } = this.dependencies;
     const { proof } = await this.emailProof(account.email, token);
     const emailFactor = account.kind === "emailcode";
@@ -110,7 +110,7 @@ class Seeding {
     return this.invitationToken(email, before);
   }
 
-  private async inviteMember(session: Session, organizationId: string, departmentId: string, email: string): Promise<string> {
+  async inviteMember(session: Session, organizationId: string, departmentId: string, email: string): Promise<string> {
     const before = await this.dependencies.mailbox.count(email);
     await this.api.call("POST", `/organizations/${organizationId}/invitations`, {
       bearer: session.token,
@@ -241,4 +241,15 @@ class Seeding {
 /** Creates two Organizations with a Department each, and pools of members through the public API. */
 export function seedDatabase(dependencies: SeedDependencies): Promise<SeedState> {
   return new Seeding(dependencies).run();
+}
+
+/** A new account in an Organization, invited by its admin and accepted through the public API, so a test owns its email. */
+export async function provisionMember(
+  dependencies: SeedDependencies,
+  invitation: { adminToken: string; organization: { id: string; departmentId: string }; account: SeedAccount },
+): Promise<void> {
+  const seeding = new Seeding(dependencies);
+  const { organization, account } = invitation;
+  const token = await seeding.inviteMember({ token: invitation.adminToken }, organization.id, organization.departmentId, account.email);
+  await seeding.acceptWithAccount(account, token);
 }

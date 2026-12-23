@@ -1,11 +1,15 @@
 import { expect, test as base, type Locator, type Page } from "@playwright/test";
+import { randomInt, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { FreshCodes } from "../seed/freshCodes.ts";
 import { codeIn, MailpitMailbox } from "../seed/mailbox.ts";
+import { SeedApi } from "../seed/apiClient.ts";
+import { password as seededPassword, provisionMember } from "../seed/seed.ts";
 import { loadState, seedDirectory, usedStepsPath, type AccountKind, type SeedAccount, type SeedState } from "../seed/state.ts";
 import { fileUsedSteps } from "../seed/usedSteps.ts";
 
+const apiUrl = process.env["MEET_FLOW_API_URL"] ?? "http://127.0.0.1:8090";
 const mailApiUrl = process.env["MEET_FLOW_MAIL_API_URL"] ?? "http://127.0.0.1:58025";
 const allocationPath = join(seedDirectory, "allocation.json");
 
@@ -36,6 +40,69 @@ export function allocate(kind: Exclude<AccountKind, "admin">): SeedAccount {
   if (account === undefined) {
     throw new Error(`no seeded ${kind} accounts`);
   }
+  return account;
+}
+
+const forwardedFor = "X-Forwarded-For";
+
+function randomClientAddress(): string {
+  return `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
+}
+
+const adminSessions = new Map<string, Promise<string>>();
+
+/**
+ * The session token of the admin of an Organization, signed in once per worker. Signing in again needs a new
+ * authenticator step, which can mean waiting up to 30 seconds, so tests that only need an admin share one session.
+ */
+export function adminSession(organizationKey: string): Promise<string> {
+  const known = adminSessions.get(organizationKey);
+  if (known !== undefined) {
+    return known;
+  }
+  const signedIn = signInAdmin(organizationKey);
+  adminSessions.set(organizationKey, signedIn);
+  return signedIn;
+}
+
+async function signInAdmin(organizationKey: string): Promise<string> {
+  const admin = state.accounts.find((account) => account.email === `admin-${organizationKey}@seed.example`);
+  if (admin?.totpSecret == null) {
+    throw new Error(`no seeded admin for ${organizationKey}`);
+  }
+  const api = new SeedApi(apiUrl);
+  const attempt = await api.call<{ login_attempt_token: string }>("POST", "/login", { body: { email: admin.email, password: admin.password } });
+  const session = await api.call<{ session_token: string }>("POST", "/login/second-factor", {
+    bearer: attempt.login_attempt_token,
+    body: { code: await authenticatorCodeFor(admin.totpSecret) },
+  });
+  return session.session_token;
+}
+
+/**
+ * A new account of the kind in Beta, with an email nobody else used, so the per-email limits of the API
+ * (password recovery, login codes) never carry over between tests or runs. Beta, because Alfa's admin already
+ * invites the whole seeded pool and the API limits how many invitations one inviter sends an hour. It takes a
+ * few seconds: use it only where a test spends the email's limits.
+ */
+export async function freshAccount(kind: "member" | "emailcode"): Promise<SeedAccount> {
+  const beta = state.organizations["beta"];
+  if (beta === undefined) {
+    throw new Error("the seed has no Beta Organization");
+  }
+  const id = randomUUID().slice(0, 8);
+  const account: SeedAccount = {
+    kind,
+    email: `${kind}-fresh-${id}@seed.example`,
+    password: seededPassword,
+    name: `${kind} fresh ${id}`,
+    totpSecret: null,
+    organizations: ["beta"],
+  };
+  await provisionMember(
+    { api: new SeedApi(apiUrl, randomClientAddress()), apiUrl, mailbox, codes: freshCodes, platformAdmin: state.platformAdmin, log: () => undefined },
+    { adminToken: await adminSession("beta"), organization: beta, account },
+  );
   return account;
 }
 
@@ -77,7 +144,15 @@ export async function signIn(page: Page, account: SeedAccount): Promise<void> {
   await fillCode(page, await authenticatorCode(account));
 }
 
-export const test = base.extend<{ policyViolations: string[] }>({
+export const test = base.extend<{ policyViolations: string[]; clientAddress: string }>({
+  clientAddress: [
+    async ({ context }, use) => {
+      const address = randomClientAddress();
+      await context.setExtraHTTPHeaders({ [forwardedFor]: address });
+      await use(address);
+    },
+    { auto: true },
+  ],
   policyViolations: [
     async ({ page }, use) => {
       const violations: string[] = [];

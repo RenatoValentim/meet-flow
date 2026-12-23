@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { recoveryTokenIn } from "../seed/mailbox.ts";
 import type { SeedAccount } from "../seed/state.ts";
-import { allocate, authenticatorCode, emailedCode, expect, fillCode, fillCredentials, mailbox, organizationName, test, textField } from "./support.ts";
+import { authenticatorCode, emailedCode, expect, fillCode, fillCredentials, freshAccount, mailbox, organizationName, test, textField } from "./support.ts";
 
 const newPassword = "a brand new passphrase 77";
 
@@ -26,14 +26,14 @@ async function signInWith(page: Page, account: SeedAccount, password: string): P
   await page.goto("/login");
   await fillCredentials(page, account.email, password);
   await fillCode(page, await authenticatorCode(account));
-  await expect(page.getByRole("heading", { name: organizationName("alfa") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: organizationName("beta") })).toBeVisible();
 }
 
 test.describe("password recovery", () => {
   test.setTimeout(150_000);
 
   test("explains a wrong code and a weak password without losing the form, then recovers the password and the link works once", async ({ page, context }) => {
-    const account = allocate("member");
+    const account = await freshAccount("member");
     const link = await requestLink(page, account);
 
     await page.goto(link);
@@ -92,7 +92,7 @@ test.describe("password recovery", () => {
   });
 
   test("replaces a lost second factor: new authenticator, confirmed with its first code", async ({ page, context }) => {
-    const account = allocate("emailcode");
+    const account = await freshAccount("emailcode");
     const link = await requestLink(page, account);
 
     await page.goto(link);
@@ -125,6 +125,6 @@ test.describe("password recovery", () => {
     await page.goto("/login");
     await fillCredentials(page, account.email, account.password);
     await fillCode(page, await emailedCode(account, before));
-    await expect(page.getByRole("heading", { name: organizationName("alfa") })).toBeVisible();
+    await expect(page.getByRole("heading", { name: organizationName("beta") })).toBeVisible();
   });
 });

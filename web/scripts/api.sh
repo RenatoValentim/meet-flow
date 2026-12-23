@@ -11,6 +11,7 @@ if [[ -f $env_file ]]; then
 fi
 
 export MEET_FLOW_PUBLIC_BASE_URL=${WEB_ORIGIN:-https://localhost:5173}
+export MEET_FLOW_TRUSTED_PROXY=${MEET_FLOW_TRUSTED_PROXY:-127.0.0.1}
 export MEET_FLOW_LISTEN_ADDRESS=${MEET_FLOW_LISTEN_ADDRESS:-127.0.0.1:8090}
 if [[ -n ${WEB_DATABASE:-} ]]; then
   MEET_FLOW_DATABASE_URL=$(sed -E "s#/meet_flow(\\?|\$)#/$WEB_DATABASE\\1#" <<<"$MEET_FLOW_DATABASE_URL")

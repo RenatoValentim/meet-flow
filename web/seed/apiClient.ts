@@ -13,13 +13,19 @@ export class SeedApiError extends Error {
 /** The seed talks to the API directly with Bearer tokens, the way a native client would. */
 export class SeedApi {
   private readonly baseUrl: string;
+  private readonly clientAddress: string | undefined;
 
-  constructor(baseUrl: string) {
+  /** `clientAddress` is sent as X-Forwarded-For, which the API honors only when started with a trusted proxy. */
+  constructor(baseUrl: string, clientAddress?: string) {
     this.baseUrl = baseUrl;
+    this.clientAddress = clientAddress;
   }
 
   async call<T>(method: string, path: string, options: { bearer?: string; body?: unknown } = {}): Promise<T> {
     const headers: Record<string, string> = {};
+    if (this.clientAddress !== undefined) {
+      headers["X-Forwarded-For"] = this.clientAddress;
+    }
     if (options.bearer !== undefined) {
       headers["Authorization"] = `Bearer ${options.bearer}`;
     }
