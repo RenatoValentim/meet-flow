@@ -25,6 +25,14 @@ export function clock(milliseconds: number): string {
   return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
 }
 
+/** How much was recorded, or null while the recording runs or its audio is still arriving and the total is unknown. */
+export function durationLabel(meeting: Pick<Meeting, "status" | "recording">): string | null {
+  if (meeting.recording !== undefined) {
+    return clock(meeting.recording.duration_ms);
+  }
+  return meeting.status === "scheduled" ? text.noDuration : null;
+}
+
 export function gapLabel(gap: RecordingGap): string {
   return `${clock(gap.start_ms)} a ${clock(gap.end_ms)}`;
 }

@@ -9,14 +9,28 @@
   --app-radius-control: 14px;
   --app-radius-card: 20px;
   --app-radius-pill: 999px;
+
+  --app-page-background: #f2f2f7;
+  --app-surface: #ffffff;
+  --app-text-muted: #636366;
+  --app-error-text: var(--ion-color-danger-shade);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --app-page-background: #000000;
+    --app-surface: #1c1c1e;
+    --app-text-muted: #aeaeb2;
+    --app-error-text: var(--ion-color-danger-tint);
+  }
 }
 
 ion-content {
-  --background: var(--ion-color-step-50, #f2f2f7);
+  --background: var(--app-page-background);
 }
 
 ion-item {
-  --background: var(--ion-background-color, #ffffff);
+  --background: var(--app-surface);
 }
 
 ion-button {
@@ -34,10 +48,36 @@ ion-item {
   --border-radius: var(--app-radius-control);
 }
 
-ion-list[inset],
 ion-card {
   --border-radius: var(--app-radius-card);
   border-radius: var(--app-radius-card);
+}
+
+ion-list.list-ios.list-inset {
+  margin: 16px 0;
+  border-radius: var(--app-radius-card);
+  background: var(--app-surface);
+}
+
+ion-list.list-inset ion-label p,
+ion-list.list-inset ion-note {
+  color: var(--app-text-muted);
+}
+
+ion-button.button-block {
+  margin: 12px 0;
+}
+
+ion-checkbox {
+  width: 100%;
+  margin: 8px 0 12px;
+}
+
+blockquote {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border-radius: var(--app-radius-card);
+  background: var(--app-surface);
 }
 
 ion-modal,
@@ -65,7 +105,7 @@ ion-badge {
   margin: 12px 0;
   border-radius: var(--app-radius-control);
   background: color-mix(in srgb, var(--ion-color-danger) 12%, transparent);
-  color: var(--ion-color-danger-shade);
+  color: var(--app-error-text);
 }
 
 .form-warning {
@@ -75,6 +115,10 @@ ion-badge {
   border-radius: var(--app-radius-control);
   background: color-mix(in srgb, var(--ion-color-warning) 18%, transparent);
   color: var(--ion-text-color);
+}
+
+.form-warning > p {
+  margin: 0 0 8px;
 }
 
 .level-meter {
