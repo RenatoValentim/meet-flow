@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audioLabel, clock, gapLabel, statusLabel, whenLabel } from "./meetingText.ts";
+import { audioLabel, clock, durationLabel, gapLabel, statusLabel, whenLabel } from "./meetingText.ts";
 
 describe("meetingText", () => {
   it("names every state in Portuguese", () => {
@@ -22,5 +22,13 @@ describe("meetingText", () => {
   it("shows the date in the meeting's time zone, or says none was set", () => {
     expect(whenLabel({ scheduled_at: null, time_zone: "America/Sao_Paulo" })).toBe("Sem data marcada");
     expect(whenLabel({ scheduled_at: "2026-12-21T15:00:00Z", time_zone: "America/Sao_Paulo" })).toContain("12:00");
+  });
+
+  it("tells the recorded duration only when it is known, or that nothing was recorded yet", () => {
+    expect(durationLabel({ status: "recorded", recording: { duration_ms: 65_000, gaps: [], complete: true } })).toBe("1:05");
+    expect(durationLabel({ status: "scheduled" })).toBe("Sem gravação");
+    expect(durationLabel({ status: "recording" })).toBeNull();
+    expect(durationLabel({ status: "paused" })).toBeNull();
+    expect(durationLabel({ status: "uploading" })).toBeNull();
   });
 });

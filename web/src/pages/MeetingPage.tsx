@@ -2,7 +2,7 @@ import { IonBackButton, IonItem, IonLabel, IonList } from "@ionic/react";
 import { useParams } from "react-router-dom";
 import { useSession } from "../auth/useSession.ts";
 import { SegmentPlayer } from "../meetings/SegmentPlayer.tsx";
-import { audioLabel, clock, formatDate, gapLabel, statusLabel, whenLabel } from "../meetings/meetingText.ts";
+import { audioLabel, durationLabel, formatDate, gapLabel, statusLabel, whenLabel } from "../meetings/meetingText.ts";
 import type { Meeting } from "../meetings/meetingsApi.ts";
 import { useSegmentCount } from "../meetings/useAudio.ts";
 import { useMeeting } from "../meetings/useMeetings.ts";
@@ -44,6 +44,7 @@ function Audio({ organizationId, meeting }: { organizationId: string; meeting: M
 function Details({ organizationId, meeting }: { organizationId: string; meeting: Meeting }) {
   const recording = meeting.recording;
   const gaps = recording?.gaps ?? [];
+  const duration = durationLabel(meeting);
   return (
     <>
       <IonList inset>
@@ -72,12 +73,14 @@ function Details({ organizationId, meeting }: { organizationId: string; meeting:
             </IonLabel>
           </IonItem>
         )}
-        <IonItem>
-          <IonLabel>
-            <p>{text.duration}</p>
-            <h2>{recording === undefined ? text.noDuration : clock(recording.duration_ms)}</h2>
-          </IonLabel>
-        </IonItem>
+        {duration !== null && (
+          <IonItem>
+            <IonLabel>
+              <p>{text.duration}</p>
+              <h2>{duration}</h2>
+            </IonLabel>
+          </IonItem>
+        )}
         {recording !== undefined && (
           <IonItem>
             <IonLabel className="ion-text-wrap">
