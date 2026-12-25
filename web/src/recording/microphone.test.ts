@@ -6,7 +6,7 @@ function failing(name: string) {
 }
 
 describe("microphone", () => {
-  it("opens an audio-only stream", async () => {
+  it("asks for less background noise, without the echo cancellation that muffles voices", async () => {
     const stream = { getTracks: () => [] } as unknown as MediaStream;
     let asked: MediaStreamConstraints | undefined;
     const source = {
@@ -17,7 +17,7 @@ describe("microphone", () => {
     };
 
     await expect(openMicrophone(source)).resolves.toBe(stream);
-    expect(asked).toEqual({ audio: true });
+    expect(asked).toEqual({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false } });
   });
 
   it.each([
