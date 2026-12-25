@@ -57,7 +57,7 @@ func (s *Service) sealTurns(meeting Waiting, turns []Turn) ([]SealedTurn, error)
 		if err != nil {
 			return nil, fmt.Errorf("seal turn %d: %w", i+1, err)
 		}
-		turn.Text = ""
+		turn.Number, turn.Text = i+1, ""
 		sealed[i] = SealedTurn{Turn: turn, SealedText: text}
 	}
 	return sealed, nil
@@ -66,9 +66,13 @@ func (s *Service) sealTurns(meeting Waiting, turns []Turn) ([]SealedTurn, error)
 func (s *Service) openTurns(meeting Waiting, sealed []SealedTurn) ([]Turn, error) {
 	turns := make([]Turn, len(sealed))
 	for i, stored := range sealed {
-		text, err := s.Sealer.Open(stored.SealedText, turnOwner(meeting.Organization, meeting.Meeting, i+1))
+		owner := turnOwner(meeting.Organization, meeting.Meeting, stored.Number)
+		if stored.Version > 0 {
+			owner = correctionOwner(meeting.Organization, meeting.Meeting, stored.Number, stored.Version)
+		}
+		text, err := s.Sealer.Open(stored.SealedText, owner)
 		if err != nil {
-			return nil, fmt.Errorf("open turn %d: %w", i+1, err)
+			return nil, fmt.Errorf("open turn %d: %w", stored.Number, err)
 		}
 		turns[i] = stored.Turn
 		turns[i].Text = string(text)

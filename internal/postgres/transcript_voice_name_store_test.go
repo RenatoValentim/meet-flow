@@ -86,20 +86,22 @@ func TestIntegrationAVoiceIsNotNamedFromAnotherOrganizationOrBeforeTheTranscript
 	}
 }
 
-func TestIntegrationDeletingATranscriptDeletesItsTurnsAndVoiceNames(t *testing.T) {
+func TestIntegrationDeletingATranscriptDeletesItsTurnsCorrectionsAndVoiceNames(t *testing.T) {
 	ctx := context.Background()
 	s := newExpirySetting(ctx, t)
-	now := storeNow()
-	id := s.seedTranscript(ctx, t, s.first, "in_progress", now)
-	claim := claimOf(s.first, id, now)
-	s.claim(ctx, t, claim)
-	s.complete(ctx, t, completionOf(claim))
+	id := s.completed(ctx, t, s.first)
 	s.changeVoiceName(ctx, t, s.first, id, 1, "ana")
+	if err := s.correct(ctx, s.first, id, 1, 1, "corrected"); err != nil {
+		t.Fatalf("correct: %v", err)
+	}
 
 	tag, err := s.database.owner.Exec(ctx, `DELETE FROM transcripts WHERE meeting_id = $1`, id)
 	requireExec(t, tag, err)
 
 	if names, turns := s.count(ctx, t, countVoiceNames, id), s.count(ctx, t, `SELECT count(*) FROM transcript_turns WHERE meeting_id = $1`, id); names != 0 || turns != 0 {
 		t.Errorf("%d names and %d turns are left", names, turns)
+	}
+	if left := s.count(ctx, t, countCorrections, id); left != 0 {
+		t.Errorf("%d corrections are left", left)
 	}
 }

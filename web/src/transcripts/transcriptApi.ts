@@ -1,6 +1,10 @@
 export type TranscriptStatus = "unavailable" | "in_progress" | "ready" | "failed";
 
 export interface Turn {
+  /** Names the turn inside its Transcript. */
+  number: number;
+  /** How many times its text was corrected. */
+  version: number;
   voice: string;
   text: string;
   overlapping: boolean;

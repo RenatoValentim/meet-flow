@@ -35,17 +35,18 @@ type RecordingSource interface {
 // Dependencies are the collaborators of a Service. Speech is nil when no speech service is configured: then
 // no Transcript is made and no retry is offered.
 type Dependencies struct {
-	Clock      Clock
-	Randomness io.Reader
-	Meetings   MeetingReader
-	Recordings RecordingSource
-	Speech     SpeechService
-	Jobs       JobStore
-	Unfinished UnfinishedStore
-	Store      Store
-	Retries    RetryStore
-	VoiceNames VoiceNameStore
-	Sealer     Sealer
+	Clock       Clock
+	Randomness  io.Reader
+	Meetings    MeetingReader
+	Recordings  RecordingSource
+	Speech      SpeechService
+	Jobs        JobStore
+	Unfinished  UnfinishedStore
+	Store       Store
+	Retries     RetryStore
+	VoiceNames  VoiceNameStore
+	Corrections CorrectionStore
+	Sealer      Sealer
 }
 
 // Service makes and reads Transcripts.

@@ -21,8 +21,11 @@ const (
 		(meeting_id, position, start_ms, end_ms, segment, audio_offset_ms, voice, sealed_text, overlapping, unintelligible)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
 	selectTranscript = `SELECT status, voices_need_checking, retried_at FROM transcripts WHERE meeting_id = $1`
-	selectTurns      = `SELECT start_ms, end_ms, segment, audio_offset_ms, voice, sealed_text, overlapping, unintelligible
-		FROM transcript_turns WHERE meeting_id = $1 ORDER BY position`
+	selectTurns      = `SELECT t.position, COALESCE(c.version, 0), t.start_ms, t.end_ms, t.segment, t.audio_offset_ms, t.voice,
+		COALESCE(c.sealed_text, t.sealed_text), t.overlapping, t.unintelligible AND c.version IS NULL
+		FROM transcript_turns t LEFT JOIN (SELECT DISTINCT ON (turn) turn, version, sealed_text FROM transcript_corrections
+			WHERE meeting_id = $1 ORDER BY turn, version DESC) c ON c.turn = t.position
+		WHERE t.meeting_id = $1 ORDER BY t.position`
 	selectVoiceNames = `SELECT voice, sealed_name FROM transcript_voice_names WHERE meeting_id = $1 ORDER BY voice`
 )
 
@@ -58,15 +61,15 @@ func (s *Store) CompleteTranscript(ctx context.Context, completion transcripts.C
 
 func storeTurns(ctx context.Context, tx pgx.Tx, meeting meetings.MeetingID, turns []transcripts.SealedTurn) error {
 	batch := &pgx.Batch{}
-	for i, turn := range turns {
-		batch.Queue(insertTurn, string(meeting), i+1, turn.Start.Milliseconds(), turn.End.Milliseconds(), turn.Audio.Segment,
+	for _, turn := range turns {
+		batch.Queue(insertTurn, string(meeting), turn.Number, turn.Start.Milliseconds(), turn.End.Milliseconds(), turn.Audio.Segment,
 			turn.Audio.Offset.Milliseconds(), int(turn.Voice), turn.SealedText, turn.Overlapping, turn.Unintelligible)
 	}
 	return tx.SendBatch(ctx, batch).Close()
 }
 
-// FindTranscript returns the Transcript of meeting with its turns in order and its named voices, within the scope of
-// organization, or one with transcripts.StatusUnavailable when that Organization keeps none for it.
+// FindTranscript returns the Transcript of meeting with its turns in order, each with its latest correction,
+// and its named voices, within the scope of organization, or one with transcripts.StatusUnavailable when that Organization keeps none for it.
 func (s *Store) FindTranscript(
 	ctx context.Context, organization organizations.ID, meeting meetings.MeetingID,
 ) (transcripts.StoredTranscript, error) {
@@ -101,7 +104,8 @@ func (s *Store) FindTranscript(
 func scanTurn(row pgx.CollectableRow) (transcripts.SealedTurn, error) {
 	var turn transcripts.SealedTurn
 	var start, end, offset int64
-	err := row.Scan(&start, &end, &turn.Audio.Segment, &offset, (*int)(&turn.Voice), &turn.SealedText, &turn.Overlapping, &turn.Unintelligible)
+	err := row.Scan(&turn.Number, &turn.Version, &start, &end, &turn.Audio.Segment, &offset, (*int)(&turn.Voice), &turn.SealedText,
+		&turn.Overlapping, &turn.Unintelligible)
 	turn.Start, turn.End = time.Duration(start)*time.Millisecond, time.Duration(end)*time.Millisecond
 	turn.Audio.Offset = time.Duration(offset) * time.Millisecond
 	return turn, err

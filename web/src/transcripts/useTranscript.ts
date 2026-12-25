@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "../api/ApiProvider.tsx";
+import { ApiError } from "../api/client.ts";
 import { retryOnce } from "../meetings/useMeetings.ts";
 import { transcriptKey, type Transcript } from "./transcriptApi.ts";
 
@@ -51,4 +52,35 @@ export function useNameVoice(organizationId: string, meetingId: string) {
     },
     onSuccess: (transcript) => queryClient.setQueryData(transcriptKey(organizationId, meetingId), transcript),
   });
+}
+
+export interface TurnCorrection {
+  turn: number;
+  /** The version of the turn the new text is based on. */
+  version: number;
+  text: string;
+}
+
+/** Whether somebody else corrected the turn after the version a correction was based on. */
+export const isOutdated = (error: unknown): boolean => error instanceof ApiError && error.code === "turn_changed";
+
+/**
+ * Replaces the text of a turn. When somebody else corrected it meanwhile, nothing is replaced and the Transcript
+ * is read again, so `currentVersion` and the page have the text of that person. Without a connection it fails at
+ * once.
+ */
+export function useCorrectTurn(organizationId: string, meetingId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const queryKey = transcriptKey(organizationId, meetingId);
+  const correct = useMutation({
+    networkMode: "always",
+    mutationFn: ({ turn, version, text }: TurnCorrection) =>
+      api.put<Transcript>(`${transcriptPath(organizationId, meetingId)}/turns/${turn}/text`, { text, version }),
+    onSuccess: (transcript) => queryClient.setQueryData(queryKey, transcript),
+    onError: (error) => (isOutdated(error) ? queryClient.refetchQueries({ queryKey }) : undefined),
+  });
+  const currentVersion = (turn: number): number | undefined =>
+    queryClient.getQueryData<Transcript>(queryKey)?.entries.find((entry) => entry.turn?.number === turn)?.turn?.version;
+  return { correct, currentVersion };
 }

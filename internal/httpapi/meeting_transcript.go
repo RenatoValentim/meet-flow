@@ -15,7 +15,10 @@ const (
 	routeNameVoice       = "PUT /organizations/{organization}/meetings/{meeting}/transcript/voices/{voice}/name"
 	routeUnnameVoice     = "DELETE /organizations/{organization}/meetings/{meeting}/transcript/voices/{voice}/name"
 
+	routeCorrectTurn = "PUT /organizations/{organization}/meetings/{meeting}/transcript/turns/{turn}/text"
+
 	pathVoice = "voice"
+	pathTurn  = "turn"
 
 	entryTurn entryKind = "turn"
 	entryGap  entryKind = "gap"
@@ -23,12 +26,14 @@ const (
 
 type entryKind string
 
-// Transcripts reads the Transcript of a meeting, retries a failed one, and says who its voices are.
+// Transcripts reads the Transcript of a meeting, retries a failed one, says who its voices are, and
+// corrects its turns.
 type Transcripts interface {
 	Read(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (transcripts.Transcript, error)
 	Retry(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (transcripts.Transcript, error)
 	NameVoice(ctx context.Context, member organizations.Member, id organizations.ID, meeting, voice, name string) (transcripts.Transcript, error)
 	UnnameVoice(ctx context.Context, member organizations.Member, id organizations.ID, meeting, voice string) (transcripts.Transcript, error)
+	CorrectTurn(ctx context.Context, member organizations.Member, id organizations.ID, meeting string, seen transcripts.SeenTurn, text string) (transcripts.Transcript, error)
 }
 
 type transcriptResponse struct {
@@ -54,6 +59,8 @@ type entryResponse struct {
 }
 
 type turnResponse struct {
+	Number         int    `json:"number"`
+	Version        int    `json:"version"`
 	Voice          string `json:"voice"`
 	Text           string `json:"text"`
 	Overlapping    bool   `json:"overlapping"`
@@ -62,18 +69,21 @@ type turnResponse struct {
 	OffsetMillis   int64  `json:"segment_offset_ms"`
 }
 
-// WithTranscripts adds the routes that read the Transcript of a meeting, retry a failed one, and name a voice
-// or take its name back, all with the same answer: 200 with status "unavailable", "in_progress", "ready", or "failed", and never lets the answer be cached. entries is empty
+// WithTranscripts adds the routes that read the Transcript of a meeting, retry a failed one, name a voice or
+// take its name back, and correct the text of a turn, all with the same answer: 200 with status "unavailable", "in_progress", "ready", or "failed", and never lets the answer be cached. entries is empty
 // unless the status is "ready", and holds the turns and the gaps of the recording in time order. A
 // turn starts segment_offset_ms into the audio of its segment. can_retry is true only for a person who may
 // retry it now, and retry_from says when that person may, once the daily limit is reached. voices lists the
-// voices heard, each with the name a person gave it, and can_correct tells whether this person may name them.
+// voices heard, each with the name a person gave it, and can_correct tells whether this person may name them and correct turns.
+// A correction sends the version of the turn it was based on, 0 for the text the service returned, and is refused
+// with 409 when the turn has another version by then.
 func WithTranscripts(service Transcripts) Option {
 	return func(a *api, mux *http.ServeMux) {
 		mux.HandleFunc(routeReadTranscript, a.answerTranscript(service.Read))
 		mux.HandleFunc(routeRetryTranscript, a.answerTranscript(service.Retry))
 		mux.HandleFunc(routeNameVoice, a.nameVoice(service))
 		mux.HandleFunc(routeUnnameVoice, a.unnameVoice(service))
+		mux.HandleFunc(routeCorrectTurn, a.correctTurn(service))
 	}
 }
 
@@ -125,7 +135,7 @@ func presentEntry(entry transcripts.Entry) entryResponse {
 	return entryResponse{
 		Kind: entryTurn, StartMillis: turn.Start.Milliseconds(), EndMillis: turn.End.Milliseconds(),
 		Turn: &turnResponse{
-			Voice: turn.Voice.Label(), Text: turn.Text, Overlapping: turn.Overlapping, Unintelligible: turn.Unintelligible,
+			Number: turn.Number, Version: turn.Version, Voice: turn.Voice.Label(), Text: turn.Text, Overlapping: turn.Overlapping, Unintelligible: turn.Unintelligible,
 			Segment: turn.Audio.Segment, OffsetMillis: turn.Audio.Offset.Milliseconds(),
 		},
 	}

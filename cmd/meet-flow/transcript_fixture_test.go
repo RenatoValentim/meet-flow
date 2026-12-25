@@ -102,6 +102,8 @@ type entryView struct {
 }
 
 type turnView struct {
+	Number         int    `json:"number"`
+	Version        int    `json:"version"`
 	Voice          string `json:"voice"`
 	Text           string `json:"text"`
 	Overlapping    bool   `json:"overlapping"`
