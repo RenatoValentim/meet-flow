@@ -100,7 +100,6 @@ func assertWithin(t *testing.T, elapsed, earliest, latest time.Duration) {
 }
 
 func TestFunctionalSlowHeadersAreCutOffAtFiveSeconds(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	conn := dial(t, startServing(t, h))
 	started := time.Now()
@@ -113,7 +112,6 @@ func TestFunctionalSlowHeadersAreCutOffAtFiveSeconds(t *testing.T) {
 }
 
 func TestFunctionalSlowBodyIsCutOffAtTenSeconds(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	conn := dial(t, startServing(t, h))
 	started := time.Now()
@@ -163,7 +161,6 @@ func TestFunctionalSlowClientThatStopsReadingIsCutOffAtTwentySeconds(t *testing.
 }
 
 func TestFunctionalSlowIdleConnectionIsClosedAfterSixtySeconds(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	conn := dial(t, startServing(t, h))
 	reader := bufio.NewReader(conn)
@@ -185,7 +182,6 @@ func TestFunctionalSlowIdleConnectionIsClosedAfterSixtySeconds(t *testing.T) {
 }
 
 func TestFunctionalOversizedHeadersAreRefused(t *testing.T) {
-	t.Parallel()
 	h := newHarness(t)
 	address := startServing(t, h)
 

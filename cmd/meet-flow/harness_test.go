@@ -85,6 +85,7 @@ type harness struct {
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
+	t.Parallel()
 	ctx := context.Background()
 	key := bytes.Repeat([]byte{42}, secretbox.KeySize)
 	h := &harness{
