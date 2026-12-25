@@ -144,7 +144,25 @@ export async function signIn(page: Page, account: SeedAccount): Promise<void> {
   await fillCode(page, await authenticatorCode(account));
 }
 
-export const test = base.extend<{ policyViolations: string[]; clientAddress: string }>({
+const screens = ".ion-page:not(:has(.ion-page))";
+
+function someScreenIsSeen(page: Page): Promise<boolean> {
+  return page.evaluate((selector) => {
+    const found = [...document.querySelectorAll(selector)];
+    return found.length === 0 || found.some((screen) => screen.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+  }, screens);
+}
+
+export const test = base.extend<{ policyViolations: string[]; clientAddress: string; screenIsSeen: undefined }>({
+  screenIsSeen: [
+    async ({ page }, use) => {
+      await use(undefined);
+      if (!page.isClosed()) {
+        await expect.poll(() => someScreenIsSeen(page), "the test ended on a page nobody can see").toBe(true);
+      }
+    },
+    { auto: true },
+  ],
   clientAddress: [
     async ({ context }, use) => {
       const address = randomClientAddress();
@@ -177,4 +195,9 @@ export { expect };
 
 export function authenticatorCodeFor(secret: string): Promise<string> {
   return freshCodes.next(secret);
+}
+
+/** Expects an element to be seen, also when what surrounds it could be transparent, which `toBeVisible` accepts. */
+export async function expectSeen(element: Locator): Promise<void> {
+  await expect.poll(() => element.evaluate((found) => found.checkVisibility({ opacityProperty: true, visibilityProperty: true }))).toBe(true);
 }
