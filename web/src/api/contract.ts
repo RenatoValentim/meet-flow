@@ -2,6 +2,7 @@ import type { LoginAttempt, Session } from "../auth/sessionApi.ts";
 import type { AccountCreated, EmailProof, InvitationView } from "../invitations/invitationApi.ts";
 import type { Meeting, Profile } from "../meetings/meetingsApi.ts";
 import type { RecordingNotice, StartedRecording, TakenOverRecording } from "../recording/recordingApi.ts";
+import type { Transcript } from "../transcripts/transcriptApi.ts";
 import { exactObject, flag, listOf, nullable, number, object, oneOf, text, type Shape } from "./shape.ts";
 
 export const sessionCookieName = "__Host-meet_flow_session";
@@ -36,6 +37,16 @@ const meetingShape: Shape<Meeting> = object(
     }),
   },
 );
+const transcriptShape: Shape<Transcript> = object({
+  status: oneOf("unavailable", "in_progress", "ready", "failed"),
+  voices_need_checking: flag,
+  entries: listOf(
+    object(
+      { kind: oneOf("turn", "gap"), start_ms: number, end_ms: number },
+      { turn: object({ voice: text, text, overlapping: flag, unintelligible: flag, segment: number, segment_offset_ms: number }) },
+    ),
+  ),
+});
 const profileShape: Shape<Profile> = object({ name: text, job_title: text, departments: listOf(object({ id: text, name: text, role: text })) });
 const recordingNoticeShape: Shape<RecordingNotice> = object({ id: text, version: number, source: text, text, published_at: text });
 const startedRecordingShape: Shape<StartedRecording> = object({ meeting_id: text, status: oneOf("recording"), recording_device_secret: text });
@@ -208,6 +219,7 @@ export const endpoints: readonly Endpoint[] = [
     responses: { 200: storedChunkShape, 201: storedChunkShape },
     headers: chunkHeaders,
   },
+  { name: "transcript", method: "GET", path: `${meetingsPath}/transcript`, request: null, responses: { 200: transcriptShape } },
   { name: "audio segment", method: "GET", path: `${meetingsPath}/audio/segments/:segment`, request: null, responses: { 200: null } },
 ];
 

@@ -9,6 +9,7 @@ import { departmentsThatCanCreate, type Meeting, type Profile } from "../src/mee
 import { openLocalStore } from "../src/recording/localStore.ts";
 import type { RecordingNotice, StartedRecording, TakenOverRecording } from "../src/recording/recordingApi.ts";
 import { RecordingQueue } from "../src/recording/recordingQueue.ts";
+import type { Transcript } from "../src/transcripts/transcriptApi.ts";
 import { allocate, authenticatorCode, authenticatorCodeFor, mailbox, state } from "../e2e/support.ts";
 import { codeIn, invitationTokenIn, recoveryTokenIn } from "../seed/mailbox.ts";
 import type { SeedAccount } from "../seed/state.ts";
@@ -133,6 +134,10 @@ test("an organizer creates, records, finishes, and listens to a meeting", async 
   expect(await countSegments(client.fetcher, organization, created.id)).toBe(1);
   const blob = await loadSegment(client.fetcher, organization, created.id, 1);
   expect(blob.size).toBe(audioBytes.length);
+  const transcriptPath = pathOf("transcript", { organization, meeting: created.id });
+  await expect.poll(async () => (await client.api.get<Transcript>(transcriptPath)).status, { timeout: 20_000 }).toBe("ready");
+  const transcript = await client.api.get<Transcript>(transcriptPath);
+  expect(transcript.entries.map((entry) => entry.turn?.segment)).toEqual([1]);
   const missing = await rejection(client.api.get<Meeting>(pathOf("meeting", { organization, meeting: "does-not-exist" })));
   expect(missing).toMatchObject({ status: 404, code: "meeting_not_found" });
   await client.api.delete("/session");
