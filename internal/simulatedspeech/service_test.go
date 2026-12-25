@@ -3,6 +3,7 @@ package simulatedspeech_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"strings"
 	"testing"
@@ -26,9 +27,9 @@ func TestComponentEveryTextSaysThatItIsSimulatedAndTheTurnsCoverTheAudio(t *test
 	if err != nil || len(speech.Turns) != 5 || !speech.SpeakersMatchAcrossSegments {
 		t.Fatalf("speech %+v (%v)", speech, err)
 	}
-	for _, turn := range speech.Turns {
-		if !strings.Contains(turn.Text, "simulada") {
-			t.Errorf("turn does not say it is simulated: %q", turn.Text)
+	for i, turn := range speech.Turns {
+		if !strings.Contains(turn.Text, "simulada") || !strings.HasSuffix(turn.Text, fmt.Sprintf("número %d.", i+1)) {
+			t.Errorf("turn %d does not say it is simulated and which one it is: %q", i+1, turn.Text)
 		}
 	}
 	last, other := speech.Turns[3], speech.Turns[4]
