@@ -1,8 +1,8 @@
 import { clock } from "../meetings/meetingText.ts";
 import { messages } from "../messages.ts";
 import type { TranscriptEntry, Turn } from "./transcriptApi.ts";
+import type { CorrectionPlace } from "./TurnEditor.tsx";
 import { TurnItem } from "./TurnItem.tsx";
-import type { CorrectionPlace } from "./TurnTextForm.tsx";
 import type { SearchResult } from "./useTranscriptSearch.ts";
 
 const none: SearchResult[] = [];
@@ -13,6 +13,10 @@ function groupByEntry(results: SearchResult[]): Map<number, SearchResult[]> {
     byEntry.set(result.entry, [...(byEntry.get(result.entry) ?? []), result]);
   }
   return byEntry;
+}
+
+function joinableAfter(turn: Turn, following: TranscriptEntry | undefined): Turn | undefined {
+  return following?.turn?.segment === turn.segment ? following.turn : undefined;
 }
 
 interface TurnListProps {
@@ -26,7 +30,7 @@ interface TurnListProps {
 
 /**
  * The turns and gaps of a Transcript in time order, with search results marked. With `onListen`, each turn is a
- * button that plays it, and with `correction` its text can be corrected.
+ * button that plays it, and with `correction` it can be corrected.
  */
 export function TurnList({ entries, speakerOf, results, current, correction, onListen }: TurnListProps) {
   const byEntry = groupByEntry(results);
@@ -43,6 +47,8 @@ export function TurnList({ entries, speakerOf, results, current, correction, onL
             entry={entry}
             turn={entry.turn}
             speaker={speakerOf(entry.turn.voice)}
+            speakerOf={speakerOf}
+            next={joinableAfter(entry.turn, entries[index + 1])}
             results={byEntry.get(index) ?? none}
             current={current}
             correction={correction}

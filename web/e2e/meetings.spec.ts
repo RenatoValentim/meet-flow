@@ -107,7 +107,7 @@ test.describe("meetings", () => {
     await expect(page.getByRole("alert")).toContainText("O áudio desta reunião foi apagado");
   });
 
-  test("who may edit a meeting says who a voice is and corrects a turn, and both stay after a reload", async ({ page }) => {
+  test("who may edit a meeting says who a voice is and corrects, splits, and joins turns, and it stays after a reload", async ({ page }) => {
     await signIn(page, account(organizer));
     await page.getByRole("button", { name: state.meetings.recordedTitle }).click();
     const name = `Ana ${Date.now()}`;
@@ -116,13 +116,24 @@ test.describe("meetings", () => {
     await whoIs.getByLabel(/nome \(até 200 caracteres\)/i).fill(name);
     await whoIs.getByRole("button", { name: "Salvar nome" }).click();
     await page.getByRole("button", { name: `Corrigir ${name}` }).click();
-    const correction = page.getByRole("form", { name: `Corrigir ${name}` });
+    const correction = page.getByRole("group", { name: `Corrigir ${name}` });
     await correction.getByLabel("Texto correto").fill(`Dito por ${name}`);
     await correction.getByRole("button", { name: "Salvar texto" }).click();
     await expect(correction).toBeHidden();
+    await expect(page.getByText(`Dito por ${name}`)).toHaveCount(2);
+
+    await page.getByRole("button", { name: `Corrigir ${name}` }).click();
+    await correction.getByRole("button", { name: "Dividir", exact: true }).click();
+    await correction.getByRole("button", { name: "por", exact: true }).click();
+    await correction.getByRole("button", { name: "Dividir aqui" }).click();
+    await expect(page.getByRole("button", { name: `Corrigir ${name}` })).toHaveCount(2);
+    await page.getByRole("button", { name: `Corrigir ${name}` }).first().click();
+    await correction.getByRole("button", { name: "Juntar", exact: true }).click();
+    await correction.getByRole("button", { name: "Juntar falas" }).click();
+    await expect(page.getByRole("button", { name: `Corrigir ${name}` })).toHaveCount(1);
 
     await page.reload();
-    const turn = page.getByRole("listitem").filter({ hasText: "Texto corrigido" }).filter({ hasText: `Dito por ${name}` });
+    const turn = page.getByRole("listitem").filter({ hasText: "Fala corrigida" }).filter({ hasText: `Dito por ${name}` });
     await expect(turn.getByText(name, { exact: true })).toBeVisible();
   });
 });

@@ -246,6 +246,27 @@ export const endpoints: readonly Endpoint[] = [
     request: exactObject({ text, version: number }),
     responses: { 200: transcriptShape },
   },
+  {
+    name: "give turn",
+    method: "PUT",
+    path: `${meetingsPath}/transcript/turns/:turn/voice`,
+    request: exactObject({ voice: text, version: number }),
+    responses: { 200: transcriptShape },
+  },
+  {
+    name: "split turn",
+    method: "POST",
+    path: `${meetingsPath}/transcript/turns/:turn/split`,
+    request: exactObject({ at: number, version: number }),
+    responses: { 200: transcriptShape },
+  },
+  {
+    name: "join turns",
+    method: "POST",
+    path: `${meetingsPath}/transcript/turns/:turn/join`,
+    request: exactObject({ version: number, next: number, next_version: number }),
+    responses: { 200: transcriptShape },
+  },
   { name: "participants", method: "GET", path: `${meetingsPath}/participants`, request: null, responses: { 200: participantsShape } },
   { name: "audio segment", method: "GET", path: `${meetingsPath}/audio/segments/:segment`, request: null, responses: { 200: null } },
 ];

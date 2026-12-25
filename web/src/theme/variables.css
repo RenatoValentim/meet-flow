@@ -343,6 +343,68 @@ mark.current-result {
   padding: 0 16px 12px;
 }
 
+.turn-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.turn-tabs button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ion-text-color);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+
+.turn-tabs button[aria-pressed="true"] {
+  border-bottom-color: var(--ion-color-primary);
+  color: var(--ion-color-primary);
+}
+
+.split-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.split-words > * {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ion-text-color);
+  font: inherit;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+.split-words .second-part {
+  background: color-mix(in srgb, var(--ion-color-primary) 16%, var(--app-surface));
+}
+
+.split-words button:focus-visible,
+.turn-tabs button:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: -2px;
+}
+
+.next-turn {
+  max-height: 30vh;
+  margin: 8px 0;
+  padding: 0 0 0 12px;
+  overflow-y: auto;
+  border-inline-start: 3px solid var(--app-text-muted);
+  border-radius: 0;
+}
+
 .turn-form textarea {
   field-sizing: content;
   min-height: 112px;

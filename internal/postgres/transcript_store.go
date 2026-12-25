@@ -20,12 +20,16 @@ const (
 	insertTurn = `INSERT INTO transcript_turns
 		(meeting_id, position, start_ms, end_ms, segment, audio_offset_ms, voice, sealed_text, overlapping, unintelligible)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
-	selectTranscript = `SELECT status, voices_need_checking, retried_at FROM transcripts WHERE meeting_id = $1`
-	selectTurns      = `SELECT t.position, COALESCE(c.version, 0), t.start_ms, t.end_ms, t.segment, t.audio_offset_ms, t.voice,
-		COALESCE(c.sealed_text, t.sealed_text), t.overlapping, t.unintelligible AND c.version IS NULL
-		FROM transcript_turns t LEFT JOIN (SELECT DISTINCT ON (turn) turn, version, sealed_text FROM transcript_corrections
-			WHERE meeting_id = $1 ORDER BY turn, version DESC) c ON c.turn = t.position
-		WHERE t.meeting_id = $1 ORDER BY t.position`
+	selectTranscript = `SELECT status, voices_need_checking, retried_at,
+		GREATEST((SELECT max(position) FROM transcript_turns o WHERE o.meeting_id = $1), (SELECT max(turn) FROM transcript_corrections c WHERE c.meeting_id = $1), 0),
+		GREATEST((SELECT max(voice) FROM transcript_turns o WHERE o.meeting_id = $1), (SELECT max(voice) FROM transcript_corrections c WHERE c.meeting_id = $1), 0)
+		FROM transcripts WHERE meeting_id = $1`
+	selectTurns = `SELECT COALESCE(c.turn, t.position), COALESCE(c.version, 0), COALESCE(c.start_ms, t.start_ms) AS starts, COALESCE(c.end_ms, t.end_ms) AS ends,
+		COALESCE(c.segment, t.segment), COALESCE(c.audio_offset_ms, t.audio_offset_ms), COALESCE(c.voice, t.voice), COALESCE(c.sealed_text, t.sealed_text),
+		COALESCE(c.overlapping, t.overlapping), COALESCE(c.unintelligible, t.unintelligible AND c.version IS NULL)
+		FROM (SELECT * FROM transcript_turns WHERE meeting_id = $1) t
+		FULL JOIN (SELECT DISTINCT ON (turn) * FROM transcript_corrections WHERE meeting_id = $1 ORDER BY turn, version DESC) c ON c.turn = t.position
+		WHERE c.removed IS NOT TRUE ORDER BY starts, ends, 1`
 	selectVoiceNames = `SELECT voice, sealed_name FROM transcript_voice_names WHERE meeting_id = $1 ORDER BY voice`
 )
 
@@ -68,14 +72,15 @@ func storeTurns(ctx context.Context, tx pgx.Tx, meeting meetings.MeetingID, turn
 	return tx.SendBatch(ctx, batch).Close()
 }
 
-// FindTranscript returns the Transcript of meeting with its turns in order, each with its latest correction,
-// and its named voices, within the scope of organization, or one with transcripts.StatusUnavailable when that Organization keeps none for it.
+// FindTranscript returns the Transcript of meeting with its turns in time order, each as its latest
+// correction left it, and its named voices, within the scope of organization, or one with transcripts.StatusUnavailable when that Organization keeps none for it.
 func (s *Store) FindTranscript(
 	ctx context.Context, organization organizations.ID, meeting meetings.MeetingID,
 ) (transcripts.StoredTranscript, error) {
 	var found transcripts.StoredTranscript
 	err := s.inScope(ctx, activeOrganizationScope(organization), func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, selectTranscript, string(meeting)).Scan((*string)(&found.Status), &found.VoicesNeedChecking, &found.RetriedAt)
+		err := tx.QueryRow(ctx, selectTranscript, string(meeting)).Scan((*string)(&found.Status), &found.VoicesNeedChecking, &found.RetriedAt,
+			&found.LastTurn, (*int)(&found.LastVoice))
 		if err != nil {
 			return err
 		}

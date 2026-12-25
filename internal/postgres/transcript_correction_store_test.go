@@ -3,8 +3,10 @@ package postgres_test
 import (
 	"context"
 	"errors"
+	"reflect"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -18,14 +20,25 @@ const (
 	countCorrectionRecords = `SELECT count(*) FROM audit_records WHERE meeting_id = $1 AND action = 'transcript_corrected'`
 )
 
-func (s expirySetting) correct(ctx context.Context, owner tenant, meeting string, turn, version int, text string) error {
-	return s.store.CorrectTurn(ctx, transcripts.TurnCorrection{
-		Waiting: claimOf(owner, meeting, storeNow()).Waiting, Turn: turn, Version: version, SealedText: []byte(text),
+func (s expirySetting) revise(ctx context.Context, owner tenant, meeting string, turns ...transcripts.Revision) error {
+	return s.store.CorrectTurns(ctx, transcripts.Correction{
+		Waiting: claimOf(owner, meeting, storeNow()).Waiting, Turns: turns,
 		Record: audit.Record{
 			ID: uuid.NewString(), Actor: identity.UserID(s.first.user), Action: audit.ActionTranscriptCorrected,
 			OrganizationID: owner.organization, OccurredAt: storeNow(), MeetingID: meeting,
 		},
 	})
+}
+
+func revision(turn, version int, text string) transcripts.Revision {
+	return transcripts.Revision{SealedTurn: transcripts.SealedTurn{SealedText: []byte(text), Turn: transcripts.Turn{
+		Number: turn, Version: version, Start: time.Duration(turn) * time.Second, End: time.Duration(turn+1) * time.Second, Voice: 1,
+		Audio: transcripts.AudioPosition{Segment: 1, Offset: time.Duration(turn) * time.Second},
+	}}}
+}
+
+func (s expirySetting) correct(ctx context.Context, owner tenant, meeting string, turn, version int, text string) error {
+	return s.revise(ctx, owner, meeting, revision(turn, version, text))
 }
 
 func (s expirySetting) completed(ctx context.Context, t *testing.T, owner tenant) string {
@@ -57,7 +70,7 @@ func TestIntegrationTheLatestCorrectionIsReadAndTheOriginalAndEveryEarlierOneAre
 	if len(turns) != 2 || string(turns[0].SealedText) != "first" || turns[0].Version != 1 || string(turns[1].SealedText) != "second again" || turns[1].Version != 2 {
 		t.Fatalf("read %+v", turns)
 	}
-	if turns[1].Unintelligible || !turns[0].Overlapping || turns[1].Number != 2 {
+	if turns[1].Unintelligible || turns[1].Number != 2 {
 		t.Errorf("a corrected turn is read as %+v", turns[1])
 	}
 	kept := s.count(ctx, t, `SELECT count(*) FROM transcript_corrections WHERE meeting_id = $1 AND corrected_by IS NOT NULL AND sealed_text IN ('second', 'second again', 'first')`, id)
@@ -110,5 +123,45 @@ func TestIntegrationOfTwoCorrectionsAtTheSameMomentOnlyOneIsStored(t *testing.T)
 	}
 	if refused != len(errs)-1 || s.count(ctx, t, countCorrections, id) != 1 {
 		t.Errorf("%d refused", refused)
+	}
+}
+
+func TestIntegrationAChangeKeepsEveryFieldOfItsTurnsAndLeavesOutRemovedOnes(t *testing.T) {
+	ctx := context.Background()
+	s := newExpirySetting(ctx, t)
+	id, neighbour := s.completed(ctx, t, s.first), s.completed(ctx, t, s.first)
+	added := transcripts.Revision{SealedTurn: transcripts.SealedTurn{SealedText: []byte("added"), Turn: transcripts.Turn{
+		Number: 3, Version: 1, Start: 500 * time.Millisecond, End: 1500 * time.Millisecond, Voice: 4, Overlapping: true, Unintelligible: true,
+		Audio: transcripts.AudioPosition{Segment: 1, Offset: 500 * time.Millisecond},
+	}}}
+	removed := revision(2, 1, "gone")
+	removed.Removed = true
+	elsewhere := revision(9, 1, "elsewhere")
+	elsewhere.Voice = 9
+	first := revision(1, 1, "first")
+	first.Start = 0
+
+	if err := errors.Join(s.revise(ctx, s.first, id, first, added, removed), s.revise(ctx, s.first, neighbour, elsewhere)); err != nil {
+		t.Fatalf("revise: %v", err)
+	}
+
+	found := s.transcript(ctx, t, s.first, id)
+	if want := []transcripts.SealedTurn{first.SealedTurn, added.SealedTurn}; !reflect.DeepEqual(found.Turns, want) {
+		t.Errorf("read %+v, want %+v", found.Turns, want)
+	}
+	if found.LastTurn != 3 || found.LastVoice != 4 || s.count(ctx, t, countCorrectionRecords, id) != 1 {
+		t.Errorf("last turn %d, last voice %d", found.LastTurn, found.LastVoice)
+	}
+}
+
+func TestIntegrationAChangeOfSeveralTurnsIsStoredWholeOrNotAtAll(t *testing.T) {
+	ctx := context.Background()
+	s := newExpirySetting(ctx, t)
+	id := s.completed(ctx, t, s.first)
+
+	err := s.revise(ctx, s.first, id, revision(1, 1, "first"), revision(2, 2, "outdated"))
+
+	if !errors.Is(err, transcripts.ErrTurnChanged) || s.count(ctx, t, countCorrections, id) != 0 || s.count(ctx, t, countCorrectionRecords, id) != 0 {
+		t.Errorf("revise: %v, %d corrections", err, s.count(ctx, t, countCorrections, id))
 	}
 }

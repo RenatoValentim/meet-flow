@@ -7,8 +7,8 @@ import { describeError, messages } from "../messages.ts";
 import { FailedTranscript } from "./FailedTranscript.tsx";
 import type { Transcript, TranscriptEntry } from "./transcriptApi.ts";
 import { TranscriptSearch } from "./TranscriptSearch.tsx";
+import type { CorrectionPlace } from "./TurnEditor.tsx";
 import { TurnList } from "./TurnList.tsx";
-import type { CorrectionPlace } from "./TurnTextForm.tsx";
 import { useTranscript } from "./useTranscript.ts";
 import { useTranscriptSearch } from "./useTranscriptSearch.ts";
 import { useTurnAudio } from "./useTurnAudio.ts";
@@ -69,7 +69,7 @@ function ListenableTurns({ organizationId, meetingId, entries, speakerOf, search
 function Ready({ transcript, organizationId, meeting, fetcher }: TranscriptProps & { transcript: Transcript }) {
   const search = useTranscriptSearch(transcript.entries);
   const speakerOf = voiceLabels(transcript.voices);
-  const correction = transcript.can_correct ? { organizationId, meetingId: meeting.id } : undefined;
+  const correction = transcript.can_correct ? { organizationId, meetingId: meeting.id, voices: transcript.voices } : undefined;
   if (!transcript.entries.some((entry) => entry.kind === "turn")) {
     return <p>{text.noSpeech}</p>;
   }

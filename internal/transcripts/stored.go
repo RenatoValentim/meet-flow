@@ -21,13 +21,16 @@ type Completion struct {
 }
 
 // StoredTranscript is a Transcript as it is kept, its turns in order and their text encrypted. RetriedAt is
-// when people retried it, and VoiceNames holds the voices a person named.
+// when people retried it, and VoiceNames holds the voices a person named. LastTurn is the highest number a turn
+// ever had, and LastVoice the highest voice, so a new one is never confused with one that is gone.
 type StoredTranscript struct {
 	Status             Status
 	Turns              []SealedTurn
 	VoicesNeedChecking bool
 	RetriedAt          []time.Time
 	VoiceNames         []SealedVoiceName
+	LastTurn           int
+	LastVoice          Voice
 }
 
 // Store reads the Transcripts of the active Organization.

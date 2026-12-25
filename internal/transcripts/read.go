@@ -32,20 +32,19 @@ func (s *Service) Read(
 		return unread, nil
 	}
 	of := Waiting{Organization: id, Meeting: meeting.ID}
-	turns, err := s.openTurns(of, stored.Turns)
+	current, err := s.open(of, meeting, stored)
 	if err != nil {
 		return Transcript{}, err
-	}
-	voices, err := s.openVoices(of, stored)
-	if err != nil {
-		return Transcript{}, err
-	}
-	var gaps []meetings.Span
-	if meeting.Recording != nil {
-		gaps = meeting.Recording.Gaps
 	}
 	return Transcript{
-		Status: StatusReady, Entries: inTimeOrder(turns, gaps), VoicesNeedChecking: stored.VoicesNeedChecking,
-		Voices: voices, CanCorrect: mayEdit,
+		Status: StatusReady, Entries: inTimeOrder(current.turns, current.gaps), VoicesNeedChecking: stored.VoicesNeedChecking,
+		Voices: current.voices, CanCorrect: mayEdit,
 	}, nil
+}
+
+func gapsOf(meeting meetings.Meeting) []meetings.Span {
+	if meeting.Recording == nil {
+		return nil
+	}
+	return meeting.Recording.Gaps
 }

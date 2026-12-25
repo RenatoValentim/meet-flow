@@ -316,8 +316,8 @@ sql-transcript-late-result-refused	internal/postgres/transcript_store.go	WHERE i
 sql-transcript-complete-job	internal/postgres/transcript_store.go	WHERE meeting_id = $1 AND job_id = $2 AND status = 'in_progress'`	WHERE meeting_id = $1 AND $2::uuid IS NOT NULL AND status = 'in_progress'`
 sql-transcript-complete-once	internal/postgres/transcript_store.go	WHERE meeting_id = $1 AND job_id = $2 AND status = 'in_progress'`	WHERE meeting_id = $1 AND job_id = $2`
 sql-transcript-read-meeting	internal/postgres/transcript_store.go	FROM transcripts WHERE meeting_id = $1`	FROM transcripts WHERE meeting_id <> $1`
-sql-transcript-turns-meeting	internal/postgres/transcript_store.go	WHERE t.meeting_id = $1 ORDER	WHERE t.meeting_id <> $1 ORDER
-sql-transcript-turns-order	internal/postgres/transcript_store.go	WHERE t.meeting_id = $1 ORDER BY t.position	WHERE t.meeting_id = $1 ORDER BY t.position DESC
+sql-transcript-turns-meeting	internal/postgres/transcript_store.go	FROM transcript_turns WHERE meeting_id = $1) t	FROM transcript_turns WHERE $1::uuid IS NOT NULL) t
+sql-transcript-turns-order	internal/postgres/transcript_store.go	ORDER BY starts, ends, 1	ORDER BY starts DESC, ends, 1
 rls-enable-transcript_voice_names	internal/postgres/migrations/0046_voice_names.sql	ALTER TABLE transcript_voice_names ENABLE ROW LEVEL SECURITY	ALTER TABLE transcript_voice_names DISABLE ROW LEVEL SECURITY
 rls-force-transcript_voice_names	internal/postgres/migrations/0046_voice_names.sql	ALTER TABLE transcript_voice_names FORCE ROW LEVEL SECURITY	ALTER TABLE transcript_voice_names NO FORCE ROW LEVEL SECURITY
 rls-read-transcript_voice_names	internal/postgres/migrations/0046_voice_names.sql	transcript_voice_names_in_scope ON transcript_voice_names USING (organization_id = active_organization())	transcript_voice_names_in_scope ON transcript_voice_names USING (true)
@@ -332,9 +332,12 @@ rls-force-transcript_corrections	internal/postgres/migrations/0047_transcript_co
 rls-read-transcript_corrections	internal/postgres/migrations/0047_transcript_corrections.sql	transcript_corrections_in_scope ON transcript_corrections USING (organization_id = active_organization())	transcript_corrections_in_scope ON transcript_corrections USING (true)
 rls-write-transcript_corrections	internal/postgres/migrations/0047_transcript_corrections.sql	transcript_corrections_in_scope ON transcript_corrections USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	transcript_corrections_in_scope ON transcript_corrections USING (organization_id = active_organization()) WITH CHECK (true);
 grant-immutable-transcript_corrections	internal/postgres/migrations/0047_transcript_corrections.sql	GRANT SELECT, INSERT ON transcript_corrections	GRANT SELECT, INSERT, UPDATE, DELETE ON transcript_corrections
-cascade-transcript-corrections	internal/postgres/migrations/0047_transcript_corrections.sql	REFERENCES transcript_turns (meeting_id, position) ON DELETE CASCADE	REFERENCES transcript_turns (meeting_id, position)
+cascade-transcript-corrections	internal/postgres/migrations/0048_turn_changes.sql	REFERENCES transcripts (meeting_id) ON DELETE CASCADE	REFERENCES transcripts (meeting_id)
 sql-corrections-meeting	internal/postgres/transcript_store.go	WHERE meeting_id = $1 ORDER BY turn	WHERE $1::uuid IS NOT NULL ORDER BY turn
 sql-corrections-latest	internal/postgres/transcript_store.go	ORDER BY turn, version DESC	ORDER BY turn, version
 sql-correction-version-meeting	internal/postgres/transcript_correction_store.go	WHERE meeting_id = $1 AND turn = $2	WHERE $1::uuid IS NOT NULL AND turn = $2
 sql-correction-version-turn	internal/postgres/transcript_correction_store.go	WHERE meeting_id = $1 AND turn = $2	WHERE meeting_id = $1 AND $2::integer IS NOT NULL
 sql-correction-outdated	internal/postgres/transcript_correction_store.go	WHERE $3 = 1 + (SELECT	WHERE $3 <> 1 + (SELECT
+sql-transcript-turns-removed	internal/postgres/transcript_store.go	WHERE c.removed IS NOT TRUE ORDER	WHERE c.meeting_id IS NULL OR c.removed IS NOT NULL ORDER
+sql-transcript-last-turn-meeting	internal/postgres/transcript_store.go	(SELECT max(turn) FROM transcript_corrections c WHERE c.meeting_id = $1)	(SELECT max(turn) FROM transcript_corrections c)
+sql-transcript-last-voice-meeting	internal/postgres/transcript_store.go	(SELECT max(voice) FROM transcript_corrections c WHERE c.meeting_id = $1)	(SELECT max(voice) FROM transcript_corrections c)

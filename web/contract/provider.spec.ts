@@ -123,7 +123,7 @@ test("an organizer creates, records, finishes, and listens to a meeting", async 
   const store = await openLocalStore(new IDBFactory());
   const queue = new RecordingQueue({ api: client.api, store });
   await queue.begin({ meetingId: created.id, organizationId: organization, deviceSecret: started.recording_device_secret, startedAt: Date.now() });
-  await queue.accept(created.id, { segment: 1, number: 1, offsetMs: 0, endOffsetMs: 1, blob: new Blob([audioBytes]), mediaType: "audio/webm" });
+  await queue.accept(created.id, { segment: 1, number: 1, offsetMs: 0, endOffsetMs: 20, blob: new Blob([audioBytes]), mediaType: "audio/webm" });
   await expect.poll(() => store.waiting(created.id)).toBe(0);
   expect((await client.api.post<Meeting>(`${meetingPath}/pause`)).status).toBe("paused");
   expect((await client.api.post<Meeting>(`${meetingPath}/resume`)).status).toBe("recording");
@@ -154,6 +154,13 @@ test("an organizer creates, records, finishes, and listens to a meeting", async 
   const corrected = await client.api.put<Transcript>(turnPath, { text: "Texto corrigido.", version: 0 });
   expect(corrected.entries[0]?.turn).toMatchObject({ number: 1, version: 1, text: "Texto corrigido." });
   expect(await rejection(client.api.put<Transcript>(turnPath, { text: "Outro texto.", version: 0 }))).toMatchObject({ status: 409, code: "turn_changed" });
+  const place = { organization, meeting: created.id };
+  const parted = await client.api.post<Transcript>(pathOf("split turn", { ...place, turn: "1" }), { at: 5, version: 1 });
+  expect(parted.entries.map((entry) => entry.turn?.text)).toEqual(["Texto", "corrigido."]);
+  const given = await client.api.put<Transcript>(pathOf("give turn", { ...place, turn: "2" }), { voice: "", version: 1 });
+  expect(given.voices.map(({ voice }) => voice)).toEqual(["A", "B"]);
+  const joined = await client.api.post<Transcript>(pathOf("join turns", { ...place, turn: "1" }), { version: 2, next: 2, next_version: 2 });
+  expect(joined.entries.map((entry) => [entry.turn?.voice, entry.turn?.text])).toEqual([["A", "Texto corrigido."]]);
   const missing = await rejection(client.api.get<Meeting>(pathOf("meeting", { organization, meeting: "does-not-exist" })));
   expect(missing).toMatchObject({ status: 404, code: "meeting_not_found" });
   await client.api.delete("/session");

@@ -3,7 +3,7 @@ import { clock } from "../meetings/meetingText.ts";
 import { messages } from "../messages.ts";
 import { HighlightedText } from "./HighlightedText.tsx";
 import type { TranscriptEntry, Turn } from "./transcriptApi.ts";
-import { TurnTextForm, type CorrectionPlace } from "./TurnTextForm.tsx";
+import { TurnEditor, type CorrectionPlace } from "./TurnEditor.tsx";
 import type { SearchResult } from "./useTranscriptSearch.ts";
 
 const text = messages.transcript;
@@ -37,10 +37,12 @@ function TurnText({ entry, turn, speaker, results, current }: TurnTextProps) {
 interface TurnItemProps extends TurnTextProps {
   onListen: ((entry: TranscriptEntry, turn: Turn) => void) | undefined;
   correction: CorrectionPlace | undefined;
+  next: Turn | undefined;
+  speakerOf: (voice: string) => string;
 }
 
-/** One turn: a button that plays it with `onListen`, and a form that corrects it with `correction`. */
-export function TurnItem({ onListen, correction, ...shown }: TurnItemProps) {
+/** One turn: a button that plays it with `onListen`, and one that opens its corrections with `correction`. */
+export function TurnItem({ onListen, correction, next, speakerOf, ...shown }: TurnItemProps) {
   const { entry, turn, speaker } = shown;
   const [correcting, setCorrecting] = useState(false);
   const label = `${text.correct} ${speaker}, ${clock(entry.start_ms)}`;
@@ -55,13 +57,21 @@ export function TurnItem({ onListen, correction, ...shown }: TurnItemProps) {
           <TurnText {...shown} />
         </button>
       )}
-      {correction !== undefined && !correcting && (
-        <button type="button" className="turn-correct" aria-label={label} onClick={() => setCorrecting(true)}>
-          {text.correct}
+      {correction !== undefined && (
+        <button type="button" className="turn-correct" aria-label={correcting ? undefined : label} aria-expanded={correcting} onClick={() => setCorrecting(!correcting)}>
+          {correcting ? text.closeCorrection : text.correct}
         </button>
       )}
       {correction !== undefined && correcting && (
-        <TurnTextForm {...correction} turn={turn} label={label} canListen={onListen !== undefined} onClose={() => setCorrecting(false)} />
+        <TurnEditor
+          {...correction}
+          label={label}
+          turn={turn}
+          next={next}
+          speakerOf={speakerOf}
+          canListen={onListen !== undefined}
+          onChanged={() => setCorrecting(false)}
+        />
       )}
     </li>
   );
