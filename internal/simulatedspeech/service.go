@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"math"
 	"time"
 
 	"github.com/RenatoValentim/meet-flow/internal/transcripts"
@@ -35,8 +36,8 @@ func (Service) Transcribe(ctx context.Context, job transcripts.Job) (transcripts
 		if err := segment.Audio.Stream(ctx, io.Discard); err != nil {
 			return transcripts.Speech{}, fmt.Errorf("read audio: %w", err)
 		}
-		for start := time.Duration(0); start < segment.Length; start += turnLength {
-			said := len(speech.Turns)
+		for turn := range turnsIn(segment.Length) {
+			said, start := len(speech.Turns), time.Duration(turn)*turnLength
 			speech.Turns = append(speech.Turns, transcripts.SpokenTurn{
 				Segment: segment.Number, Start: start, End: min(start+turnLength, segment.Length),
 				Speaker: speakers()[said%len(speakers())],
@@ -45,6 +46,10 @@ func (Service) Transcribe(ctx context.Context, job transcripts.Job) (transcripts
 		}
 	}
 	return speech, nil
+}
+
+func turnsIn(length time.Duration) int {
+	return int(math.Ceil(length.Seconds() / turnLength.Seconds()))
 }
 
 func speakers() []string {
