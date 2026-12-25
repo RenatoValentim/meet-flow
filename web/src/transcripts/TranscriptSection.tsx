@@ -6,8 +6,10 @@ import type { Meeting } from "../meetings/meetingsApi.ts";
 import { describeError, messages } from "../messages.ts";
 import { FailedTranscript } from "./FailedTranscript.tsx";
 import type { Transcript, TranscriptEntry } from "./transcriptApi.ts";
+import { TranscriptSearch } from "./TranscriptSearch.tsx";
 import { TurnList } from "./TurnList.tsx";
 import { useTranscript } from "./useTranscript.ts";
+import { useTranscriptSearch } from "./useTranscriptSearch.ts";
 import { useTurnAudio } from "./useTurnAudio.ts";
 
 const text = messages.transcript;
@@ -19,7 +21,15 @@ interface TranscriptProps {
   pollMs?: number;
 }
 
-function ListenableTurns({ organizationId, meetingId, entries, fetcher }: { organizationId: string; meetingId: string; entries: TranscriptEntry[]; fetcher?: AudioFetcher | undefined }) {
+interface ListenableTurnsProps {
+  organizationId: string;
+  meetingId: string;
+  entries: TranscriptEntry[];
+  search: ReturnType<typeof useTranscriptSearch>;
+  fetcher?: AudioFetcher | undefined;
+}
+
+function ListenableTurns({ organizationId, meetingId, entries, search, fetcher }: ListenableTurnsProps) {
   const { player, loading, error, playFrom, reportUnplayable } = useTurnAudio(organizationId, meetingId, fetcher);
   const [touched, setTouched] = useState<string | null>(null);
   const label = `${text.playingFrom} ${touched ?? ""}`;
@@ -28,6 +38,8 @@ function ListenableTurns({ organizationId, meetingId, entries, fetcher }: { orga
       <p>{text.touchToListen}</p>
       <TurnList
         entries={entries}
+        results={search.results}
+        current={search.current}
         onListen={(entry, turn) => {
           setTouched(clock(entry.start_ms));
           void playFrom(turn);
@@ -48,6 +60,7 @@ function ListenableTurns({ organizationId, meetingId, entries, fetcher }: { orga
 }
 
 function Ready({ transcript, organizationId, meeting, fetcher }: TranscriptProps & { transcript: Transcript }) {
+  const search = useTranscriptSearch(transcript.entries);
   if (!transcript.entries.some((entry) => entry.kind === "turn")) {
     return <p>{text.noSpeech}</p>;
   }
@@ -61,12 +74,13 @@ function Ready({ transcript, organizationId, meeting, fetcher }: TranscriptProps
           {text.voicesNeedChecking}
         </p>
       )}
+      <TranscriptSearch search={search} />
       {meeting.audio_state === "available" ? (
-        <ListenableTurns organizationId={organizationId} meetingId={meeting.id} entries={transcript.entries} fetcher={fetcher} />
+        <ListenableTurns organizationId={organizationId} meetingId={meeting.id} entries={transcript.entries} search={search} fetcher={fetcher} />
       ) : (
         <>
           <p>{text.audioGone}</p>
-          <TurnList entries={transcript.entries} />
+          <TurnList entries={transcript.entries} results={search.results} current={search.current} />
         </>
       )}
     </>

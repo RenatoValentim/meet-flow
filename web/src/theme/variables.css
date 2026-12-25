@@ -159,6 +159,68 @@ ion-badge {
   margin: 0;
 }
 
+.transcript-search {
+  z-index: 1;
+  margin: 4px 0 12px;
+  padding-top: 8px;
+  background: var(--app-page-background);
+}
+
+.transcript-search[data-searching="true"] {
+  position: sticky;
+  top: calc(-1 * var(--ion-padding, 16px));
+}
+
+.transcript-search input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--app-text-muted);
+  border-radius: var(--app-radius-control);
+  background: var(--app-surface);
+  color: var(--ion-text-color);
+  font: inherit;
+  font-size: 1.0625rem;
+}
+
+.transcript-search input::placeholder {
+  color: var(--app-text-muted);
+  opacity: 1;
+}
+
+.transcript-search input:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: -1px;
+}
+
+.transcript-search-results:not([hidden]) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.transcript-search-results p {
+  flex: 1;
+  margin: 0;
+}
+
+.transcript-search-results ion-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+mark {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ion-color-warning) 45%, var(--app-surface));
+  color: inherit;
+}
+
+mark.current-result {
+  background: #ffcc00;
+  color: #000000;
+}
+
 .turn-list {
   margin: 12px 0;
   padding: 0;

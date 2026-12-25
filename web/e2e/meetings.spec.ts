@@ -66,6 +66,12 @@ test.describe("meetings", () => {
     await expect(page.getByRole("button", { name: "Ouvir trecho 2" })).toBeVisible();
     await page.getByRole("button", { name: "Ouvir trecho 1" }).click();
     await expect(page.locator("audio[src^='blob:']")).toHaveCount(1);
+
+    await page.getByRole("searchbox", { name: "Buscar na transcrição" }).fill("transcricao SIMULADA");
+    await expect(page.getByText(/Resultado 1 de \d+/)).toBeVisible();
+    await expect(page.locator("mark[aria-current]")).toHaveText("Transcrição simulada");
+    await expect(page.locator("mark[aria-current]")).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Voltar" })).toBeInViewport();
   });
 
   test("answers the same for a meeting the User cannot read as for one that does not exist", async ({ page }) => {

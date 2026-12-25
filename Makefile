@@ -23,14 +23,21 @@ define run_level
 endef
 
 .PHONY: hooks config lint test suite static coverage acceptance functional component integration fuzz mutation \
-	web-check web-e2e web-contract web-audit
+	web-check web-lint web-types web-unit web-e2e web-contract web-audit
 
 hooks:
 	git config core.hooksPath .githooks
 
 web-check:
+	@$(MAKE) --no-print-directory --jobs=3 --output-sync=target web-lint web-types web-unit
+
+web-lint:
 	pnpm --dir web run lint
+
+web-types:
 	pnpm --dir web run typecheck
+
+web-unit:
 	pnpm --dir web run test
 
 web-e2e:
