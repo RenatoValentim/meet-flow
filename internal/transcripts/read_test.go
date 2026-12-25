@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -90,8 +91,8 @@ func TestComponentATurnMovedToAnotherPlaceOrMeetingIsNeverShown(t *testing.T) {
 
 	read, err := readWith(fakeMeetings{meeting: meetings.Meeting{ID: "meeting"}}, store)
 
-	if err == nil || len(read.Entries) != 0 {
-		t.Fatalf("read %+v", read)
+	if err == nil || len(read.Entries) != 0 || !strings.Contains(err.Error(), "turn 1:") {
+		t.Fatalf("read %+v (%v)", read, err)
 	}
 }
 

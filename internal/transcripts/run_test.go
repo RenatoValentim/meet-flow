@@ -195,7 +195,12 @@ func TestComponentTextThatCannotBeSealedIsNeverStored(t *testing.T) {
 	s := newRunSetting(t, said(transcripts.SpokenTurn{Segment: 1, End: time.Second, Text: "a"}))
 	s.service.Sealer = fakeSealer{err: errors.New("no randomness")}
 
-	if failures := s.run(context.Background(), t); len(failures) != 1 || len(s.jobs.completed) != 0 || len(s.jobs.postponed) != 1 {
+	failures := s.run(context.Background(), t)
+
+	if len(failures) != 1 || len(s.jobs.completed) != 0 || len(s.jobs.postponed) != 1 {
 		t.Fatalf("failures %+v, completed %+v", failures, s.jobs.completed)
+	}
+	if !strings.Contains(failures[0].Err.Error(), "turn 1:") {
+		t.Errorf("failure does not say which turn: %v", failures[0].Err)
 	}
 }

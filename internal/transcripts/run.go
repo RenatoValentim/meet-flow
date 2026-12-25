@@ -39,7 +39,7 @@ func (s *Service) TranscribeWaiting(ctx context.Context) ([]Failure, error) {
 	var failures []Failure
 	for _, next := range waiting {
 		if ctx.Err() != nil {
-			break
+			return failures, nil
 		}
 		if final, err := s.transcribe(ctx, next); err != nil {
 			failures = append(failures, Failure{Waiting: next, Final: final, Err: err})

@@ -40,6 +40,16 @@ func TestComponentEveryTextSaysThatItIsSimulatedAndTheTurnsCoverTheAudio(t *test
 	}
 }
 
+func TestComponentAudioThatEndsWithATurnHasNoEmptyTurnAfterIt(t *testing.T) {
+	job := transcripts.Job{Segments: []transcripts.JobAudio{{Number: 1, Length: 20 * time.Second, Audio: fakeStream{}}, {Number: 2, Audio: fakeStream{}}}}
+
+	speech, err := simulatedspeech.New().Transcribe(context.Background(), job)
+
+	if err != nil || len(speech.Turns) != 2 || speech.Turns[1].Start != 10*time.Second || speech.Turns[1].End != 20*time.Second {
+		t.Fatalf("speech %+v (%v)", speech, err)
+	}
+}
+
 func TestComponentAudioThatCannotBeReadIsAFailure(t *testing.T) {
 	gone := errors.New("file gone")
 	job := transcripts.Job{Segments: []transcripts.JobAudio{{Number: 1, Length: time.Second, Audio: fakeStream{err: gone}}}}
