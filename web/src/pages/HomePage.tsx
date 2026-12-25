@@ -15,6 +15,7 @@ import { InstallBanner, installPath } from "../install/InstallBanner.tsx";
 import { currentDeviceNeedsIosInstall } from "../install/iosInstall.ts";
 import { MeetingList } from "../meetings/MeetingList.tsx";
 import { describeCode, messages, uploadProgress } from "../messages.ts";
+import { ThemeItem } from "../theme/ThemeItem.tsx";
 import { PageShell } from "./PageShell.tsx";
 
 export function HomePage() {
@@ -56,6 +57,7 @@ export function HomePage() {
             <IonLabel>{text.changeOrganization}</IonLabel>
           </IonItem>
         )}
+        <ThemeItem />
       </IonList>
       {active !== undefined && <MeetingList organizationId={active.id} />}
       {error !== null && (
