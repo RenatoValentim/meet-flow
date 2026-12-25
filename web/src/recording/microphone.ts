@@ -34,13 +34,19 @@ function browserMicrophone(): MicrophoneSource | undefined {
   return "mediaDevices" in navigator ? navigator.mediaDevices : undefined;
 }
 
-/** Asks for the microphone. Rejects with a `MicrophoneError` that says whether it was refused, absent, or busy. */
+const meetingAudio: MediaTrackConstraints = { echoCancellation: false, noiseSuppression: true, autoGainControl: false };
+
+/**
+ * Asks for the microphone with background noise reduced, but without echo cancellation: some phones then
+ * switch to call audio, which muffles voices, and nothing plays while a meeting is recorded. Rejects with a
+ * `MicrophoneError` that says whether it was refused, absent, or busy.
+ */
 export async function openMicrophone(source: MicrophoneSource | undefined = browserMicrophone()): Promise<MediaStream> {
   if (source === undefined) {
     throw new MicrophoneError("unavailable");
   }
   try {
-    return await source.getUserMedia({ audio: true });
+    return await source.getUserMedia({ audio: meetingAudio });
   } catch (failure) {
     throw new MicrophoneError(failureOf(failure));
   }
