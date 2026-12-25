@@ -38,7 +38,7 @@ func (s *Service) Read(
 	}
 	return Transcript{
 		Status: StatusReady, Entries: inTimeOrder(current.turns, current.gaps), VoicesNeedChecking: stored.VoicesNeedChecking,
-		Voices: current.voices, CanCorrect: mayEdit,
+		Voices: current.voices, CanCorrect: mayEdit, Revision: stored.Revision, Review: stored.Review, NeedsNewReview: stored.NeedsNewReview,
 	}, nil
 }
 

@@ -107,7 +107,7 @@ test.describe("meetings", () => {
     await expect(page.getByRole("alert")).toContainText("O áudio desta reunião foi apagado");
   });
 
-  test("who may edit a meeting says who a voice is and corrects, splits, and joins turns, and it stays after a reload", async ({ page }) => {
+  test("who may edit a meeting says who a voice is and corrects, splits, and joins turns, and marks the text as reviewed", async ({ page }) => {
     await signIn(page, account(organizer));
     await page.getByRole("button", { name: state.meetings.recordedTitle }).click();
     const name = `Ana ${Date.now()}`;
@@ -135,5 +135,13 @@ test.describe("meetings", () => {
     await page.reload();
     const turn = page.getByRole("listitem").filter({ hasText: "Fala corrigida" }).filter({ hasText: `Dito por ${name}` });
     await expect(turn.getByText(name, { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Marcar como revisada" }).click();
+    await expect(page.getByText(/^Transcrição revisada por .+ em /)).toBeVisible();
+    await page.getByRole("button", { name: `Corrigir ${name}` }).click();
+    await correction.getByLabel("Texto correto").fill(`Revisto por ${name}`);
+    await correction.getByRole("button", { name: "Salvar texto" }).click();
+    await expect(page.getByText(/É preciso revisar de novo/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Marcar como revisada" })).toBeVisible();
   });
 });

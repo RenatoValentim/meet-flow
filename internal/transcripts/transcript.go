@@ -49,7 +49,9 @@ type Entry struct {
 // Transcript with no turn is a recording with no speech. VoicesNeedChecking tells that one person may
 // appear as different voices, because the service could not follow voices between segments. Retry is empty
 // unless Status is StatusFailed and the person may edit the meeting. Voices are the voices heard, in the order
-// of their labels, and CanCorrect tells whether the person may correct a ready Transcript.
+// of their labels, and CanCorrect tells whether the person may correct a ready Transcript and mark it as reviewed. Revision counts
+// the changes people made. Review is nil while nobody reviewed that revision, and NeedsNewReview tells that a
+// change removed an earlier review.
 type Transcript struct {
 	Status             Status
 	Entries            []Entry
@@ -57,4 +59,7 @@ type Transcript struct {
 	Retry              RetryOffer
 	Voices             []IdentifiedVoice
 	CanCorrect         bool
+	Revision           int
+	Review             *Review
+	NeedsNewReview     bool
 }

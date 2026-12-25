@@ -15,6 +15,8 @@ const (
 	codeTranscriptionOff     errorCode = "transcription_off"
 	codeVoiceNotFound        errorCode = "voice_not_found"
 	codeInvalidVoiceName     errorCode = "invalid_voice_name"
+	codeTranscriptNotReady   errorCode = "transcript_not_ready"
+	codeTranscriptChanged    errorCode = "transcript_changed"
 	codeTurnNotFound         errorCode = "turn_not_found"
 	codeTurnChanged          errorCode = "turn_changed"
 	codeInvalidTurnText      errorCode = "invalid_turn_text"
@@ -70,6 +72,18 @@ func classifyTurnChange(err error) (apiError, bool) {
 	case errors.Is(err, transcripts.ErrJoinedTextTooLong):
 		return apiError{http.StatusConflict, codeJoinedTextTooLong,
 			fmt.Sprintf("The two turns together have more than %d characters. Shorten one of them first.", transcripts.MaxTurnTextLength)}, true
+	default:
+		return classifyReview(err)
+	}
+}
+
+func classifyReview(err error) (apiError, bool) {
+	switch {
+	case errors.Is(err, transcripts.ErrNotReady):
+		return apiError{http.StatusConflict, codeTranscriptNotReady, "This meeting has no transcript to review. Wait until its text is ready."}, true
+	case errors.Is(err, transcripts.ErrTranscriptChanged):
+		return apiError{http.StatusConflict, codeTranscriptChanged,
+			"Somebody changed the transcript after you opened it. Read it again, check the changes, then mark it as reviewed."}, true
 	default:
 		return apiError{}, false
 	}

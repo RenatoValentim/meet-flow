@@ -17,13 +17,13 @@ const insertCorrection = `INSERT INTO transcript_corrections (meeting_id, turn, 
 	WHERE $3 = 1 + (SELECT COALESCE(max(version), 0) FROM transcript_corrections WHERE meeting_id = $1 AND turn = $2)`
 
 // CorrectTurns stores correction and its Audit Record in one transaction within the scope of its Organization.
-// The Transcript is locked meanwhile, so of two corrections of the same version only one is stored. It returns
+// The Transcript is locked meanwhile, so of two corrections of the same version only one is stored, and is no
+// longer reviewed. It returns
 // transcripts.ErrTurnChanged and stores nothing when the version of any of its turns does not follow the
 // current one, or that Organization has no ready Transcript for the meeting.
 func (s *Store) CorrectTurns(ctx context.Context, correction transcripts.Correction) error {
 	err := s.inScope(ctx, activeOrganizationScope(correction.Organization), func(tx pgx.Tx) error {
-		var locked string
-		if err := tx.QueryRow(ctx, lockReadyTranscript, string(correction.Meeting)).Scan(&locked); err != nil {
+		if err := startChange(ctx, tx, correction.Waiting); err != nil {
 			return err
 		}
 		for _, turn := range correction.Turns {

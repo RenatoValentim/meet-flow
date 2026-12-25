@@ -5,6 +5,8 @@ import { clock } from "../meetings/meetingText.ts";
 import type { Meeting } from "../meetings/meetingsApi.ts";
 import { describeError, messages } from "../messages.ts";
 import { FailedTranscript } from "./FailedTranscript.tsx";
+import { ReviewForm } from "./ReviewForm.tsx";
+import { ReviewNote } from "./ReviewNote.tsx";
 import type { Transcript, TranscriptEntry } from "./transcriptApi.ts";
 import { TranscriptSearch } from "./TranscriptSearch.tsx";
 import type { CorrectionPlace } from "./TurnEditor.tsx";
@@ -75,9 +77,7 @@ function Ready({ transcript, organizationId, meeting, fetcher }: TranscriptProps
   }
   return (
     <>
-      <p className="form-warning" role="note">
-        {text.notReviewed}
-      </p>
+      <ReviewNote transcript={transcript} timeZone={meeting.time_zone} />
       {transcript.voices_need_checking && (
         <p className="form-warning" role="note">
           {text.voicesNeedChecking}
@@ -101,6 +101,7 @@ function Ready({ transcript, organizationId, meeting, fetcher }: TranscriptProps
           <TurnList entries={transcript.entries} speakerOf={speakerOf} results={search.results} current={search.current} correction={correction} />
         </>
       )}
+      {transcript.can_correct && <ReviewForm organizationId={organizationId} meetingId={meeting.id} transcript={transcript} />}
     </>
   );
 }

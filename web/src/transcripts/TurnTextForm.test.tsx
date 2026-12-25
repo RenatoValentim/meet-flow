@@ -15,6 +15,8 @@ const transcript = (second: string, version: number, changes: Partial<Transcript
     voices_need_checking: false,
     can_retry: false,
     can_correct: true,
+    revision: 0,
+    needs_new_review: false,
     voices: [{ voice: "A", name: "Ana" }],
     entries: [
       { kind: "turn", start_ms: 0, end_ms: 900, turn: { number: 1, version: 0, voice: "A", text: "Bom dia.", overlapping: false, unintelligible: false, segment: 1, segment_offset_ms: 0 } },

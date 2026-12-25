@@ -22,7 +22,8 @@ const (
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
 	selectTranscript = `SELECT status, voices_need_checking, retried_at,
 		GREATEST((SELECT max(position) FROM transcript_turns o WHERE o.meeting_id = $1), (SELECT max(turn) FROM transcript_corrections c WHERE c.meeting_id = $1), 0),
-		GREATEST((SELECT max(voice) FROM transcript_turns o WHERE o.meeting_id = $1), (SELECT max(voice) FROM transcript_corrections c WHERE c.meeting_id = $1), 0)
+		GREATEST((SELECT max(voice) FROM transcript_turns o WHERE o.meeting_id = $1), (SELECT max(voice) FROM transcript_corrections c WHERE c.meeting_id = $1), 0),
+		revision, (SELECT m.name FROM memberships m WHERE m.user_id = reviewed_by ORDER BY m.status = 'ended' LIMIT 1), reviewed_at, needs_new_review
 		FROM transcripts WHERE meeting_id = $1`
 	selectTurns = `SELECT COALESCE(c.turn, t.position), COALESCE(c.version, 0), COALESCE(c.start_ms, t.start_ms) AS starts, COALESCE(c.end_ms, t.end_ms) AS ends,
 		COALESCE(c.segment, t.segment), COALESCE(c.audio_offset_ms, t.audio_offset_ms), COALESCE(c.voice, t.voice), COALESCE(c.sealed_text, t.sealed_text),
@@ -79,11 +80,14 @@ func (s *Store) FindTranscript(
 ) (transcripts.StoredTranscript, error) {
 	var found transcripts.StoredTranscript
 	err := s.inScope(ctx, activeOrganizationScope(organization), func(tx pgx.Tx) error {
+		var reviewer *string
+		var reviewedAt *time.Time
 		err := tx.QueryRow(ctx, selectTranscript, string(meeting)).Scan((*string)(&found.Status), &found.VoicesNeedChecking, &found.RetriedAt,
-			&found.LastTurn, (*int)(&found.LastVoice))
+			&found.LastTurn, (*int)(&found.LastVoice), &found.Revision, &reviewer, &reviewedAt, &found.NeedsNewReview)
 		if err != nil {
 			return err
 		}
+		found.Review = reviewOf(reviewer, reviewedAt)
 		rows, err := tx.Query(ctx, selectTurns, string(meeting))
 		if err != nil {
 			return err
