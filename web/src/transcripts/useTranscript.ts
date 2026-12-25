@@ -54,33 +54,43 @@ export function useNameVoice(organizationId: string, meetingId: string) {
   });
 }
 
-export interface TurnCorrection {
+interface SeenTurn {
   turn: number;
-  /** The version of the turn the new text is based on. */
+  /** The version of the turn the change is based on. */
   version: number;
-  text: string;
 }
 
-/** Whether somebody else corrected the turn after the version a correction was based on. */
-export const isOutdated = (error: unknown): boolean => error instanceof ApiError && error.code === "turn_changed";
+/** A change to a turn. A turn given to the voice "" gets a new one, and `at` counts the characters of the first part of a split. */
+export type TurnChange = SeenTurn &
+  (
+    | { change: "text"; text: string }
+    | { change: "voice"; voice: string }
+    | { change: "split"; at: number }
+    | { change: "join"; next: number; next_version: number }
+  );
+
+const outdatedCodes: readonly string[] = ["turn_changed", "turns_apart", "voice_not_found"];
+
+const isOutdated = (error: unknown): boolean => error instanceof ApiError && outdatedCodes.includes(error.code);
 
 /**
- * Replaces the text of a turn. When somebody else corrected it meanwhile, nothing is replaced and the Transcript
- * is read again, so `currentVersion` and the page have the text of that person. Without a connection it fails at
- * once.
+ * Changes a turn. When somebody else changed it meanwhile, nothing is changed and the Transcript is read again, so
+ * `currentVersion` and the page have what that person did. Without a connection it fails at once.
  */
-export function useCorrectTurn(organizationId: string, meetingId: string) {
+export function useChangeTurn(organizationId: string, meetingId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   const queryKey = transcriptKey(organizationId, meetingId);
-  const correct = useMutation({
+  const changeTurn = useMutation({
     networkMode: "always",
-    mutationFn: ({ turn, version, text }: TurnCorrection) =>
-      api.put<Transcript>(`${transcriptPath(organizationId, meetingId)}/turns/${turn}/text`, { text, version }),
+    mutationFn: ({ turn, change, ...body }: TurnChange) => {
+      const path = `${transcriptPath(organizationId, meetingId)}/turns/${turn}/${change}`;
+      return change === "text" || change === "voice" ? api.put<Transcript>(path, body) : api.post<Transcript>(path, body);
+    },
     onSuccess: (transcript) => queryClient.setQueryData(queryKey, transcript),
     onError: (error) => (isOutdated(error) ? queryClient.refetchQueries({ queryKey }) : undefined),
   });
   const currentVersion = (turn: number): number | undefined =>
     queryClient.getQueryData<Transcript>(queryKey)?.entries.find((entry) => entry.turn?.number === turn)?.turn?.version;
-  return { correct, currentVersion };
+  return { changeTurn, currentVersion };
 }

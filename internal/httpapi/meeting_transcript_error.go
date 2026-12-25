@@ -18,6 +18,9 @@ const (
 	codeTurnNotFound         errorCode = "turn_not_found"
 	codeTurnChanged          errorCode = "turn_changed"
 	codeInvalidTurnText      errorCode = "invalid_turn_text"
+	codeInvalidSplit         errorCode = "invalid_split"
+	codeTurnsApart           errorCode = "turns_apart"
+	codeJoinedTextTooLong    errorCode = "joined_text_too_long"
 )
 
 func classifyTranscript(err error) (apiError, bool) {
@@ -52,6 +55,21 @@ func classifyCorrection(err error) (apiError, bool) {
 	case errors.Is(err, transcripts.ErrInvalidTurnText):
 		return apiError{http.StatusBadRequest, codeInvalidTurnText,
 			fmt.Sprintf("The text of a turn needs 1 to %d characters.", transcripts.MaxTurnTextLength)}, true
+	default:
+		return classifyTurnChange(err)
+	}
+}
+
+func classifyTurnChange(err error) (apiError, bool) {
+	switch {
+	case errors.Is(err, transcripts.ErrInvalidSplit):
+		return apiError{http.StatusBadRequest, codeInvalidSplit, "The turn cannot be split there: both parts need text and time. Pick a place between two words."}, true
+	case errors.Is(err, transcripts.ErrTurnsApart):
+		return apiError{http.StatusConflict, codeTurnsApart,
+			"Only a turn and the one right after it, in the same part of the recording, can be joined. Read the transcript again and pick two such turns."}, true
+	case errors.Is(err, transcripts.ErrJoinedTextTooLong):
+		return apiError{http.StatusConflict, codeJoinedTextTooLong,
+			fmt.Sprintf("The two turns together have more than %d characters. Shorten one of them first.", transcripts.MaxTurnTextLength)}, true
 	default:
 		return apiError{}, false
 	}

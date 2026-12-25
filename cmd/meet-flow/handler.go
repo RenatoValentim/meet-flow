@@ -100,6 +100,7 @@ func newMeetingOptions(deps handlerDependencies, store *postgres.Store) ([]httpa
 	}
 	return []httpapi.Option{
 		httpapi.WithTranscripts(transcriptService),
+		httpapi.WithTurnCorrections(transcriptService),
 		httpapi.WithMeetings(meetingService),
 		httpapi.WithMeetingParticipants(meetingService),
 		httpapi.WithMeetingRecording(meetingService),

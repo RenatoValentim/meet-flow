@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { errorReply, FakeNetwork, providersFor, type Reply } from "../testing/fakeApi.tsx";
 import type { Transcript } from "./transcriptApi.ts";
@@ -35,7 +35,12 @@ async function show(reads: Reply | Reply[], audio: "available" | "expired" = "av
 const open = () => fireEvent.click(screen.getByRole("button", { name: "Corrigir Ana, 0:05" }));
 const field = () => screen.getByLabelText<HTMLTextAreaElement>("Texto correto");
 const type = (value: string) => fireEvent.change(field(), { target: { value } });
-const save = () => fireEvent.submit(screen.getByRole("form"));
+const save = () => {
+  const form = field().closest("form");
+  if (form !== null) {
+    fireEvent.submit(form);
+  }
+};
 const saveButton = () => screen.getByText<HTMLIonButtonElement>("Salvar texto");
 const texts = () => [...document.querySelectorAll(".turn-text")].map((turn) => turn.textContent);
 
@@ -43,15 +48,15 @@ describe("correcting the text of a turn", () => {
   it("starts from the current text and shows the corrected one, marked as corrected", async () => {
     const network = await show(transcript("Vamos comesar.", 0));
     network.reply(correctRoute, transcript("Vamos começar.", 1));
-    expect(screen.queryByText("Texto corrigido")).toBeNull();
+    expect(screen.queryByText("Fala corrigida")).toBeNull();
     open();
     expect(field().value).toBe("Vamos comesar.");
     expect(screen.getByText("Para ouvir de novo, toque na fala acima.")).toBeTruthy();
     type("Vamos começar.");
     save();
-    await waitFor(() => expect(screen.queryByRole("form")).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText("Texto correto")).toBeNull());
     expect(texts()).toEqual(["Bom dia.", "Vamos começar."]);
-    expect(screen.getAllByText("Texto corrigido")).toHaveLength(1);
+    expect(screen.getAllByText("Fala corrigida")).toHaveLength(1);
     expect(network.callsTo(correctRoute)[0]?.body).toEqual({ text: "Vamos começar.", version: 0 });
   });
 
@@ -61,12 +66,12 @@ describe("correcting the text of a turn", () => {
     open();
     type("Vamos começar já.");
     save();
-    expect((await screen.findByRole("alert")).textContent).toContain("Outra pessoa corrigiu esta fala");
+    expect((await screen.findByRole("alert")).textContent).toContain("Outra pessoa mudou esta fala");
     expect(texts()[1]).toBe("Vamos começar.");
     expect(field().value).toBe("Vamos começar já.");
 
     save();
-    await waitFor(() => expect(screen.queryByRole("form")).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText("Texto correto")).toBeNull());
     expect(network.callsTo(correctRoute).map((call) => call.body)).toEqual([
       { text: "Vamos começar já.", version: 0 },
       { text: "Vamos começar já.", version: 1 },
@@ -86,7 +91,7 @@ describe("correcting the text of a turn", () => {
     expect(saveButton().disabled).toBe(true);
   });
 
-  it("keeps what was typed after another failure, and drops it on cancel", async () => {
+  it("keeps what was typed after another failure, and drops it on closing", async () => {
     const network = await show(transcript("Olá", 0));
     network.reply(correctRoute, errorReply(403, "edit_denied"));
     open();
@@ -95,7 +100,7 @@ describe("correcting the text of a turn", () => {
     expect((await screen.findByRole("alert")).textContent).not.toBe("");
     expect(field().value).toBe("Oi");
     expect(network.callsTo(readRoute)).toHaveLength(1);
-    fireEvent.click(within(screen.getByRole("form")).getByText("Cancelar"));
+    fireEvent.click(screen.getByText("Fechar"));
     open();
     expect(field().value).toBe("Olá");
   });
@@ -109,6 +114,6 @@ describe("correcting the text of a turn", () => {
   it("offers no correction to who may only read, and still says what was corrected", async () => {
     await show(transcript("Olá", 1, { can_correct: false }));
     expect(screen.queryByText("Corrigir")).toBeNull();
-    expect(screen.getAllByText("Texto corrigido")).toHaveLength(1);
+    expect(screen.getAllByText("Fala corrigida")).toHaveLength(1);
   });
 });

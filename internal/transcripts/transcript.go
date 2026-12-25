@@ -22,7 +22,7 @@ const (
 )
 
 // Turn is one uninterrupted stretch of speech by one voice. Number names it inside its Transcript, and Version
-// counts the corrections of its Text: 0 is what the service returned. Start and End are counted from the
+// counts its corrections: 0 is what the service returned. Start and End are counted from the
 // recording start, and Audio is where Start is in the recorded audio. Overlapping marks speech with someone
 // else speaking at the same time, and Unintelligible speech the service could not understand and nobody
 // corrected, whose Text may be empty.
