@@ -59,7 +59,7 @@ test.describe("meetings", () => {
 
     await expect(page.getByRole("heading", { name: "Gravada", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "0:01" })).toBeVisible();
-    await expect(page.getByText("0:01 a 0:03")).toBeVisible();
+    await expect(page.locator("ion-item").getByText("0:01 a 0:03")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Disponível", exact: true })).toBeVisible();
     await expect(page.getByText(/Disponível até/)).toBeVisible();
 
