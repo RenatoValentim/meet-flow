@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/RenatoValentim/meet-flow/internal/logging"
-	"github.com/RenatoValentim/meet-flow/internal/postgres"
 	"github.com/RenatoValentim/meet-flow/internal/smtpmail"
 )
 
@@ -33,6 +32,8 @@ type serveSettings struct {
 	baseURL string
 	mail    smtpmail.Config
 	audio   audioSettings
+
+	transcription transcriptionSettings
 }
 
 func readServeSettings(getenv func(string) string) (serveSettings, error) {
@@ -51,6 +52,9 @@ func readServeSettings(getenv func(string) string) (serveSettings, error) {
 		return serveSettings{}, err
 	}
 	if settings.audio, err = audioConfig(getenv); err != nil {
+		return serveSettings{}, err
+	}
+	if settings.transcription, err = transcriptionConfig(getenv); err != nil {
 		return serveSettings{}, err
 	}
 	return settings, nil
@@ -73,16 +77,11 @@ func serve(ctx context.Context, inv invocation) error {
 	if err != nil {
 		return err
 	}
-	stopAutoStop, err := startAutoStop(ctx, dependencies, postgres.NewStore(pool))
+	stopJobs, err := startBackgroundJobs(ctx, dependencies)
 	if err != nil {
 		return err
 	}
-	defer stopAutoStop()
-	stopExpiry, err := startAudioExpiry(ctx, dependencies)
-	if err != nil {
-		return err
-	}
-	defer stopExpiry()
+	defer stopJobs()
 	listener, err := (&net.ListenConfig{}).Listen(ctx, networkTCP, settings.address)
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
@@ -128,26 +127,9 @@ func serveUntilDone(ctx context.Context, server *http.Server, listener net.Liste
 
 func servedDependencies(inv invocation, pool *pgxpool.Pool, settings serveSettings, logHandler slog.Handler) handlerDependencies {
 	logger := slog.New(logHandler)
-	return handlerDependencies{
+	return settings.transcription.applyTo(handlerDependencies{
 		pool: pool, secondFactorKey: settings.key, clock: systemClock{}, logger: logger, baseURL: settings.baseURL,
 		mailer:       backgroundMailer{mailer: smtpmail.New(settings.mail, smtp.SendMail), logger: logger},
 		trustedProxy: inv.getenv(envTrustedProxy), audio: settings.audio,
-	}
-}
-
-func startAutoStop(ctx context.Context, deps handlerDependencies, store *postgres.Store) (func(), error) {
-	stopper, err := newMeetingService(deps, store)
-	if err != nil {
-		return nil, err
-	}
-	running, cancel := context.WithCancel(ctx)
-	stopped := make(chan struct{})
-	go func() {
-		defer close(stopped)
-		runAutoStop(running, stopper, autoStopInterval, deps.logger)
-	}()
-	return func() {
-		cancel()
-		<-stopped
-	}, nil
+	})
 }

@@ -84,7 +84,7 @@ func keepFinish(ctx context.Context, tx pgx.Tx, finish meetings.NewFinish) error
 	if misplaced > 0 {
 		return meetings.ErrSegmentEndMismatch
 	}
-	if err := completeRecording(ctx, tx, finish.Meeting, finish.At); err != nil {
+	if err := completeRecording(ctx, tx, finish.Meeting, finish.At, finish.Transcribe); err != nil {
 		return err
 	}
 	return insertMeetingRecord(ctx, tx, finish.Record)
@@ -107,9 +107,12 @@ func keepSegments(ctx context.Context, tx pgx.Tx, meeting meetings.MeetingID, de
 	return err
 }
 
-func completeRecording(ctx context.Context, tx pgx.Tx, meeting meetings.MeetingID, at time.Time) error {
-	_, err := tx.Exec(ctx, moveToRecorded, string(meeting), at)
-	return err
+func completeRecording(ctx context.Context, tx pgx.Tx, meeting meetings.MeetingID, at time.Time, transcribe bool) error {
+	tag, err := tx.Exec(ctx, moveToRecorded, string(meeting), at)
+	if err != nil || tag.RowsAffected() != 1 || !transcribe {
+		return err
+	}
+	return requestTranscript(ctx, tx, meeting, at)
 }
 
 func refuseUnlessFinished(ctx context.Context, tx pgx.Tx, id meetings.MeetingID) error {

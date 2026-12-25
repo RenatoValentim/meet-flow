@@ -81,6 +81,7 @@ jobs:
           {
             echo "MEET_FLOW_SECOND_FACTOR_KEY=$(openssl rand -base64 32)"
             echo "MEET_FLOW_AUDIO_KEY=$(openssl rand -base64 32)"
+            echo "MEET_FLOW_TRANSCRIPT_KEY=$(openssl rand -base64 32)"
             echo "MEET_FLOW_AUDIO_DIRECTORY=$RUNNER_TEMP/audio"
           } >>"$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/audio"

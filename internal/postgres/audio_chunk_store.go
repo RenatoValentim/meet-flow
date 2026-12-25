@@ -68,7 +68,7 @@ func (s *Store) AcceptChunk(ctx context.Context, chunk meetings.NewChunk, save f
 			if err := save(ctx); err != nil {
 				return err
 			}
-			return completeRecording(ctx, tx, chunk.Key.Meeting, chunk.ReceivedAt)
+			return completeRecording(ctx, tx, chunk.Key.Meeting, chunk.ReceivedAt, chunk.Transcribe)
 		}
 		duplicate, err = sameChunkKept(ctx, tx, chunk)
 		return err

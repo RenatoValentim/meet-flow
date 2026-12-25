@@ -30,6 +30,7 @@ linters:
             - "**/internal/organizations/*.go"
             - "**/internal/ratelimit/*.go"
             - "**/internal/totp/*.go"
+            - "**/internal/transcripts/*.go"
             - "!$test"
           deny:
             - pkg: github.com/RenatoValentim/meet-flow/cmd

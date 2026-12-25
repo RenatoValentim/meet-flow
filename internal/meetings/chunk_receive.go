@@ -92,7 +92,7 @@ func (s *Service) readChunk(key ChunkKey, input ChunkInput) (NewChunk, []byte, e
 	}
 	return NewChunk{
 		ID: string(chunkID), Key: key, Offset: input.Offset, MediaType: input.MediaType, Size: len(audio),
-		Checksum: checksum, ReceivedAt: s.Clock.Now(),
+		Checksum: checksum, ReceivedAt: s.Clock.Now(), Transcribe: s.TranscribeRecordings,
 	}, audio, nil
 }
 

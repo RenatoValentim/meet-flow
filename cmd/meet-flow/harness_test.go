@@ -79,6 +79,8 @@ type harness struct {
 
 	meetings *meetings.Service
 
+	deps handlerDependencies
+
 	audioKey       []byte
 	audioDirectory string
 }
@@ -99,6 +101,7 @@ func newHarness(t *testing.T) *harness {
 			envDatabaseURL:     pgtest.MigratedDatabase(t),
 			envSecondFactorKey: base64.StdEncoding.EncodeToString(key),
 			envAudioKey:        base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, secretbox.KeySize)),
+			envTranscriptKey:   base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{9}, secretbox.KeySize)),
 			envPublicBaseURL:   testBaseURL,
 			envSMTPAddress:     "127.0.0.1:1",
 			envMailFrom:        "noreply@meet.example",
@@ -123,7 +126,7 @@ func newHarness(t *testing.T) *harness {
 	}
 	t.Cleanup(applicationPool.Close)
 
-	deps := handlerDependencies{
+	h.deps = handlerDependencies{
 		pool:            applicationPool,
 		secondFactorKey: key,
 		clock:           h.clock,
@@ -131,17 +134,23 @@ func newHarness(t *testing.T) *harness {
 		baseURL:         testBaseURL,
 		mailer:          h.mail,
 		audio:           audioSettings{key: h.audioKey, directory: h.audioDirectory},
+		transcriptKey:   bytes.Repeat([]byte{9}, secretbox.KeySize),
 	}
-	handler, err := newHandler(ctx, deps)
+	h.serve(ctx)
+	return h
+}
+
+func (h *harness) serve(ctx context.Context) {
+	h.t.Helper()
+	handler, err := newHandler(ctx, h.deps)
 	if err != nil {
-		t.Fatalf("new handler: %v", err)
+		h.t.Fatalf("new handler: %v", err)
 	}
-	if h.meetings, err = newMeetingService(deps, postgres.NewStore(applicationPool)); err != nil {
-		t.Fatalf("new meeting service: %v", err)
+	if h.meetings, err = newMeetingService(h.deps, postgres.NewStore(h.deps.pool)); err != nil {
+		h.t.Fatalf("new meeting service: %v", err)
 	}
 	h.server = httptest.NewServer(handler)
-	t.Cleanup(h.server.Close)
-	return h
+	h.t.Cleanup(h.server.Close)
 }
 
 func (h *harness) getenv(key string) string {

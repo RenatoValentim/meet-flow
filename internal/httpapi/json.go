@@ -62,7 +62,7 @@ func writeJSON[T tokenResponse | sessionResponse | organizationResponse | auditR
 	memberSessionResponse | departmentResponse | departmentsResponse | assignmentResponse | peopleResponse |
 	profileResponse | organizationRoleResponse | membershipStatusResponse | endDateResponse |
 	recoveryAcceptedResponse | recoveryViewResponse | holdResponse | appointmentViewResponse | platformAdminsResponse | meetingResponse | meetingListResponse |
-	participantResponse | participantsResponse | noticeResponse | confirmationResponse | chunkResponse | takeOverResponse](w http.ResponseWriter, status int, body T) {
+	participantResponse | participantsResponse | noticeResponse | confirmationResponse | chunkResponse | takeOverResponse | transcriptResponse](w http.ResponseWriter, status int, body T) {
 	w.Header().Set(contentTypeHeader, contentTypeJSON)
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)

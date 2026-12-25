@@ -57,6 +57,7 @@ func (s *Service) Finish(
 	}
 	finished, err := s.Finishing.FinishRecording(ctx, NewFinish{
 		Organization: id, Meeting: found.ID, Segments: input.Segments, At: s.Clock.Now(), Record: record,
+		Transcribe: s.TranscribeRecordings,
 	})
 	if err != nil {
 		return Meeting{}, fmt.Errorf("finish recording: %w", err)

@@ -88,6 +88,10 @@ type Dependencies struct {
 	Audio      AudioStore
 	Sealer     ChunkSealer
 	Limits     ratelimit.Store
+
+	// TranscribeRecordings tells whether a Transcript is requested for every recording that becomes
+	// Recorded with its audio.
+	TranscribeRecordings bool
 }
 
 // Service runs meeting operations.

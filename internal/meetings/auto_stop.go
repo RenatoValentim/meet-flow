@@ -81,6 +81,7 @@ func (s *Service) stopOverdue(ctx context.Context, overdue OverdueRecording, now
 	}
 	_, err = s.Finishing.FinishRecording(ctx, NewFinish{
 		Organization: overdue.Organization, Meeting: overdue.Meeting, Segments: DeclarationOf(held.Chunks), At: now,
+		Transcribe: s.TranscribeRecordings,
 		Record: audit.Record{
 			ID: string(recordID), Actor: held.Organizer, Action: audit.ActionRecordingStoppedAutomatically,
 			OrganizationID: string(overdue.Organization), OccurredAt: now, MeetingID: string(overdue.Meeting),

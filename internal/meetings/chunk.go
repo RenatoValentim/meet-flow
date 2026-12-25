@@ -44,6 +44,7 @@ type ChunkInput struct {
 }
 
 // NewChunk is a chunk ready to be kept. Size is the number of bytes of audio and Checksum their SHA-256.
+// Transcribe requests a Transcript when this chunk makes the meeting Recorded.
 type NewChunk struct {
 	ID         string
 	Key        ChunkKey
@@ -52,6 +53,7 @@ type NewChunk struct {
 	Size       int
 	Checksum   [sha256.Size]byte
 	ReceivedAt time.Time
+	Transcribe bool
 }
 
 // ReceivedChunk is the answer to a chunk the platform now holds. Duplicate is true when the same chunk

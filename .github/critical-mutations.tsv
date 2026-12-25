@@ -282,3 +282,30 @@ sql-finish-conflict-clause	internal/postgres/meeting_finish_store.go	ON CONFLICT
 sql-finish-keeps-closed-segment	internal/postgres/meeting_finish_store.go	DO NOTHING	DO UPDATE SET chunks = excluded.chunks
 sql-timeline-declared-segments	internal/postgres/meeting_timeline_store.go	FROM recording_segments WHERE meeting_id = $1	FROM recording_segments WHERE meeting_id <> $1
 sql-timeline-declared-chunks	internal/postgres/meeting_timeline_store.go	WHERE rs.meeting_id = $1`	WHERE rs.meeting_id <> $1`
+rls-enable-transcripts	internal/postgres/migrations/0044_transcripts.sql	ALTER TABLE transcripts ENABLE ROW LEVEL SECURITY	ALTER TABLE transcripts DISABLE ROW LEVEL SECURITY
+rls-force-transcripts	internal/postgres/migrations/0044_transcripts.sql	ALTER TABLE transcripts FORCE ROW LEVEL SECURITY	ALTER TABLE transcripts NO FORCE ROW LEVEL SECURITY
+rls-read-transcripts	internal/postgres/migrations/0044_transcripts.sql	transcripts_in_scope ON transcripts USING (organization_id = active_organization())	transcripts_in_scope ON transcripts USING (true)
+rls-write-transcripts	internal/postgres/migrations/0044_transcripts.sql	transcripts_in_scope ON transcripts USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	transcripts_in_scope ON transcripts USING (organization_id = active_organization()) WITH CHECK (true);
+rls-enable-transcript_turns	internal/postgres/migrations/0044_transcripts.sql	ALTER TABLE transcript_turns ENABLE ROW LEVEL SECURITY	ALTER TABLE transcript_turns DISABLE ROW LEVEL SECURITY
+rls-force-transcript_turns	internal/postgres/migrations/0044_transcripts.sql	ALTER TABLE transcript_turns FORCE ROW LEVEL SECURITY	ALTER TABLE transcript_turns NO FORCE ROW LEVEL SECURITY
+rls-read-transcript_turns	internal/postgres/migrations/0044_transcripts.sql	transcript_turns_in_scope ON transcript_turns USING (organization_id = active_organization())	transcript_turns_in_scope ON transcript_turns USING (true)
+rls-write-transcript_turns	internal/postgres/migrations/0044_transcripts.sql	transcript_turns_in_scope ON transcript_turns USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	transcript_turns_in_scope ON transcript_turns USING (organization_id = active_organization()) WITH CHECK (true);
+grant-immutable-transcript_turns	internal/postgres/migrations/0044_transcripts.sql	GRANT SELECT, INSERT ON transcript_turns TO	GRANT SELECT, INSERT, UPDATE, DELETE ON transcript_turns TO
+rls-transcription-scope-only	internal/postgres/migrations/0044_transcripts.sql	FOR SELECT USING (in_transcription_scope() AND	FOR SELECT USING (true AND
+rls-transcription-scope-in-progress-only	internal/postgres/migrations/0044_transcripts.sql	(in_transcription_scope() AND status = 'in_progress');	(in_transcription_scope());
+rls-transcription-scope-read-only	internal/postgres/migrations/0044_transcripts.sql	transcripts_waiting ON transcripts FOR SELECT	transcripts_waiting ON transcripts FOR ALL
+sql-transcript-waiting-organization	internal/postgres/transcript_job_store.go	SELECT t.organization_id::text, t.meeting_id::text FROM	SELECT t.meeting_id::text, t.organization_id::text FROM
+sql-transcript-waiting-held	internal/postgres/transcript_job_store.go	WHERE t.held_until IS NULL OR t.held_until <= $1	WHERE t.held_until IS NULL OR t.held_until > $1
+sql-transcript-claim-meeting	internal/postgres/transcript_job_store.go	WHERE meeting_id = $1 AND status = 'in_progress' AND (held_until	WHERE meeting_id <> $1 AND status = 'in_progress' AND (held_until
+sql-transcript-claim-in-progress	internal/postgres/transcript_job_store.go	WHERE meeting_id = $1 AND status = 'in_progress' AND (held_until	WHERE meeting_id = $1 AND (held_until
+sql-transcript-claim-one-job	internal/postgres/transcript_job_store.go	AND (held_until IS NULL OR held_until <= $3)`	`
+sql-transcript-release-job	internal/postgres/transcript_job_store.go	SET held_until = NULL WHERE meeting_id = $1 AND job_id = $2`	SET held_until = NULL WHERE meeting_id = $1 AND $2::uuid IS NOT NULL`
+sql-transcript-discard-meeting	internal/postgres/transcript_job_store.go	DELETE FROM transcripts WHERE meeting_id = $1 AND	DELETE FROM transcripts WHERE meeting_id <> $1 AND
+sql-transcript-discard-keeps-ready	internal/postgres/transcript_job_store.go	WHERE meeting_id = $1 AND status <> 'ready'`	WHERE meeting_id = $1`
+sql-transcript-late-result-meeting	internal/postgres/transcript_store.go	WHERE id = $1 AND audio_state = 'available' FOR SHARE`	WHERE id <> $1 AND audio_state = 'available' FOR SHARE`
+sql-transcript-late-result-refused	internal/postgres/transcript_store.go	WHERE id = $1 AND audio_state = 'available' FOR SHARE`	WHERE id = $1 FOR SHARE`
+sql-transcript-complete-job	internal/postgres/transcript_store.go	WHERE meeting_id = $1 AND job_id = $2 AND status = 'in_progress'`	WHERE meeting_id = $1 AND $2::uuid IS NOT NULL AND status = 'in_progress'`
+sql-transcript-complete-once	internal/postgres/transcript_store.go	WHERE meeting_id = $1 AND job_id = $2 AND status = 'in_progress'`	WHERE meeting_id = $1 AND job_id = $2`
+sql-transcript-read-meeting	internal/postgres/transcript_store.go	FROM transcripts WHERE meeting_id = $1`	FROM transcripts WHERE meeting_id <> $1`
+sql-transcript-turns-meeting	internal/postgres/transcript_store.go	FROM transcript_turns WHERE meeting_id = $1 ORDER	FROM transcript_turns WHERE meeting_id <> $1 ORDER
+sql-transcript-turns-order	internal/postgres/transcript_store.go	ORDER BY position`	ORDER BY position DESC`

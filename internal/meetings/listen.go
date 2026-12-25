@@ -84,7 +84,11 @@ func (s *Service) ListenToSegment(
 	if err := checkAudioAvailable(found); err != nil {
 		return SegmentAudio{}, err
 	}
-	chunks, err := s.Chunks.SegmentChunks(ctx, id, found.ID, segment)
+	return s.segmentAudio(ctx, id, found.ID, segment)
+}
+
+func (s *Service) segmentAudio(ctx context.Context, id organizations.ID, meeting MeetingID, segment int) (SegmentAudio, error) {
+	chunks, err := s.Chunks.SegmentChunks(ctx, id, meeting, segment)
 	if err != nil {
 		return SegmentAudio{}, fmt.Errorf("read segment: %w", err)
 	}
@@ -93,7 +97,7 @@ func (s *Service) ListenToSegment(
 	}
 	audio := SegmentAudio{
 		MediaType: chunks[0].MediaType, service: s,
-		base: ChunkKey{Organization: id, Meeting: found.ID, Segment: segment},
+		base: ChunkKey{Organization: id, Meeting: meeting, Segment: segment},
 	}
 	for _, chunk := range chunks {
 		audio.Size += int64(chunk.Size)
