@@ -170,3 +170,6 @@ const ActionRecordingStoppedAutomatically Action = "recording_stopped_automatica
 // ActionAudioExpired is the platform deleting the audio of a meeting when its retention ended. It has no
 // actor.
 const ActionAudioExpired Action = "audio_expired"
+
+// ActionTranscriptReady is the platform storing the Transcript of a meeting. It has no actor.
+const ActionTranscriptReady Action = "transcript_ready"

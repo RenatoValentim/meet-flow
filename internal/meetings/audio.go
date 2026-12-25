@@ -52,6 +52,9 @@ type ChunkStore interface {
 	// organization, in order of chunk number. It returns none when the meeting has no such segment in that
 	// Organization.
 	SegmentChunks(ctx context.Context, organization organizations.ID, meeting MeetingID, segment int) ([]StoredChunk, error)
+	// HeldChunks returns the position of every chunk held for the meeting of organization, in no particular
+	// order, or none when that Organization has no such meeting.
+	HeldChunks(ctx context.Context, organization organizations.ID, meeting MeetingID) ([]HeldChunk, error)
 }
 
 // ChunkSealer encrypts a chunk so it opens only for its owner.

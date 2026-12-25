@@ -22,6 +22,12 @@ type fakeChunks struct {
 	existing  map[meetings.ChunkKey]meetings.NewChunk
 	failure   error
 	segment   []meetings.StoredChunk
+	held      []meetings.HeldChunk
+	heldErr   error
+}
+
+func (f *fakeChunks) HeldChunks(context.Context, organizations.ID, meetings.MeetingID) ([]meetings.HeldChunk, error) {
+	return f.held, f.heldErr
 }
 
 func (f *fakeChunks) SegmentChunks(context.Context, organizations.ID, meetings.MeetingID, int) ([]meetings.StoredChunk, error) {

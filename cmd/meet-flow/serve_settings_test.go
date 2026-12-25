@@ -27,8 +27,12 @@ func TestRunNamesAMissingServeSetting(t *testing.T) {
 		{"serve with an undecodable audio key", mailSettings(validKey, map[string]string{
 			envAudioKey: "!!!", envAudioDirectory: "/var/audio"}), envAudioKey},
 		{"serve without audio directory", mailSettings(validKey, map[string]string{envAudioKey: validKey}), envAudioDirectory},
+		{"serve without transcript key", mailSettings(validKey, map[string]string{
+			envAudioKey: validKey, envAudioDirectory: "/var/audio"}), envTranscriptKey},
+		{"serve with an unknown transcription service", mailSettings(validKey, map[string]string{
+			envAudioKey: validKey, envAudioDirectory: "/var/audio", envTranscriptKey: validKey, envTranscriptionService: "other"}), envTranscriptionService},
 		{"serve without database", mailSettings(validKey, map[string]string{
-			envAudioKey: validKey, envAudioDirectory: "/var/audio"}), envApplicationDatabaseURL},
+			envAudioKey: validKey, envAudioDirectory: "/var/audio", envTranscriptKey: validKey}), envApplicationDatabaseURL},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

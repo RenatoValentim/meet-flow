@@ -9,13 +9,15 @@ import (
 )
 
 // NewFinish is a finish of recording ready to be stored. At is when the recording was finished and Record
-// is the Audit Record of the finish, which holds identifiers only.
+// is the Audit Record of the finish, which holds identifiers only. Transcribe requests a Transcript when the
+// finish makes the meeting Recorded.
 type NewFinish struct {
 	Organization organizations.ID
 	Meeting      MeetingID
 	Segments     []SegmentDeclaration
 	At           time.Time
 	Record       audit.Record
+	Transcribe   bool
 }
 
 // Timeline is what the platform knows about the time of a finished recording, counted from its start:

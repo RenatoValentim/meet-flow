@@ -19,6 +19,7 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/passwordhash"
 	"github.com/RenatoValentim/meet-flow/internal/postgres"
 	"github.com/RenatoValentim/meet-flow/internal/secretbox"
+	"github.com/RenatoValentim/meet-flow/internal/transcripts"
 )
 
 const maxConcurrentPasswordHashes = 2
@@ -38,6 +39,8 @@ type handlerDependencies struct {
 	mailer          mailer
 	trustedProxy    string
 	audio           audioSettings
+	transcriptKey   []byte
+	speech          transcripts.SpeechService
 }
 
 type mailer interface {
@@ -91,7 +94,12 @@ func newMeetingOptions(deps handlerDependencies, store *postgres.Store) ([]httpa
 	if err != nil {
 		return nil, err
 	}
+	transcriptService, err := newTranscriptService(deps, store, meetingService)
+	if err != nil {
+		return nil, err
+	}
 	return []httpapi.Option{
+		httpapi.WithTranscripts(transcriptService),
 		httpapi.WithMeetings(meetingService),
 		httpapi.WithMeetingParticipants(meetingService),
 		httpapi.WithMeetingRecording(meetingService),
@@ -136,5 +144,6 @@ func newMeetingService(deps handlerDependencies, store *postgres.Store) (*meetin
 	return meetings.NewService(meetings.Dependencies{
 		Clock: deps.clock, Randomness: rand.Reader, Actors: store, Store: store, Roster: store, Recording: store,
 		Chunks: store, Finishing: store, Discarding: store, Expiry: store, AutoStops: store, Audio: audiofiles.New(deps.audio.directory), Sealer: audioBox, Limits: store,
+		TranscribeRecordings: deps.speech != nil,
 	}), nil
 }

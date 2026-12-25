@@ -23,7 +23,8 @@ type DiscardStore interface {
 	// DiscardAudio calls deleteFiles and then marks the audio of the Uploading meeting, or of the Recorded
 	// meeting whose audio is Available, as Discarded, in one transaction that also stores discard.Record. An
 	// Uploading meeting becomes Recorded. The meeting stays locked meanwhile, so no chunk is accepted
-	// in between, and nothing is marked unless deleteFiles succeeds. A Recorded meeting whose audio is
+	// in between, and nothing is marked unless deleteFiles succeeds. A Transcript that is not ready is
+	// deleted with the audio, and a ready one is kept. A Recorded meeting whose audio is
 	// already Discarded or Expired is returned unchanged, with nothing called and nothing stored. It returns
 	// ErrMeetingNotFound, or a StateRefusal of ErrAudioNotDiscardable naming the current state.
 	DiscardAudio(ctx context.Context, discard NewDiscard, deleteFiles func(ctx context.Context) error) (Meeting, error)
