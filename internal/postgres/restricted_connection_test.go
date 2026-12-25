@@ -45,15 +45,12 @@ func TestIntegrationRestrictedConnectionRefusesElevatedRoles(t *testing.T) {
 	for name, elevate := range cases {
 		t.Run(name, func(t *testing.T) {
 			ctx := context.Background()
-			dsn := pgtest.Database(t)
+			dsn := pgtest.MigratedDatabase(t)
 			owner, err := pgxpool.New(ctx, dsn)
 			if err != nil {
 				t.Fatalf("open owner pool: %v", err)
 			}
 			t.Cleanup(owner.Close)
-			if err := postgres.Migrate(ctx, owner); err != nil {
-				t.Fatalf("migrate: %v", err)
-			}
 			group := "elevated_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 			if _, err := owner.Exec(ctx, fmt.Sprintf("CREATE ROLE %s NOLOGIN", group)); err != nil {
 				t.Fatalf("create group: %v", err)

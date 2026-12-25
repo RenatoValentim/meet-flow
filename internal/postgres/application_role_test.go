@@ -21,15 +21,12 @@ type restrictedDatabase struct {
 
 func newRestrictedDatabase(ctx context.Context, t *testing.T) restrictedDatabase {
 	t.Helper()
-	dsn := pgtest.Database(t)
+	dsn := pgtest.MigratedDatabase(t)
 	owner, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		t.Fatalf("open owner pool: %v", err)
 	}
 	t.Cleanup(owner.Close)
-	if err := postgres.Migrate(ctx, owner); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
 	restricted, err := pgxpool.New(ctx, pgtest.MemberLogin(t, dsn, postgres.ApplicationRole))
 	if err != nil {
 		t.Fatalf("open restricted pool: %v", err)

@@ -3,6 +3,7 @@ package pgtest
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -35,11 +36,16 @@ func Main(m *testing.M) int {
 		return failureExitCode
 	}
 
-	if err := os.Setenv(adminDSNVariable, dsn); err != nil {
+	template := newDatabaseName()
+	if err := errors.Join(os.Setenv(adminDSNVariable, dsn), os.Setenv(templateVariable, template)); err != nil {
 		fmt.Fprintf(os.Stderr, "pgtest: %v\n", err)
 		return failureExitCode
 	}
-	return m.Run()
+	code := m.Run()
+	if err := dropDatabasesWithPrefix(context.Background(), dsn, template); err != nil {
+		fmt.Fprintf(os.Stderr, "pgtest: drop the migrated template: %v\n", err)
+	}
+	return code
 }
 
 func isListing() bool {

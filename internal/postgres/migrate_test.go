@@ -70,7 +70,17 @@ func TestIntegrationMigrateReportsAnUnavailableDatabase(t *testing.T) {
 
 func openPool(ctx context.Context, t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	pool, err := pgxpool.New(ctx, pgtest.Database(t))
+	return openPoolTo(ctx, t, pgtest.Database(t))
+}
+
+func openMigratedPool(ctx context.Context, t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	return openPoolTo(ctx, t, pgtest.MigratedDatabase(t))
+}
+
+func openPoolTo(ctx context.Context, t *testing.T, dsn string) *pgxpool.Pool {
+	t.Helper()
+	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		t.Fatalf("open pool: %v", err)
 	}

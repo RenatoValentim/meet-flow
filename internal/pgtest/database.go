@@ -18,6 +18,11 @@ const databaseNamePrefix = "test_"
 // connection string. It skips t in short mode and fails t when Main did not start a container.
 func Database(t *testing.T) string {
 	t.Helper()
+	return createDatabase(t, adminDSN(t), "")
+}
+
+func adminDSN(t *testing.T) string {
+	t.Helper()
 	if testing.Short() {
 		t.Skip("needs Postgres")
 	}
@@ -25,19 +30,34 @@ func Database(t *testing.T) string {
 	if admin == "" {
 		t.Fatal("pgtest.Main must run from TestMain")
 	}
+	return admin
+}
 
-	name := databaseNamePrefix + os.Getenv(ScopeVariable) + strings.ToLower(rand.Text())
-	runAdminStatement(t, admin, fmt.Sprintf("CREATE DATABASE %s", name))
+func createDatabase(t *testing.T, admin, options string) string {
+	t.Helper()
+	name := newDatabaseName()
+	runAdminStatement(t, admin, fmt.Sprintf("CREATE DATABASE %s%s", name, options))
 	t.Cleanup(func() {
 		runAdminStatement(t, admin, fmt.Sprintf("DROP DATABASE %s WITH (FORCE)", name))
 	})
+	dsn, err := databaseDSN(admin, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dsn
+}
 
+func newDatabaseName() string {
+	return databaseNamePrefix + os.Getenv(ScopeVariable) + strings.ToLower(rand.Text())
+}
+
+func databaseDSN(admin, name string) (string, error) {
 	dsn, err := url.Parse(admin)
 	if err != nil {
-		t.Fatalf("parse admin connection string: %v", err)
+		return "", fmt.Errorf("parse admin connection string: %w", err)
 	}
 	dsn.Path = name
-	return dsn.String()
+	return dsn.String(), nil
 }
 
 func runAdminStatement(t *testing.T, dsn, statement string) {
