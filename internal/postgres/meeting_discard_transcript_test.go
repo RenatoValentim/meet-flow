@@ -78,3 +78,16 @@ func TestIntegrationAReadyTranscriptNeedsAChoiceAndNothingIsErasedWithoutIt(t *t
 		t.Errorf("the kept Transcript is %+v", found)
 	}
 }
+
+func TestIntegrationAMeetingWithoutATranscriptNeedsNoChoiceEvenWhenAnotherHasOne(t *testing.T) {
+	ctx := context.Background()
+	s := newExpirySetting(ctx, t)
+	s.completed(ctx, t, s.first)
+	id := s.seedRecorded(ctx, t, s.first, "available", storeNow())
+
+	err := s.discardWith(ctx, id, meetings.TranscriptUndecided, func(context.Context) error { return nil })
+
+	if state := s.audioState(ctx, t, id); err != nil || state != "discarded" {
+		t.Errorf("the audio is %s (%v)", state, err)
+	}
+}

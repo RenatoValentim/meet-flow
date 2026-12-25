@@ -104,7 +104,7 @@ func TestIntegrationTranscriptTablesAreForcedUnderRowLevelSecurityAndTurnsAndCor
 	ctx := context.Background()
 	f := newIsolationFixture(ctx, t)
 
-	for _, table := range transcriptTables() {
+	for _, table := range append(transcriptTables(), "transcript_corrections") {
 		var enabled, forced bool
 		err := f.database.owner.QueryRow(ctx, `SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = $1::regclass`, table).Scan(&enabled, &forced)
 		if err != nil || !enabled || !forced {
