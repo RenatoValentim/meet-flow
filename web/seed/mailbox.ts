@@ -46,7 +46,7 @@ export class MailpitMailbox implements Mailbox {
 }
 
 export function codeIn(text: string): string {
-  const match = /\bis (\d{6})\b/.exec(text);
+  const match = /código[^\d]*(\d{6})\b/.exec(text);
   if (match?.[1] === undefined) {
     throw new Error("the mail has no 6-digit code");
   }
