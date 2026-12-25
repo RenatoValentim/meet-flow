@@ -44,6 +44,7 @@ type Dependencies struct {
 	Unfinished UnfinishedStore
 	Store      Store
 	Retries    RetryStore
+	VoiceNames VoiceNameStore
 	Sealer     Sealer
 }
 

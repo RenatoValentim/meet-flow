@@ -20,6 +20,7 @@ export function TranscriptSearch({ search }: { search: ReturnType<typeof useTran
     <div className="transcript-search" role="search" data-searching={search.searching}>
       <input
         type="search"
+        className="text-control"
         aria-label={text.search}
         placeholder={text.search}
         enterKeyHint="search"

@@ -13,6 +13,8 @@ import (
 const (
 	codeTranscriptRetryLimit errorCode = "transcript_retry_limit"
 	codeTranscriptionOff     errorCode = "transcription_off"
+	codeVoiceNotFound        errorCode = "voice_not_found"
+	codeInvalidVoiceName     errorCode = "invalid_voice_name"
 )
 
 func classifyTranscript(err error) (apiError, bool) {
@@ -25,6 +27,12 @@ func classifyTranscript(err error) (apiError, bool) {
 	case errors.Is(err, transcripts.ErrTranscriptionOff):
 		return apiError{http.StatusConflict, codeTranscriptionOff,
 			"Transcription is turned off on this platform. Ask whoever runs the platform to turn it on, then try again."}, true
+	case errors.Is(err, transcripts.ErrVoiceNotFound):
+		return apiError{http.StatusNotFound, codeVoiceNotFound,
+			"This transcript has no such voice. Read the transcript again and pick one of its voices."}, true
+	case errors.Is(err, transcripts.ErrInvalidVoiceName):
+		return apiError{http.StatusBadRequest, codeInvalidVoiceName,
+			fmt.Sprintf("The name of a voice needs 1 to %d characters.", transcripts.MaxVoiceNameLength)}, true
 	default:
 		return apiError{}, false
 	}

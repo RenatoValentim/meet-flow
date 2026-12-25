@@ -5,7 +5,7 @@ import { ApiError } from "../src/api/client.ts";
 import type { LoginAttempt, Session } from "../src/auth/sessionApi.ts";
 import type { AccountCreated, EmailProof, InvitationView } from "../src/invitations/invitationApi.ts";
 import { countSegments, loadSegment } from "../src/meetings/audioApi.ts";
-import { departmentsThatCanCreate, type Meeting, type Profile } from "../src/meetings/meetingsApi.ts";
+import { departmentsThatCanCreate, type Meeting, type ParticipantList, type Profile } from "../src/meetings/meetingsApi.ts";
 import { openLocalStore } from "../src/recording/localStore.ts";
 import type { RecordingNotice, StartedRecording, TakenOverRecording } from "../src/recording/recordingApi.ts";
 import { RecordingQueue } from "../src/recording/recordingQueue.ts";
@@ -139,6 +139,17 @@ test("an organizer creates, records, finishes, and listens to a meeting", async 
   const transcript = await client.api.get<Transcript>(transcriptPath);
   expect(transcript.entries.map((entry) => entry.turn?.segment)).toEqual([1]);
   expect((await client.api.post<Transcript>(pathOf("retry transcript", { organization, meeting: created.id }))).status).toBe("ready");
+  const invited = await client.send(pathOf("participants", { organization, meeting: created.id }), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Ana Souza", role: "Convidada" }),
+  });
+  expect(invited.status).toBe(201);
+  const { participants } = await client.api.get<ParticipantList>(pathOf("participants", { organization, meeting: created.id }));
+  expect(participants.map((participant) => participant.name)).toEqual(["Ana Souza"]);
+  const voicePath = pathOf("name voice", { organization, meeting: created.id, voice: "A" });
+  expect((await client.api.put<Transcript>(voicePath, { name: "Ana Souza" })).voices).toEqual([{ voice: "A", name: "Ana Souza" }]);
+  expect((await client.api.delete<Transcript>(pathOf("unname voice", { organization, meeting: created.id, voice: "A" }))).voices).toEqual([{ voice: "A" }]);
   const missing = await rejection(client.api.get<Meeting>(pathOf("meeting", { organization, meeting: "does-not-exist" })));
   expect(missing).toMatchObject({ status: 404, code: "meeting_not_found" });
   await client.api.delete("/session");

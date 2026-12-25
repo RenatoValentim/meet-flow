@@ -167,7 +167,7 @@ rls-read-meeting_participants	internal/postgres/migrations/0026_meeting_particip
 rls-write-meeting_participants	internal/postgres/migrations/0026_meeting_participants.sql	WITH CHECK (organization_id = active_organization());	WITH CHECK (true);
 sql-participant-active-membership	internal/postgres/meeting_participant_store.go	WHERE id = $1 AND status = 'active')`	WHERE id = $1)`
 sql-participant-meeting	internal/postgres/meeting_participant_store.go	FROM meetings mt WHERE mt.id = $1	FROM meetings mt WHERE mt.id <> $1
-sql-participant-list-meeting	internal/postgres/meeting_participant_store.go	FROM meeting_participants WHERE meeting_id = $1 ORDER BY	FROM meeting_participants WHERE meeting_id <> $1 ORDER BY
+sql-participant-list-meeting	internal/postgres/meeting_participant_store.go	WHERE p.meeting_id = $1 ORDER BY	WHERE p.meeting_id <> $1 ORDER BY
 sql-participant-is-member	internal/postgres/meeting_participant_store.go	WHERE meeting_id = $1 AND membership_id = $2)`	WHERE meeting_id = $1 AND membership_id <> $2)`
 sql-participant-limit-count	internal/postgres/meeting_participant_store.go	FROM meeting_participants WHERE meeting_id = $1`	FROM meeting_participants WHERE meeting_id <> $1`
 rls-enable-recording_confirmations	internal/postgres/migrations/0030_start_recording.sql	ALTER TABLE recording_confirmations ENABLE ROW LEVEL SECURITY	ALTER TABLE recording_confirmations DISABLE ROW LEVEL SECURITY
@@ -318,3 +318,12 @@ sql-transcript-complete-once	internal/postgres/transcript_store.go	WHERE meeting
 sql-transcript-read-meeting	internal/postgres/transcript_store.go	FROM transcripts WHERE meeting_id = $1`	FROM transcripts WHERE meeting_id <> $1`
 sql-transcript-turns-meeting	internal/postgres/transcript_store.go	FROM transcript_turns WHERE meeting_id = $1 ORDER	FROM transcript_turns WHERE meeting_id <> $1 ORDER
 sql-transcript-turns-order	internal/postgres/transcript_store.go	ORDER BY position`	ORDER BY position DESC`
+rls-enable-transcript_voice_names	internal/postgres/migrations/0046_voice_names.sql	ALTER TABLE transcript_voice_names ENABLE ROW LEVEL SECURITY	ALTER TABLE transcript_voice_names DISABLE ROW LEVEL SECURITY
+rls-force-transcript_voice_names	internal/postgres/migrations/0046_voice_names.sql	ALTER TABLE transcript_voice_names FORCE ROW LEVEL SECURITY	ALTER TABLE transcript_voice_names NO FORCE ROW LEVEL SECURITY
+rls-read-transcript_voice_names	internal/postgres/migrations/0046_voice_names.sql	transcript_voice_names_in_scope ON transcript_voice_names USING (organization_id = active_organization())	transcript_voice_names_in_scope ON transcript_voice_names USING (true)
+rls-write-transcript_voice_names	internal/postgres/migrations/0046_voice_names.sql	transcript_voice_names_in_scope ON transcript_voice_names USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	transcript_voice_names_in_scope ON transcript_voice_names USING (organization_id = active_organization()) WITH CHECK (true);
+cascade-transcript-voice-names	internal/postgres/migrations/0046_voice_names.sql	meeting_id uuid NOT NULL REFERENCES transcripts (meeting_id) ON DELETE CASCADE	meeting_id uuid NOT NULL REFERENCES transcripts (meeting_id)
+sql-voice-names-meeting	internal/postgres/transcript_store.go	FROM transcript_voice_names WHERE meeting_id = $1 ORDER	FROM transcript_voice_names WHERE meeting_id <> $1 ORDER
+sql-voice-name-ready-only	internal/postgres/transcript_voice_name_store.go	WHERE meeting_id = $1 AND status = 'ready' FOR UPDATE	WHERE meeting_id = $1 FOR UPDATE
+sql-voice-unname-meeting	internal/postgres/transcript_voice_name_store.go	FROM transcript_voice_names WHERE meeting_id = $1 AND voice = $2	FROM transcript_voice_names WHERE $1::uuid IS NOT NULL AND voice = $2
+sql-voice-unname-voice	internal/postgres/transcript_voice_name_store.go	FROM transcript_voice_names WHERE meeting_id = $1 AND voice = $2	FROM transcript_voice_names WHERE meeting_id = $1 AND $2::integer IS NOT NULL

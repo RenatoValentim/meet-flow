@@ -171,6 +171,12 @@ const ActionRecordingStoppedAutomatically Action = "recording_stopped_automatica
 // actor.
 const ActionAudioExpired Action = "audio_expired"
 
+// ActionVoiceNamed is a person saying who a voice of a Transcript is. The record never holds the name.
+const ActionVoiceNamed Action = "voice_named"
+
+// ActionVoiceUnnamed is a person taking back who a voice of a Transcript is.
+const ActionVoiceUnnamed Action = "voice_unnamed"
+
 // ActionTranscriptRetried is a person asking the platform to make a failed Transcript again.
 const ActionTranscriptRetried Action = "transcript_retried"
 

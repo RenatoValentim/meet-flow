@@ -40,3 +40,16 @@ const organizerRoles: readonly string[] = ["department_manager", "collaborator"]
 export function departmentsThatCanCreate(profile: Profile): ProfileDepartment[] {
   return profile.departments.filter((department) => organizerRoles.includes(department.role));
 }
+
+/** A person invited to a meeting: a colleague (`internal`) or a guest. */
+export interface Participant {
+  id: string;
+  internal: boolean;
+  membership_id?: string;
+  name?: string;
+  role?: string;
+}
+
+export interface ParticipantList {
+  participants: Participant[];
+}

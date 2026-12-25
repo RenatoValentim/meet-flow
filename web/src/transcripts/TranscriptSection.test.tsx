@@ -31,7 +31,7 @@ const afterGap: TranscriptEntry = {
 
 const reply = (transcript: Partial<Transcript>): Reply => ({
   status: 200,
-  body: { status: "ready", voices_need_checking: false, can_retry: false, entries: [], ...transcript },
+  body: { status: "ready", voices_need_checking: false, can_retry: false, can_correct: false, voices: [], entries: [], ...transcript },
 });
 
 function show(replies: Reply[], options: { audio?: AudioState | null; fetcher?: AudioFetcher } = {}) {

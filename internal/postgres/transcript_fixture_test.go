@@ -19,6 +19,7 @@ const (
 		VALUES ($1, $2, $3, $4, CASE WHEN $3 = 'ready' THEN now() END)`
 	seedTurn = `INSERT INTO transcript_turns (meeting_id, position, organization_id, start_ms, end_ms, segment, audio_offset_ms, voice, sealed_text, overlapping, unintelligible)
 		VALUES ($1, 1, $2, 0, 1000, 1, 0, 1, 'sealed', false, false)`
+	seedVoiceName        = `INSERT INTO transcript_voice_names (meeting_id, voice, organization_id, sealed_name) VALUES ($1, 1, $2, 'sealed')`
 	countTranscriptAudit = `SELECT count(*) FROM audit_records WHERE meeting_id = $1 AND action = 'transcript_ready' AND actor_user_id IS NULL`
 )
 

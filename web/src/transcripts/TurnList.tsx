@@ -11,15 +11,16 @@ const none: SearchResult[] = [];
 interface TurnTextProps {
   entry: TranscriptEntry;
   turn: Turn;
+  speaker: string;
   results: SearchResult[];
   current: SearchResult | undefined;
 }
 
-function TurnText({ entry, turn, results, current }: TurnTextProps) {
+function TurnText({ entry, turn, speaker, results, current }: TurnTextProps) {
   return (
     <>
       <span className="turn-heading">
-        <strong>{`${text.voice} ${turn.voice}`}</strong> <time>{clock(entry.start_ms)}</time>
+        <strong>{speaker}</strong> <time>{clock(entry.start_ms)}</time>
       </span>
       {turn.overlapping && <span className="turn-mark">{text.overlapping}</span>}
       {turn.unintelligible && <span className="turn-mark">{text.unintelligible}</span>}
@@ -42,13 +43,14 @@ function groupByEntry(results: SearchResult[]): Map<number, SearchResult[]> {
 
 interface TurnListProps {
   entries: TranscriptEntry[];
+  speakerOf: (voice: string) => string;
   results: SearchResult[];
   current: SearchResult | undefined;
   onListen?: (entry: TranscriptEntry, turn: Turn) => void;
 }
 
 /** The turns and gaps of a Transcript in time order, with search results marked. With `onListen`, each turn is a button that plays it. */
-export function TurnList({ entries, results, current, onListen }: TurnListProps) {
+export function TurnList({ entries, speakerOf, results, current, onListen }: TurnListProps) {
   const byEntry = groupByEntry(results);
   return (
     <ol className="turn-list">
@@ -65,11 +67,11 @@ export function TurnList({ entries, results, current, onListen }: TurnListProps)
           <li key={index} className="turn">
             {onListen === undefined ? (
               <div className="turn-body">
-                <TurnText entry={entry} turn={turn} results={byEntry.get(index) ?? none} current={current} />
+                <TurnText entry={entry} turn={turn} speaker={speakerOf(turn.voice)} results={byEntry.get(index) ?? none} current={current} />
               </div>
             ) : (
               <button type="button" className="turn-body" onClick={() => onListen(entry, turn)}>
-                <TurnText entry={entry} turn={turn} results={byEntry.get(index) ?? none} current={current} />
+                <TurnText entry={entry} turn={turn} speaker={speakerOf(turn.voice)} results={byEntry.get(index) ?? none} current={current} />
               </button>
             )}
           </li>

@@ -63,7 +63,8 @@ func TestAcceptanceTheOrganizerAddsInternalAndExternalParticipantsAndAnInternalO
 	if res := s.m.readMeeting(s.outsider.session, id); res.status != http.StatusOK || res.field(t, "title") != "Planejamento" {
 		t.Errorf("the internal participant of another Department reads: %d %s", res.status, res.body)
 	}
-	if res := s.m.listParticipants(s.outsider.session, id); res.status != http.StatusOK || res.participantCount(t) != 3 {
+	if res := s.m.listParticipants(s.outsider.session, id); res.status != http.StatusOK || res.participantCount(t) != 3 ||
+		strings.Count(string(res.body), `"name":"`) != 3 {
 		t.Errorf("the internal participant lists: %d %s", res.status, res.body)
 	}
 }

@@ -1,6 +1,6 @@
 import type { LoginAttempt, Session } from "../auth/sessionApi.ts";
 import type { AccountCreated, EmailProof, InvitationView } from "../invitations/invitationApi.ts";
-import type { Meeting, Profile } from "../meetings/meetingsApi.ts";
+import type { Meeting, ParticipantList, Profile } from "../meetings/meetingsApi.ts";
 import type { RecordingNotice, StartedRecording, TakenOverRecording } from "../recording/recordingApi.ts";
 import type { Transcript } from "../transcripts/transcriptApi.ts";
 import { exactObject, flag, listOf, nullable, number, object, oneOf, text, type Shape } from "./shape.ts";
@@ -37,11 +37,17 @@ const meetingShape: Shape<Meeting> = object(
     }),
   },
 );
+const participantsShape: Shape<ParticipantList> = object({
+  participants: listOf(object({ id: text, internal: flag }, { membership_id: text, name: text, role: text })),
+});
+
 const transcriptShape: Shape<Transcript> = object(
   {
     status: oneOf("unavailable", "in_progress", "ready", "failed"),
     voices_need_checking: flag,
     can_retry: flag,
+    can_correct: flag,
+    voices: listOf(object({ voice: text }, { name: text })),
     entries: listOf(
       object(
         { kind: oneOf("turn", "gap"), start_ms: number, end_ms: number },
@@ -225,6 +231,15 @@ export const endpoints: readonly Endpoint[] = [
   },
   { name: "transcript", method: "GET", path: `${meetingsPath}/transcript`, request: null, responses: { 200: transcriptShape } },
   { name: "retry transcript", method: "POST", path: `${meetingsPath}/transcript/retry`, request: null, responses: { 200: transcriptShape } },
+  {
+    name: "name voice",
+    method: "PUT",
+    path: `${meetingsPath}/transcript/voices/:voice/name`,
+    request: exactObject({ name: text }),
+    responses: { 200: transcriptShape },
+  },
+  { name: "unname voice", method: "DELETE", path: `${meetingsPath}/transcript/voices/:voice/name`, request: null, responses: { 200: transcriptShape } },
+  { name: "participants", method: "GET", path: `${meetingsPath}/participants`, request: null, responses: { 200: participantsShape } },
   { name: "audio segment", method: "GET", path: `${meetingsPath}/audio/segments/:segment`, request: null, responses: { 200: null } },
 ];
 

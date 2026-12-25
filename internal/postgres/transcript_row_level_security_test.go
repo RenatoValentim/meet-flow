@@ -7,15 +7,19 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func transcriptTables() []string { return []string{"transcripts", "transcript_turns"} }
+func transcriptTables() []string {
+	return []string{"transcripts", "transcript_turns", "transcript_voice_names"}
+}
 
 func TestIntegrationTranscriptsAndTurnsAreVisibleOnlyInsideTheirOwnOrganization(t *testing.T) {
 	ctx := context.Background()
 	s := newExpirySetting(ctx, t)
 	for _, owner := range []tenant{s.first, s.second} {
 		id := s.seedTranscript(ctx, t, owner, "ready", storeNow())
-		tag, err := s.database.owner.Exec(ctx, seedTurn, id, owner.organization)
-		requireExec(t, tag, err)
+		for _, seed := range []string{seedTurn, seedVoiceName} {
+			tag, err := s.database.owner.Exec(ctx, seed, id, owner.organization)
+			requireExec(t, tag, err)
+		}
 	}
 
 	for _, c := range []struct {
@@ -42,14 +46,16 @@ func TestIntegrationTheTranscriptionScopeSeesOnlyTranscriptsInProgressAndChanges
 	s.seedTranscript(ctx, t, s.second, "in_progress", storeNow())
 	s.seedTranscript(ctx, t, s.second, "failed", storeNow())
 	ready := s.seedTranscript(ctx, t, s.second, "ready", storeNow())
-	tag, err := s.database.owner.Exec(ctx, seedTurn, ready, s.second.organization)
-	requireExec(t, tag, err)
+	for _, seed := range []string{seedTurn, seedVoiceName} {
+		tag, err := s.database.owner.Exec(ctx, seed, ready, s.second.organization)
+		requireExec(t, tag, err)
+	}
 
 	s.inScope(ctx, t, transcriptionScope, "on", func(tx pgx.Tx) {
 		if got := countIn(ctx, t, tx, "transcripts"); got != 2 {
 			t.Errorf("the transcription scope sees %d Transcripts, want 2", got)
 		}
-		for _, table := range append(organizationOwnedTables(), "meetings", "transcript_turns", "audio_chunks", "recording_segments") {
+		for _, table := range append(organizationOwnedTables(), "meetings", "transcript_turns", "transcript_voice_names", "audio_chunks", "recording_segments") {
 			if got := countIn(ctx, t, tx, table); got != 0 {
 				t.Errorf("the transcription scope sees %d rows of %s", got, table)
 			}
@@ -81,6 +87,10 @@ func TestIntegrationAnActiveOrganizationCannotWriteATranscriptOrATurnForAnother(
 	s.inScope(ctx, t, activeOrganization, s.first.organization, func(tx pgx.Tx) {
 		_, err := tx.Exec(ctx, seedTurn, ready, s.second.organization)
 		requireRowSecurityRefusal(t, "turn", err)
+	})
+	s.inScope(ctx, t, activeOrganization, s.first.organization, func(tx pgx.Tx) {
+		_, err := tx.Exec(ctx, seedVoiceName, ready, s.second.organization)
+		requireRowSecurityRefusal(t, "voice name", err)
 	})
 }
 

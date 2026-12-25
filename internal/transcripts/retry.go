@@ -66,16 +66,9 @@ type RetryStore interface {
 func (s *Service) Retry(
 	ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string,
 ) (Transcript, error) {
-	meeting, mayEdit, err := s.Meetings.ReadWithEditRight(ctx, member, id, rawMeeting)
+	meeting, stored, err := s.editable(ctx, member, id, rawMeeting)
 	if err != nil {
 		return Transcript{}, err
-	}
-	if !mayEdit {
-		return Transcript{}, meetings.ErrEditDenied
-	}
-	stored, err := s.Store.FindTranscript(ctx, id, meeting.ID)
-	if err != nil {
-		return Transcript{}, fmt.Errorf("find transcript: %w", err)
 	}
 	if stored.Status == StatusFailed {
 		if err := s.retry(ctx, member, meeting, stored); err != nil {
@@ -90,18 +83,13 @@ func (s *Service) retry(ctx context.Context, member organizations.Member, meetin
 	if err := s.checkRetry(meeting, stored, now); err != nil {
 		return err
 	}
-	record, err := s.newID()
+	of := Waiting{Organization: meeting.Organization, Meeting: meeting.ID}
+	record, err := s.recordOf(member, of, audit.ActionTranscriptRetried)
 	if err != nil {
 		return err
 	}
-	_, err = s.Retries.RetryTranscript(ctx, NewRetry{
-		Waiting: Waiting{Organization: meeting.Organization, Meeting: meeting.ID}, At: now, Since: now.Add(-retryWindow), Limit: MaxRetriesADay,
-		Record: audit.Record{
-			ID: record, Actor: member.User, Action: audit.ActionTranscriptRetried, OrganizationID: string(meeting.Organization),
-			OccurredAt: now, MeetingID: string(meeting.ID),
-		},
-	})
-	if err != nil {
+	retry := NewRetry{Waiting: of, At: now, Since: now.Add(-retryWindow), Limit: MaxRetriesADay, Record: record}
+	if _, err := s.Retries.RetryTranscript(ctx, retry); err != nil {
 		return fmt.Errorf("retry transcript: %w", err)
 	}
 	return nil

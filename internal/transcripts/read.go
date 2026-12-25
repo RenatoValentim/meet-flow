@@ -31,7 +31,12 @@ func (s *Service) Read(
 		}
 		return unread, nil
 	}
-	turns, err := s.openTurns(Waiting{Organization: id, Meeting: meeting.ID}, stored.Turns)
+	of := Waiting{Organization: id, Meeting: meeting.ID}
+	turns, err := s.openTurns(of, stored.Turns)
+	if err != nil {
+		return Transcript{}, err
+	}
+	voices, err := s.openVoices(of, stored)
 	if err != nil {
 		return Transcript{}, err
 	}
@@ -41,5 +46,6 @@ func (s *Service) Read(
 	}
 	return Transcript{
 		Status: StatusReady, Entries: inTimeOrder(turns, gaps), VoicesNeedChecking: stored.VoicesNeedChecking,
+		Voices: voices, CanCorrect: mayEdit,
 	}, nil
 }

@@ -58,7 +58,7 @@ func TestComponentAReadyTranscriptIsReadWithItsGapsInTheirPlace(t *testing.T) {
 		{Turn: &transcripts.Turn{End: 10 * time.Second, Voice: 1, Text: "antes"}},
 		{Gap: &meetings.Span{Start: 10 * time.Second, End: 20 * time.Second}},
 		{Turn: &transcripts.Turn{Start: 20 * time.Second, End: 25 * time.Second, Voice: 1, Text: "depois"}},
-	}}
+	}, Voices: []transcripts.IdentifiedVoice{{Voice: 1}}}
 	if err != nil || !reflect.DeepEqual(read, want) {
 		t.Fatalf("read %+v (%v)", read, err)
 	}

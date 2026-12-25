@@ -23,8 +23,9 @@ const (
 		SELECT mt.id, $2, $3, $4, $5 FROM meetings mt WHERE mt.id = $1
 		RETURNING id::text`
 	selectParticipantID = `SELECT id::text FROM meeting_participants WHERE meeting_id = $1 AND membership_id = $2`
-	selectParticipants  = `SELECT id::text, COALESCE(membership_id::text, ''), COALESCE(name, ''), role
-		FROM meeting_participants WHERE meeting_id = $1 ORDER BY created_at, id`
+	selectParticipants  = `SELECT p.id::text, COALESCE(p.membership_id::text, ''), COALESCE(p.name, m.name, ''), p.role
+		FROM meeting_participants p LEFT JOIN memberships m ON m.id = p.membership_id
+		WHERE p.meeting_id = $1 ORDER BY p.created_at, p.id`
 	selectIsParticipant = `SELECT EXISTS (SELECT 1 FROM meeting_participants WHERE meeting_id = $1 AND membership_id = $2)`
 )
 
