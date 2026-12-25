@@ -32,3 +32,23 @@ export function useRetryTranscript(organizationId: string, meetingId: string) {
     onError: () => void queryClient.invalidateQueries({ queryKey }),
   });
 }
+
+export interface VoiceName {
+  voice: string;
+  /** Who the voice is, or null to take the name back. */
+  name: string | null;
+}
+
+/** Says who a voice is, in all its turns, or takes that back. Without a connection it fails at once. */
+export function useNameVoice(organizationId: string, meetingId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: ({ voice, name }: VoiceName) => {
+      const path = `${transcriptPath(organizationId, meetingId)}/voices/${encodeURIComponent(voice)}/name`;
+      return name === null ? api.delete<Transcript>(path) : api.put<Transcript>(path, { name });
+    },
+    onSuccess: (transcript) => queryClient.setQueryData(transcriptKey(organizationId, meetingId), transcript),
+  });
+}

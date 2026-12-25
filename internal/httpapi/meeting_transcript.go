@@ -12,6 +12,10 @@ import (
 const (
 	routeReadTranscript  = "GET /organizations/{organization}/meetings/{meeting}/transcript"
 	routeRetryTranscript = "POST /organizations/{organization}/meetings/{meeting}/transcript/retry"
+	routeNameVoice       = "PUT /organizations/{organization}/meetings/{meeting}/transcript/voices/{voice}/name"
+	routeUnnameVoice     = "DELETE /organizations/{organization}/meetings/{meeting}/transcript/voices/{voice}/name"
+
+	pathVoice = "voice"
 
 	entryTurn entryKind = "turn"
 	entryGap  entryKind = "gap"
@@ -19,10 +23,12 @@ const (
 
 type entryKind string
 
-// Transcripts reads the Transcript of a meeting and retries a failed one.
+// Transcripts reads the Transcript of a meeting, retries a failed one, and says who its voices are.
 type Transcripts interface {
 	Read(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (transcripts.Transcript, error)
 	Retry(ctx context.Context, member organizations.Member, id organizations.ID, meeting string) (transcripts.Transcript, error)
+	NameVoice(ctx context.Context, member organizations.Member, id organizations.ID, meeting, voice, name string) (transcripts.Transcript, error)
+	UnnameVoice(ctx context.Context, member organizations.Member, id organizations.ID, meeting, voice string) (transcripts.Transcript, error)
 }
 
 type transcriptResponse struct {
@@ -30,7 +36,14 @@ type transcriptResponse struct {
 	VoicesNeedChecking bool            `json:"voices_need_checking"`
 	CanRetry           bool            `json:"can_retry"`
 	RetryFrom          *time.Time      `json:"retry_from,omitempty"`
+	CanCorrect         bool            `json:"can_correct"`
+	Voices             []voiceResponse `json:"voices"`
 	Entries            []entryResponse `json:"entries"`
+}
+
+type voiceResponse struct {
+	Voice string `json:"voice"`
+	Name  string `json:"name,omitempty"`
 }
 
 type entryResponse struct {
@@ -49,16 +62,18 @@ type turnResponse struct {
 	OffsetMillis   int64  `json:"segment_offset_ms"`
 }
 
-// WithTranscripts adds the routes that read the Transcript of a meeting and retry a failed one, both with the
-// same answer: 200 with status
-// "unavailable", "in_progress", "ready", or "failed", and never lets the answer be cached. entries is empty
+// WithTranscripts adds the routes that read the Transcript of a meeting, retry a failed one, and name a voice
+// or take its name back, all with the same answer: 200 with status "unavailable", "in_progress", "ready", or "failed", and never lets the answer be cached. entries is empty
 // unless the status is "ready", and holds the turns and the gaps of the recording in time order. A
 // turn starts segment_offset_ms into the audio of its segment. can_retry is true only for a person who may
-// retry it now, and retry_from says when that person may, once the daily limit is reached.
+// retry it now, and retry_from says when that person may, once the daily limit is reached. voices lists the
+// voices heard, each with the name a person gave it, and can_correct tells whether this person may name them.
 func WithTranscripts(service Transcripts) Option {
 	return func(a *api, mux *http.ServeMux) {
 		mux.HandleFunc(routeReadTranscript, a.answerTranscript(service.Read))
 		mux.HandleFunc(routeRetryTranscript, a.answerTranscript(service.Retry))
+		mux.HandleFunc(routeNameVoice, a.nameVoice(service))
+		mux.HandleFunc(routeUnnameVoice, a.unnameVoice(service))
 	}
 }
 
@@ -75,15 +90,23 @@ func (a *api) answerTranscript(act transcriptAction) http.HandlerFunc {
 			a.writeFailure(w, r, err)
 			return
 		}
-		w.Header().Set(cacheControlHeader, privateNoStore)
-		writeJSON(w, http.StatusOK, presentTranscript(found))
+		writeTranscript(w, found)
 	}
+}
+
+func writeTranscript(w http.ResponseWriter, found transcripts.Transcript) {
+	w.Header().Set(cacheControlHeader, privateNoStore)
+	writeJSON(w, http.StatusOK, presentTranscript(found))
 }
 
 func presentTranscript(transcript transcripts.Transcript) transcriptResponse {
 	response := transcriptResponse{
 		Status: string(transcript.Status), VoicesNeedChecking: transcript.VoicesNeedChecking, CanRetry: transcript.Retry.Allowed,
+		CanCorrect: transcript.CanCorrect, Voices: make([]voiceResponse, 0, len(transcript.Voices)),
 		Entries: make([]entryResponse, 0, len(transcript.Entries)),
+	}
+	for _, voice := range transcript.Voices {
+		response.Voices = append(response.Voices, voiceResponse{Voice: voice.Voice.Label(), Name: voice.Name})
 	}
 	if from := transcript.Retry.From; !from.IsZero() {
 		response.RetryFrom = &from

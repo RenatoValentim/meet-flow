@@ -22,7 +22,7 @@ func TestAcceptanceAFinishedRecordingBecomesATranscriptWithNoActionFromAnyone(t 
 	if len(failures)+len(again) != 0 || len(s.speech.jobs) != 1 || waiting.Status != "in_progress" || len(waiting.Entries) != 0 {
 		t.Fatalf("failures %+v %+v, %d jobs, before %+v", failures, again, len(s.speech.jobs), waiting)
 	}
-	want := transcriptView{Status: "ready", Entries: []entryView{
+	want := transcriptView{Status: "ready", Voices: []voiceView{{Voice: "A"}, {Voice: "B"}}, Entries: []entryView{
 		{Kind: "turn", EndMillis: 4000, Turn: turnView{Voice: "A", Text: spokenInTheRoom, Segment: 1}},
 		{Kind: "turn", StartMillis: 4000, EndMillis: 10000, Turn: turnView{Voice: "B", Text: answeredInTheRoom, Overlapping: true, Segment: 1, OffsetMillis: 4000}},
 		{Kind: "gap", StartMillis: 15000, EndMillis: 40000},
@@ -31,6 +31,7 @@ func TestAcceptanceAFinishedRecordingBecomesATranscriptWithNoActionFromAnyone(t 
 	for name, session := range map[string]string{
 		"organizer": s.collaborator.session, "manager": s.manager.session, "reader": s.reader.session, "auditor": s.auditor.session,
 	} {
+		want.CanCorrect = name == "organizer" || name == "manager"
 		if got := s.transcriptAs(t, session); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s reads %+v, want %+v", name, got, want)
 		}

@@ -108,7 +108,7 @@ func TestIntegrationACompletedTranscriptIsStoredOnceWithItsTurnsInOrderAndOneAud
 	}
 
 	found := s.transcript(ctx, t, s.first, id)
-	want := transcripts.StoredTranscript{Status: transcripts.StatusReady, VoicesNeedChecking: true, Turns: completion.Turns, RetriedAt: []time.Time{}}
+	want := transcripts.StoredTranscript{Status: transcripts.StatusReady, VoicesNeedChecking: true, Turns: completion.Turns, RetriedAt: []time.Time{}, VoiceNames: []transcripts.SealedVoiceName{}}
 	if !stored || again || !reflect.DeepEqual(found, want) || s.transcriptRecords(ctx, t, id) != 1 {
 		t.Errorf("stored %v, again %v, %d records, found %+v, want %+v", stored, again, s.transcriptRecords(ctx, t, id), found, want)
 	}

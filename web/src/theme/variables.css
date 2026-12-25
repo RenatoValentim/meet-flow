@@ -171,7 +171,7 @@ ion-badge {
   top: calc(-1 * var(--ion-padding, 16px));
 }
 
-.transcript-search input {
+.text-control {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -184,12 +184,12 @@ ion-badge {
   font-size: 1.0625rem;
 }
 
-.transcript-search input::placeholder {
+.text-control::placeholder {
   color: var(--app-text-muted);
   opacity: 1;
 }
 
-.transcript-search input:focus-visible {
+.text-control:focus-visible {
   outline: 2px solid var(--ion-color-primary);
   outline-offset: -1px;
 }
@@ -219,6 +219,72 @@ mark {
 mark.current-result {
   background: #ffcc00;
   color: #000000;
+}
+
+.voice-list {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--app-radius-control);
+  background: var(--app-surface);
+}
+
+.voice-list > li + li {
+  border-top: 1px solid var(--app-page-background);
+}
+
+.voice {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--app-radius-control);
+  background: transparent;
+  color: var(--ion-text-color);
+  font: inherit;
+  text-align: start;
+}
+
+.voice:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: -2px;
+}
+
+.voice-first-words {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--app-text-muted);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voice-form {
+  padding: 0 16px 12px;
+}
+
+.voice-form p {
+  margin: 0 0 4px;
+}
+
+.voice-form label {
+  display: block;
+  margin: 8px 0 4px;
+}
+
+.voice-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+}
+
+.voice-choices ion-button {
+  min-height: 44px;
+  max-width: 100%;
+  text-transform: none;
 }
 
 .turn-list {
@@ -260,6 +326,16 @@ button.turn-body:focus-visible {
   display: flex;
   gap: 8px;
   align-items: baseline;
+}
+
+.turn-heading > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.turn-heading time,
+.voice .turn-heading strong {
+  flex-shrink: 0;
 }
 
 .turn-heading time,

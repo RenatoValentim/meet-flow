@@ -82,6 +82,7 @@ func TestIntegrationInternalAndExternalParticipantsAreStoredAndListedInOrder(t *
 		}
 		listed[i].ID = ""
 	}
+	want[0].Name = "Person"
 	if err != nil || fmt.Sprint(listed) != fmt.Sprint(want) {
 		t.Fatalf("listed %+v, error %v, want %+v", listed, err, want)
 	}

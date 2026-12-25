@@ -11,6 +11,8 @@ import { TurnList } from "./TurnList.tsx";
 import { useTranscript } from "./useTranscript.ts";
 import { useTranscriptSearch } from "./useTranscriptSearch.ts";
 import { useTurnAudio } from "./useTurnAudio.ts";
+import { voiceLabels } from "./voiceLabel.ts";
+import { VoiceList } from "./VoiceList.tsx";
 
 const text = messages.transcript;
 
@@ -25,11 +27,12 @@ interface ListenableTurnsProps {
   organizationId: string;
   meetingId: string;
   entries: TranscriptEntry[];
+  speakerOf: (voice: string) => string;
   search: ReturnType<typeof useTranscriptSearch>;
   fetcher?: AudioFetcher | undefined;
 }
 
-function ListenableTurns({ organizationId, meetingId, entries, search, fetcher }: ListenableTurnsProps) {
+function ListenableTurns({ organizationId, meetingId, entries, speakerOf, search, fetcher }: ListenableTurnsProps) {
   const { player, loading, error, playFrom, reportUnplayable } = useTurnAudio(organizationId, meetingId, fetcher);
   const [touched, setTouched] = useState<string | null>(null);
   const label = `${text.playingFrom} ${touched ?? ""}`;
@@ -38,6 +41,7 @@ function ListenableTurns({ organizationId, meetingId, entries, search, fetcher }
       <p>{text.touchToListen}</p>
       <TurnList
         entries={entries}
+        speakerOf={speakerOf}
         results={search.results}
         current={search.current}
         onListen={(entry, turn) => {
@@ -61,6 +65,7 @@ function ListenableTurns({ organizationId, meetingId, entries, search, fetcher }
 
 function Ready({ transcript, organizationId, meeting, fetcher }: TranscriptProps & { transcript: Transcript }) {
   const search = useTranscriptSearch(transcript.entries);
+  const speakerOf = voiceLabels(transcript.voices);
   if (!transcript.entries.some((entry) => entry.kind === "turn")) {
     return <p>{text.noSpeech}</p>;
   }
@@ -74,13 +79,21 @@ function Ready({ transcript, organizationId, meeting, fetcher }: TranscriptProps
           {text.voicesNeedChecking}
         </p>
       )}
+      {transcript.can_correct && <VoiceList organizationId={organizationId} meetingId={meeting.id} transcript={transcript} />}
       <TranscriptSearch search={search} />
       {meeting.audio_state === "available" ? (
-        <ListenableTurns organizationId={organizationId} meetingId={meeting.id} entries={transcript.entries} search={search} fetcher={fetcher} />
+        <ListenableTurns
+          organizationId={organizationId}
+          meetingId={meeting.id}
+          entries={transcript.entries}
+          speakerOf={speakerOf}
+          search={search}
+          fetcher={fetcher}
+        />
       ) : (
         <>
           <p>{text.audioGone}</p>
-          <TurnList entries={transcript.entries} results={search.results} current={search.current} />
+          <TurnList entries={transcript.entries} speakerOf={speakerOf} results={search.results} current={search.current} />
         </>
       )}
     </>

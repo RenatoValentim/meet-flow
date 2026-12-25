@@ -22,7 +22,8 @@ const (
 // ParticipantID identifies a participant of a meeting. It is a random identifier and never changes.
 type ParticipantID string
 
-// Participant is a person invited to a meeting. An internal participant has a Membership and no Name.
+// Participant is a person invited to a meeting. An internal participant has a Membership, and its
+// Name is the one of that Membership, filled in only when participants are listed.
 // An external participant has a Name and an optional Role, and never has a login or access.
 type Participant struct {
 	ID         ParticipantID

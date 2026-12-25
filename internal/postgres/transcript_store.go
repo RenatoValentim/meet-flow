@@ -23,6 +23,7 @@ const (
 	selectTranscript = `SELECT status, voices_need_checking, retried_at FROM transcripts WHERE meeting_id = $1`
 	selectTurns      = `SELECT start_ms, end_ms, segment, audio_offset_ms, voice, sealed_text, overlapping, unintelligible
 		FROM transcript_turns WHERE meeting_id = $1 ORDER BY position`
+	selectVoiceNames = `SELECT voice, sealed_name FROM transcript_voice_names WHERE meeting_id = $1 ORDER BY voice`
 )
 
 // CompleteTranscript stores the turns of completion, marks the Transcript as ready, and stores
@@ -64,7 +65,7 @@ func storeTurns(ctx context.Context, tx pgx.Tx, meeting meetings.MeetingID, turn
 	return tx.SendBatch(ctx, batch).Close()
 }
 
-// FindTranscript returns the Transcript of meeting with its turns in order, within the scope of
+// FindTranscript returns the Transcript of meeting with its turns in order and its named voices, within the scope of
 // organization, or one with transcripts.StatusUnavailable when that Organization keeps none for it.
 func (s *Store) FindTranscript(
 	ctx context.Context, organization organizations.ID, meeting meetings.MeetingID,
@@ -79,7 +80,13 @@ func (s *Store) FindTranscript(
 		if err != nil {
 			return err
 		}
-		found.Turns, err = pgx.CollectRows(rows, scanTurn)
+		if found.Turns, err = pgx.CollectRows(rows, scanTurn); err != nil {
+			return err
+		}
+		if rows, err = tx.Query(ctx, selectVoiceNames, string(meeting)); err != nil {
+			return err
+		}
+		found.VoiceNames, err = pgx.CollectRows(rows, scanVoiceName)
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

@@ -17,6 +17,12 @@ export interface TranscriptEntry {
   turn?: Turn;
 }
 
+/** A voice heard in the recording and, once a person said who it is, the name. */
+export interface IdentifiedVoice {
+  voice: string;
+  name?: string;
+}
+
 export interface Transcript {
   status: TranscriptStatus;
   voices_need_checking: boolean;
@@ -24,6 +30,9 @@ export interface Transcript {
   can_retry: boolean;
   /** When this User may ask again, once the daily limit was reached. */
   retry_from?: string;
+  /** Whether this User may correct a ready Transcript and name its voices. */
+  can_correct: boolean;
+  voices: IdentifiedVoice[];
   entries: TranscriptEntry[];
 }
 

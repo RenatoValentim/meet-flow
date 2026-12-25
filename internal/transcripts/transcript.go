@@ -44,10 +44,13 @@ type Entry struct {
 // Transcript is what a person reads. Entries is empty unless Status is StatusReady, and a ready
 // Transcript with no turn is a recording with no speech. VoicesNeedChecking tells that one person may
 // appear as different voices, because the service could not follow voices between segments. Retry is empty
-// unless Status is StatusFailed and the person may edit the meeting.
+// unless Status is StatusFailed and the person may edit the meeting. Voices are the voices heard, in the order
+// of their labels, and CanCorrect tells whether the person may correct a ready Transcript.
 type Transcript struct {
 	Status             Status
 	Entries            []Entry
 	VoicesNeedChecking bool
 	Retry              RetryOffer
+	Voices             []IdentifiedVoice
+	CanCorrect         bool
 }
