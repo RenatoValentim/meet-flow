@@ -22,11 +22,12 @@ const (
 )
 
 // Turn is one uninterrupted stretch of speech by one voice. Start and End are counted from the recording
-// start. Overlapping marks speech with someone else speaking at the same time, and Unintelligible speech
+// start, and Audio is where Start is in the recorded audio. Overlapping marks speech with someone else speaking at the same time, and Unintelligible speech
 // the service could not understand, whose Text may be empty.
 type Turn struct {
 	Start          time.Duration
 	End            time.Duration
+	Audio          AudioPosition
 	Voice          Voice
 	Text           string
 	Overlapping    bool

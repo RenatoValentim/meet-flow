@@ -22,10 +22,10 @@ func TestAcceptanceAFinishedRecordingBecomesATranscriptWithNoActionFromAnyone(t 
 		t.Fatalf("failures %+v %+v, %d jobs, before %+v", failures, again, len(s.speech.jobs), waiting)
 	}
 	want := transcriptView{Status: "ready", Entries: []entryView{
-		{Kind: "turn", EndMillis: 4000, Voice: "A", Text: spokenInTheRoom},
-		{Kind: "turn", StartMillis: 4000, EndMillis: 10000, Voice: "B", Text: answeredInTheRoom, Overlapping: true},
+		{Kind: "turn", EndMillis: 4000, Turn: turnView{Voice: "A", Text: spokenInTheRoom, Segment: 1}},
+		{Kind: "turn", StartMillis: 4000, EndMillis: 10000, Turn: turnView{Voice: "B", Text: answeredInTheRoom, Overlapping: true, Segment: 1, OffsetMillis: 4000}},
 		{Kind: "gap", StartMillis: 15000, EndMillis: 40000},
-		{Kind: "turn", StartMillis: 41000, EndMillis: 45000, Voice: "A", Unintelligible: true},
+		{Kind: "turn", StartMillis: 41000, EndMillis: 45000, Turn: turnView{Voice: "A", Unintelligible: true, Segment: 2, OffsetMillis: 1000}},
 	}}
 	for name, session := range map[string]string{
 		"organizer": s.collaborator.session, "manager": s.manager.session, "reader": s.reader.session, "auditor": s.auditor.session,
@@ -121,7 +121,7 @@ func TestAcceptanceVoicesTheServiceCouldNotFollowBetweenSegmentsAreShownAsNeedin
 	s.transcribe(t)
 
 	got := s.transcript(t)
-	if !got.VoicesNeedChecking || len(got.Entries) != 4 || got.Entries[3].Voice != "C" {
+	if !got.VoicesNeedChecking || len(got.Entries) != 4 || got.Entries[3].Turn.Voice != "C" {
 		t.Fatalf("transcript %+v", got)
 	}
 }

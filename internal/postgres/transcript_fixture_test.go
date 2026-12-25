@@ -17,8 +17,8 @@ const (
 	transcriptionScope = "meet_flow.transcription_scope"
 	seedTranscript     = `INSERT INTO transcripts (meeting_id, organization_id, status, requested_at, ready_at)
 		VALUES ($1, $2, $3, $4, CASE WHEN $3 = 'ready' THEN now() END)`
-	seedTurn = `INSERT INTO transcript_turns (meeting_id, position, organization_id, start_ms, end_ms, voice, sealed_text, overlapping, unintelligible)
-		VALUES ($1, 1, $2, 0, 1000, 1, 'sealed', false, false)`
+	seedTurn = `INSERT INTO transcript_turns (meeting_id, position, organization_id, start_ms, end_ms, segment, audio_offset_ms, voice, sealed_text, overlapping, unintelligible)
+		VALUES ($1, 1, $2, 0, 1000, 1, 0, 1, 'sealed', false, false)`
 	countTranscriptAudit = `SELECT count(*) FROM audit_records WHERE meeting_id = $1 AND action = 'transcript_ready' AND actor_user_id IS NULL`
 )
 
@@ -77,8 +77,8 @@ func completionOf(claim transcripts.Claim) transcripts.Completion {
 	return transcripts.Completion{
 		Claim: claim, At: claim.At.Add(time.Minute), VoicesNeedChecking: true,
 		Turns: []transcripts.SealedTurn{
-			{Turn: transcripts.Turn{Start: 0, End: 1500 * time.Millisecond, Voice: 1, Overlapping: true}, SealedText: []byte("one")},
-			{Turn: transcripts.Turn{Start: 2 * time.Second, End: 3 * time.Second, Voice: 2, Unintelligible: true}, SealedText: []byte{}},
+			{Turn: transcripts.Turn{Start: 0, End: 1500 * time.Millisecond, Audio: transcripts.AudioPosition{Segment: 1}, Voice: 1, Overlapping: true}, SealedText: []byte("one")},
+			{Turn: transcripts.Turn{Start: 2 * time.Second, End: 3 * time.Second, Audio: transcripts.AudioPosition{Segment: 2, Offset: 500 * time.Millisecond}, Voice: 2, Unintelligible: true}, SealedText: []byte{}},
 		},
 		Record: audit.Record{
 			ID: uuid.NewString(), Action: audit.ActionTranscriptReady, OrganizationID: string(claim.Organization),

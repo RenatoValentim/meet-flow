@@ -25,37 +25,49 @@ func arrange(speech Speech, segments []meetings.RecordedSegment) ([]Turn, error)
 	voices := map[speaker]Voice{}
 	turns := make([]Turn, 0, len(spoken))
 	for _, turn := range spoken {
-		who := speaker{name: turn.Speaker}
+		who := speaker{name: turn.spoken.Speaker}
 		if !speech.SpeakersMatchAcrossSegments {
-			who.segment = turn.Segment
+			who.segment = turn.spoken.Segment
 		}
 		if voices[who] == 0 {
 			voices[who] = Voice(len(voices) + 1)
 		}
-		turns = append(turns, Turn{
-			Start: turn.Start, End: turn.End, Voice: voices[who], Text: turn.Text,
-			Overlapping: turn.Overlapping, Unintelligible: turn.Unintelligible,
-		})
+		turns = append(turns, turn.as(voices[who]))
 	}
 	return turns, nil
 }
 
-func onTimeline(turns []SpokenTurn, segments []meetings.RecordedSegment) ([]SpokenTurn, error) {
+type placedTurn struct {
+	spoken       SpokenTurn
+	segmentStart time.Duration
+}
+
+func (p placedTurn) start() time.Duration { return p.segmentStart + p.spoken.Start }
+
+func (p placedTurn) end() time.Duration { return p.segmentStart + p.spoken.End }
+
+func (p placedTurn) as(voice Voice) Turn {
+	return Turn{
+		Start: p.start(), End: p.end(), Audio: AudioPosition{Segment: p.spoken.Segment, Offset: p.spoken.Start}, Voice: voice,
+		Text: p.spoken.Text, Overlapping: p.spoken.Overlapping, Unintelligible: p.spoken.Unintelligible,
+	}
+}
+
+func onTimeline(turns []SpokenTurn, segments []meetings.RecordedSegment) ([]placedTurn, error) {
 	starts := make(map[int]time.Duration, len(segments))
 	for _, segment := range segments {
 		starts[segment.Number] = segment.Place.Start
 	}
-	placed := slices.Clone(turns)
-	for i, turn := range placed {
+	placed := make([]placedTurn, 0, len(turns))
+	for _, turn := range turns {
 		start, known := starts[turn.Segment]
 		if !known || turn.Start < 0 || turn.End < turn.Start {
 			return nil, ErrMalformedSpeech
 		}
-		placed[i].Start += start
-		placed[i].End += start
+		placed = append(placed, placedTurn{spoken: turn, segmentStart: start})
 	}
-	slices.SortStableFunc(placed, func(a, b SpokenTurn) int {
-		return cmp.Or(cmp.Compare(a.Start, b.Start), cmp.Compare(a.End, b.End))
+	slices.SortStableFunc(placed, func(a, b placedTurn) int {
+		return cmp.Or(cmp.Compare(a.start(), b.start()), cmp.Compare(a.end(), b.end()))
 	})
 	return placed, nil
 }

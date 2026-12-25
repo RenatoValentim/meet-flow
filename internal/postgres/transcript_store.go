@@ -17,12 +17,11 @@ const (
 	lockAvailableAudio = `SELECT id::text FROM meetings WHERE id = $1 AND audio_state = 'available' FOR SHARE`
 	completeTranscript = `UPDATE transcripts SET status = 'ready', held_until = NULL, ready_at = $3, voices_need_checking = $4
 		WHERE meeting_id = $1 AND job_id = $2 AND status = 'in_progress'`
-	insertTurns = `INSERT INTO transcript_turns (meeting_id, position, start_ms, end_ms, voice, sealed_text, overlapping, unintelligible)
-		SELECT $1, t.position, t.start_ms, t.end_ms, t.voice, t.sealed_text, t.overlapping, t.unintelligible
-		FROM unnest($2::bigint[], $3::bigint[], $4::int[], $5::bytea[], $6::boolean[], $7::boolean[])
-			WITH ORDINALITY AS t(start_ms, end_ms, voice, sealed_text, overlapping, unintelligible, position)`
+	insertTurn = `INSERT INTO transcript_turns
+		(meeting_id, position, start_ms, end_ms, segment, audio_offset_ms, voice, sealed_text, overlapping, unintelligible)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
 	selectTranscript = `SELECT status, voices_need_checking FROM transcripts WHERE meeting_id = $1`
-	selectTurns      = `SELECT start_ms, end_ms, voice, sealed_text, overlapping, unintelligible
+	selectTurns      = `SELECT start_ms, end_ms, segment, audio_offset_ms, voice, sealed_text, overlapping, unintelligible
 		FROM transcript_turns WHERE meeting_id = $1 ORDER BY position`
 )
 
@@ -57,14 +56,12 @@ func (s *Store) CompleteTranscript(ctx context.Context, completion transcripts.C
 }
 
 func storeTurns(ctx context.Context, tx pgx.Tx, meeting meetings.MeetingID, turns []transcripts.SealedTurn) error {
-	starts, ends, voices := make([]int64, len(turns)), make([]int64, len(turns)), make([]int, len(turns))
-	texts, overlapping, unintelligible := make([][]byte, len(turns)), make([]bool, len(turns)), make([]bool, len(turns))
+	batch := &pgx.Batch{}
 	for i, turn := range turns {
-		starts[i], ends[i], voices[i] = turn.Start.Milliseconds(), turn.End.Milliseconds(), int(turn.Voice)
-		texts[i], overlapping[i], unintelligible[i] = turn.SealedText, turn.Overlapping, turn.Unintelligible
+		batch.Queue(insertTurn, string(meeting), i+1, turn.Start.Milliseconds(), turn.End.Milliseconds(), turn.Audio.Segment,
+			turn.Audio.Offset.Milliseconds(), int(turn.Voice), turn.SealedText, turn.Overlapping, turn.Unintelligible)
 	}
-	_, err := tx.Exec(ctx, insertTurns, string(meeting), starts, ends, voices, texts, overlapping, unintelligible)
-	return err
+	return tx.SendBatch(ctx, batch).Close()
 }
 
 // FindTranscript returns the Transcript of meeting with its turns in order, within the scope of
@@ -96,9 +93,10 @@ func (s *Store) FindTranscript(
 
 func scanTurn(row pgx.CollectableRow) (transcripts.SealedTurn, error) {
 	var turn transcripts.SealedTurn
-	var start, end int64
-	err := row.Scan(&start, &end, (*int)(&turn.Voice), &turn.SealedText, &turn.Overlapping, &turn.Unintelligible)
+	var start, end, offset int64
+	err := row.Scan(&start, &end, &turn.Audio.Segment, &offset, (*int)(&turn.Voice), &turn.SealedText, &turn.Overlapping, &turn.Unintelligible)
 	turn.Start, turn.End = time.Duration(start)*time.Millisecond, time.Duration(end)*time.Millisecond
+	turn.Audio.Offset = time.Duration(offset) * time.Millisecond
 	return turn, err
 }
 

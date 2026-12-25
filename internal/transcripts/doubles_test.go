@@ -93,6 +93,10 @@ func (f *fakeJobs) CompleteTranscript(_ context.Context, completion transcripts.
 	return true, nil
 }
 
+func at(segment int, offset time.Duration) transcripts.AudioPosition {
+	return transcripts.AudioPosition{Segment: segment, Offset: offset}
+}
+
 type runSetting struct {
 	service *transcripts.Service
 	jobs    *fakeJobs

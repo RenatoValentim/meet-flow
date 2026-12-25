@@ -29,18 +29,25 @@ type transcriptResponse struct {
 }
 
 type entryResponse struct {
-	Kind           entryKind `json:"kind"`
-	StartMillis    int64     `json:"start_ms"`
-	EndMillis      int64     `json:"end_ms"`
-	Voice          string    `json:"voice,omitempty"`
-	Text           string    `json:"text,omitempty"`
-	Overlapping    bool      `json:"overlapping,omitempty"`
-	Unintelligible bool      `json:"unintelligible,omitempty"`
+	Kind        entryKind     `json:"kind"`
+	StartMillis int64         `json:"start_ms"`
+	EndMillis   int64         `json:"end_ms"`
+	Turn        *turnResponse `json:"turn,omitempty"`
+}
+
+type turnResponse struct {
+	Voice          string `json:"voice"`
+	Text           string `json:"text"`
+	Overlapping    bool   `json:"overlapping"`
+	Unintelligible bool   `json:"unintelligible"`
+	Segment        int    `json:"segment"`
+	OffsetMillis   int64  `json:"segment_offset_ms"`
 }
 
 // WithTranscripts adds the route that reads the Transcript of a meeting. It answers 200 with status
 // "unavailable", "in_progress", "ready", or "failed", and never lets the answer be cached. entries is empty
-// unless the status is "ready", and holds the turns and the gaps of the recording in time order.
+// unless the status is "ready", and holds the turns and the gaps of the recording in time order. A
+// turn starts segment_offset_ms into the audio of its segment.
 func WithTranscripts(reader TranscriptReader) Option {
 	return func(a *api, mux *http.ServeMux) {
 		a.transcripts = reader
@@ -79,7 +86,10 @@ func presentEntry(entry transcripts.Entry) entryResponse {
 	}
 	turn := entry.Turn
 	return entryResponse{
-		Kind: entryTurn, StartMillis: turn.Start.Milliseconds(), EndMillis: turn.End.Milliseconds(), Voice: turn.Voice.Label(),
-		Text: turn.Text, Overlapping: turn.Overlapping, Unintelligible: turn.Unintelligible,
+		Kind: entryTurn, StartMillis: turn.Start.Milliseconds(), EndMillis: turn.End.Milliseconds(),
+		Turn: &turnResponse{
+			Voice: turn.Voice.Label(), Text: turn.Text, Overlapping: turn.Overlapping, Unintelligible: turn.Unintelligible,
+			Segment: turn.Audio.Segment, OffsetMillis: turn.Audio.Offset.Milliseconds(),
+		},
 	}
 }

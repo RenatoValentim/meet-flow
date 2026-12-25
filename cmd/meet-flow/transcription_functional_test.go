@@ -30,7 +30,7 @@ func TestFunctionalServeTranscribesByItselfWithTheSimulatedServiceAndStopsCleanl
 	got := s.transcript(t)
 	cancel()
 
-	if got.Status != "ready" || len(got.Entries) < 3 || !strings.Contains(got.Entries[0].Text, "simulada") {
+	if got.Status != "ready" || len(got.Entries) < 3 || !strings.Contains(got.Entries[0].Turn.Text, "simulada") {
 		t.Fatalf("transcript %+v", got)
 	}
 	select {

@@ -15,7 +15,7 @@ import (
 
 func TestComponentAWaitingTranscriptIsStoredSealedInTimeOrderWithVoicesNamedAsTheyAreHeard(t *testing.T) {
 	s := newRunSetting(t, said(
-		transcripts.SpokenTurn{Segment: 2, Start: 0, End: 5 * time.Second, Speaker: "x", Text: "volta"},
+		transcripts.SpokenTurn{Segment: 2, Start: 2 * time.Second, End: 5 * time.Second, Speaker: "x", Text: "volta"},
 		transcripts.SpokenTurn{Segment: 1, Start: 10 * time.Second, End: 20 * time.Second, Speaker: "y", Text: "resposta", Overlapping: true},
 		transcripts.SpokenTurn{Segment: 1, Start: 0, End: 10 * time.Second, Speaker: "x", Unintelligible: true},
 	))
@@ -27,9 +27,9 @@ func TestComponentAWaitingTranscriptIsStoredSealedInTimeOrderWithVoicesNamedAsTh
 	}
 	got := s.jobs.completed[0]
 	want := []transcripts.SealedTurn{
-		{Turn: transcripts.Turn{End: 10 * time.Second, Voice: 1, Unintelligible: true}, SealedText: []byte("organization/meeting/turn/1|")},
-		{Turn: transcripts.Turn{Start: 10 * time.Second, End: 20 * time.Second, Voice: 2, Overlapping: true}, SealedText: []byte("organization/meeting/turn/2|resposta")},
-		{Turn: transcripts.Turn{Start: 60 * time.Second, End: 65 * time.Second, Voice: 1}, SealedText: []byte("organization/meeting/turn/3|volta")},
+		{Turn: transcripts.Turn{End: 10 * time.Second, Audio: at(1, 0), Voice: 1, Unintelligible: true}, SealedText: []byte("organization/meeting/turn/1|")},
+		{Turn: transcripts.Turn{Start: 10 * time.Second, End: 20 * time.Second, Audio: at(1, 10*time.Second), Voice: 2, Overlapping: true}, SealedText: []byte("organization/meeting/turn/2|resposta")},
+		{Turn: transcripts.Turn{Start: 62 * time.Second, End: 65 * time.Second, Audio: at(2, 2*time.Second), Voice: 1}, SealedText: []byte("organization/meeting/turn/3|volta")},
 	}
 	if fmt.Sprint(got.Turns) != fmt.Sprint(want) || got.VoicesNeedChecking {
 		t.Errorf("turns %+v, want %+v", got.Turns, want)

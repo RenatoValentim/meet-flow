@@ -86,13 +86,19 @@ type transcriptView struct {
 }
 
 type entryView struct {
-	Kind           string `json:"kind"`
-	StartMillis    int64  `json:"start_ms"`
-	EndMillis      int64  `json:"end_ms"`
+	Kind        string   `json:"kind"`
+	StartMillis int64    `json:"start_ms"`
+	EndMillis   int64    `json:"end_ms"`
+	Turn        turnView `json:"turn"`
+}
+
+type turnView struct {
 	Voice          string `json:"voice"`
 	Text           string `json:"text"`
 	Overlapping    bool   `json:"overlapping"`
 	Unintelligible bool   `json:"unintelligible"`
+	Segment        int    `json:"segment"`
+	OffsetMillis   int64  `json:"segment_offset_ms"`
 }
 
 func (m *member) transcript(session, meeting string) apiResponse {

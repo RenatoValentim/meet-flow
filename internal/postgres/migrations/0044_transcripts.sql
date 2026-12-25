@@ -40,6 +40,8 @@ CREATE TABLE transcript_turns (
     organization_id uuid NOT NULL DEFAULT active_organization() REFERENCES organizations (id),
     start_ms bigint NOT NULL CHECK (start_ms >= 0),
     end_ms bigint NOT NULL,
+    segment integer NOT NULL CHECK (segment >= 1),
+    audio_offset_ms bigint NOT NULL CHECK (audio_offset_ms >= 0),
     voice integer NOT NULL CHECK (voice >= 1),
     sealed_text bytea NOT NULL,
     overlapping boolean NOT NULL,
