@@ -47,6 +47,8 @@ const transcriptShape: Shape<Transcript> = object(
     voices_need_checking: flag,
     can_retry: flag,
     can_correct: flag,
+    revision: number,
+    needs_new_review: flag,
     voices: listOf(object({ voice: text }, { name: text })),
     entries: listOf(
       object(
@@ -55,7 +57,7 @@ const transcriptShape: Shape<Transcript> = object(
       ),
     ),
   },
-  { retry_from: text },
+  { retry_from: text, review: object({ at: text }, { by: text }) },
 );
 const profileShape: Shape<Profile> = object({ name: text, job_title: text, departments: listOf(object({ id: text, name: text, role: text })) });
 const recordingNoticeShape: Shape<RecordingNotice> = object({ id: text, version: number, source: text, text, published_at: text });
@@ -231,6 +233,13 @@ export const endpoints: readonly Endpoint[] = [
   },
   { name: "transcript", method: "GET", path: `${meetingsPath}/transcript`, request: null, responses: { 200: transcriptShape } },
   { name: "retry transcript", method: "POST", path: `${meetingsPath}/transcript/retry`, request: null, responses: { 200: transcriptShape } },
+  {
+    name: "review transcript",
+    method: "POST",
+    path: `${meetingsPath}/transcript/review`,
+    request: object({ revision: number }),
+    responses: { 200: transcriptShape },
+  },
   {
     name: "name voice",
     method: "PUT",

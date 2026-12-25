@@ -26,7 +26,7 @@ func newTranscriptService(deps handlerDependencies, store *postgres.Store, recor
 	}
 	return transcripts.NewService(transcripts.Dependencies{
 		Clock: deps.clock, Randomness: rand.Reader, Meetings: recordings, Recordings: recordings, Speech: deps.speech,
-		Jobs: store, Unfinished: store, Store: store, Retries: store, VoiceNames: store, Corrections: store, Sealer: box,
+		Jobs: store, Unfinished: store, Store: store, Retries: store, VoiceNames: store, Corrections: store, Reviews: store, Sealer: box,
 	}), nil
 }
 

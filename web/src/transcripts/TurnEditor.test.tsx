@@ -20,6 +20,8 @@ const transcript = (...entries: TranscriptEntry[]): Reply => ({
     voices_need_checking: false,
     can_retry: false,
     can_correct: true,
+    revision: 0,
+    needs_new_review: false,
     voices: [{ voice: "A", name: "Ana" }, { voice: "B" }],
     entries,
   } satisfies Transcript,

@@ -115,6 +115,14 @@ ion-badge {
   color: var(--ion-text-color);
 }
 
+.form-success {
+  padding: 12px 14px;
+  margin: 12px 0;
+  border-radius: var(--app-radius-control);
+  background: color-mix(in srgb, var(--ion-color-success) 18%, transparent);
+  color: var(--ion-text-color);
+}
+
 .form-warning > p {
   margin: 0 0 8px;
 }

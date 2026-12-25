@@ -46,6 +46,7 @@ type Dependencies struct {
 	Retries     RetryStore
 	VoiceNames  VoiceNameStore
 	Corrections CorrectionStore
+	Reviews     ReviewStore
 	Sealer      Sealer
 }
 

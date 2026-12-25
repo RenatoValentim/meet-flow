@@ -324,7 +324,7 @@ rls-read-transcript_voice_names	internal/postgres/migrations/0046_voice_names.sq
 rls-write-transcript_voice_names	internal/postgres/migrations/0046_voice_names.sql	transcript_voice_names_in_scope ON transcript_voice_names USING (organization_id = active_organization()) WITH CHECK (organization_id = active_organization());	transcript_voice_names_in_scope ON transcript_voice_names USING (organization_id = active_organization()) WITH CHECK (true);
 cascade-transcript-voice-names	internal/postgres/migrations/0046_voice_names.sql	meeting_id uuid NOT NULL REFERENCES transcripts (meeting_id) ON DELETE CASCADE	meeting_id uuid NOT NULL REFERENCES transcripts (meeting_id)
 sql-voice-names-meeting	internal/postgres/transcript_store.go	FROM transcript_voice_names WHERE meeting_id = $1 ORDER	FROM transcript_voice_names WHERE meeting_id <> $1 ORDER
-sql-voice-name-ready-only	internal/postgres/transcript_voice_name_store.go	WHERE meeting_id = $1 AND status = 'ready' FOR UPDATE	WHERE meeting_id = $1 FOR UPDATE
+sql-transcript-change-ready-only	internal/postgres/transcript_review_store.go	WHERE meeting_id = $1 AND status = 'ready' RETURNING	WHERE meeting_id = $1 RETURNING
 sql-voice-unname-meeting	internal/postgres/transcript_voice_name_store.go	FROM transcript_voice_names WHERE meeting_id = $1 AND voice = $2	FROM transcript_voice_names WHERE $1::uuid IS NOT NULL AND voice = $2
 sql-voice-unname-voice	internal/postgres/transcript_voice_name_store.go	FROM transcript_voice_names WHERE meeting_id = $1 AND voice = $2	FROM transcript_voice_names WHERE meeting_id = $1 AND $2::integer IS NOT NULL
 rls-enable-transcript_corrections	internal/postgres/migrations/0047_transcript_corrections.sql	ALTER TABLE transcript_corrections ENABLE ROW LEVEL SECURITY	ALTER TABLE transcript_corrections DISABLE ROW LEVEL SECURITY
@@ -341,3 +341,8 @@ sql-correction-outdated	internal/postgres/transcript_correction_store.go	WHERE $
 sql-transcript-turns-removed	internal/postgres/transcript_store.go	WHERE c.removed IS NOT TRUE ORDER	WHERE c.meeting_id IS NULL OR c.removed IS NOT NULL ORDER
 sql-transcript-last-turn-meeting	internal/postgres/transcript_store.go	(SELECT max(turn) FROM transcript_corrections c WHERE c.meeting_id = $1)	(SELECT max(turn) FROM transcript_corrections c)
 sql-transcript-last-voice-meeting	internal/postgres/transcript_store.go	(SELECT max(voice) FROM transcript_corrections c WHERE c.meeting_id = $1)	(SELECT max(voice) FROM transcript_corrections c)
+sql-transcript-change-meeting	internal/postgres/transcript_review_store.go	WHERE meeting_id = $1 AND status = 'ready' RETURNING	WHERE $1::uuid IS NOT NULL AND status = 'ready' RETURNING
+sql-transcript-change-removes-review	internal/postgres/transcript_review_store.go	reviewed_by = NULL, reviewed_at = NULL WHERE	reviewed_by = reviewed_by WHERE
+sql-transcript-review-meeting	internal/postgres/transcript_review_store.go	WHERE meeting_id = $1 AND status = 'ready' AND reviewed_at IS NULL	WHERE $1::uuid IS NOT NULL AND status = 'ready' AND reviewed_at IS NULL
+sql-transcript-review-revision	internal/postgres/transcript_review_store.go	AND revision = $4	AND $4::integer IS NOT NULL
+sql-transcript-review-once	internal/postgres/transcript_review_store.go	AND reviewed_at IS NULL AND	AND

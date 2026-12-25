@@ -17,7 +17,7 @@ const entries = [turn(0, "A reunião começou."), gap, turn(2, "Boa Reuniao, <b>
 async function show(audio: AudioState = "available") {
   const network = new FakeNetwork().reply("GET /organizations/org-1/meetings/m-1/transcript", {
     status: 200,
-    body: { status: "ready", voices_need_checking: false, can_retry: false, can_correct: false, voices: [], entries },
+    body: { status: "ready", voices_need_checking: false, can_retry: false, can_correct: false, revision: 0, needs_new_review: false, voices: [], entries },
   });
   const { Providers } = providersFor(network);
   render(<TranscriptSection organizationId="org-1" meeting={{ id: "m-1", audio_state: audio, time_zone: "America/Sao_Paulo" }} />, { wrapper: Providers });

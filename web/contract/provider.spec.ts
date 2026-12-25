@@ -161,6 +161,13 @@ test("an organizer creates, records, finishes, and listens to a meeting", async 
   expect(given.voices.map(({ voice }) => voice)).toEqual(["A", "B"]);
   const joined = await client.api.post<Transcript>(pathOf("join turns", { ...place, turn: "1" }), { version: 2, next: 2, next_version: 2 });
   expect(joined.entries.map((entry) => [entry.turn?.voice, entry.turn?.text])).toEqual([["A", "Texto corrigido."]]);
+  const reviewPath = pathOf("review transcript", place);
+  const reviewed = await client.api.post<Transcript>(reviewPath, { revision: joined.revision });
+  expect(reviewed.review?.by).toBeTruthy();
+  const renamed = await client.api.put<Transcript>(voicePath, { name: "Ana Souza" });
+  expect(renamed).toMatchObject({ needs_new_review: true, revision: joined.revision + 1 });
+  expect(renamed.review).toBeUndefined();
+  expect(await rejection(client.api.post<Transcript>(reviewPath, { revision: joined.revision }))).toMatchObject({ status: 409, code: "transcript_changed" });
   const missing = await rejection(client.api.get<Meeting>(pathOf("meeting", { organization, meeting: "does-not-exist" })));
   expect(missing).toMatchObject({ status: 404, code: "meeting_not_found" });
   await client.api.delete("/session");

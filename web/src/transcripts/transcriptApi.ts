@@ -34,8 +34,14 @@ export interface Transcript {
   can_retry: boolean;
   /** When this User may ask again, once the daily limit was reached. */
   retry_from?: string;
-  /** Whether this User may correct a ready Transcript and name its voices. */
+  /** Whether this User may correct a ready Transcript, name its voices, and mark it as reviewed. */
   can_correct: boolean;
+  /** How many changes people made. A review says which of these it is based on. */
+  revision: number;
+  /** Who marked this revision as reviewed, and when. `by` is absent when the name is no longer known. */
+  review?: { by?: string; at: string };
+  /** Whether a change removed an earlier review. */
+  needs_new_review: boolean;
   voices: IdentifiedVoice[];
   entries: TranscriptEntry[];
 }

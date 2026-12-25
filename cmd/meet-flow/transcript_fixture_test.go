@@ -85,8 +85,16 @@ type transcriptView struct {
 	CanRetry           bool        `json:"can_retry"`
 	RetryFrom          *time.Time  `json:"retry_from"`
 	CanCorrect         bool        `json:"can_correct"`
+	Revision           int         `json:"revision"`
+	Review             *reviewView `json:"review"`
+	NeedsNewReview     bool        `json:"needs_new_review"`
 	Voices             []voiceView `json:"voices"`
 	Entries            []entryView `json:"entries"`
+}
+
+type reviewView struct {
+	By string    `json:"by"`
+	At time.Time `json:"at"`
 }
 
 type voiceView struct {

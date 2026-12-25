@@ -20,7 +20,7 @@ const entries = [turn(0, "A", "Bom dia."), turn(5, "B", ""), turn(9, "B", "Tudo 
 
 const transcript = (a: string | null, changes: Partial<Transcript> = {}): Reply => {
   const voices: IdentifiedVoice[] = [a === null ? { voice: "A" } : { voice: "A", name: a }, { voice: "B" }];
-  return { status: 200, body: { status: "ready", voices_need_checking: false, can_retry: false, can_correct: true, voices, entries, ...changes } };
+  return { status: 200, body: { status: "ready", voices_need_checking: false, can_retry: false, can_correct: true, revision: 0, needs_new_review: false, voices, entries, ...changes } };
 };
 const participants = (...names: string[]): Reply => ({
   status: 200,

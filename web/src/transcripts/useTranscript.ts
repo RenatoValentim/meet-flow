@@ -54,6 +54,24 @@ export function useNameVoice(organizationId: string, meetingId: string) {
   });
 }
 
+const changedCode = "transcript_changed";
+
+/**
+ * Marks a revision of the Transcript as reviewed. When somebody changed it meanwhile, it is not marked and is read
+ * again, so the page has the changes to check. Without a connection it fails at once.
+ */
+export function useReviewTranscript(organizationId: string, meetingId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const queryKey = transcriptKey(organizationId, meetingId);
+  return useMutation({
+    networkMode: "always",
+    mutationFn: (revision: number) => api.post<Transcript>(`${transcriptPath(organizationId, meetingId)}/review`, { revision }),
+    onSuccess: (transcript) => queryClient.setQueryData(queryKey, transcript),
+    onError: (error) => (error instanceof ApiError && error.code === changedCode ? queryClient.refetchQueries({ queryKey }) : undefined),
+  });
+}
+
 interface SeenTurn {
   turn: number;
   /** The version of the turn the change is based on. */
