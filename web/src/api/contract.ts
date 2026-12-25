@@ -29,6 +29,7 @@ const meetingShape: Shape<Meeting> = object(
     audio_expires_at: nullable(text),
   },
   {
+    can_discard_audio: flag,
     recording_deadline: text,
     recording: object({
       duration_ms: number,
@@ -224,6 +225,13 @@ export const endpoints: readonly Endpoint[] = [
     responses: { 200: meetingShape },
   },
   {
+    name: "discard audio",
+    method: "POST",
+    path: `${meetingsPath}/discard-audio`,
+    request: exactObject({}, { transcript: oneOf("keep", "erase") }),
+    responses: { 200: meetingShape },
+  },
+  {
     name: "audio chunk",
     method: "PUT",
     path: `${meetingsPath}/audio/segments/:segment/chunks/:number`,
@@ -237,7 +245,7 @@ export const endpoints: readonly Endpoint[] = [
     name: "review transcript",
     method: "POST",
     path: `${meetingsPath}/transcript/review`,
-    request: object({ revision: number }),
+    request: exactObject({ revision: number }),
     responses: { 200: transcriptShape },
   },
   {

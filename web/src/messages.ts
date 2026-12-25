@@ -25,6 +25,9 @@ const errorsByCode: Readonly<Record<string, string>> = {
   turn_not_found: "Esta fala não existe mais nesta transcrição. Atualize a página para ver o texto atual.",
   turn_changed:
     "Outra pessoa mudou esta fala antes de você. Ela aparece acima como está agora. Se você escreveu algo, continua aqui. Confira e tente de novo.",
+  discard_audio_denied:
+    "Só quem organizou a reunião pode descartar o áudio, e só enquanto for gestor ou colaborador do departamento dela.",
+  transcript_choice_required: "O texto desta reunião já está pronto. Nada foi apagado. Escolha acima o que apagar.",
   transcript_not_ready: "Esta reunião ainda não tem um texto para revisar. Espere a transcrição ficar pronta.",
   transcript_changed: "Outra pessoa mudou a transcrição antes de você marcar. O texto acima já é o atual: confira e marque de novo.",
   invalid_split: "Não dá para dividir a fala nesse ponto. Escolha outra palavra.",
@@ -262,6 +265,23 @@ export const messages = {
       discarded: "Descartado por quem organizou a reunião",
     },
     audioAvailableUntil: "Disponível até",
+  },
+  discard: {
+    open: "Descartar áudio…",
+    title: "Descartar o áudio",
+    whatToErase: "Escolha o que apagar:",
+    keep: "Só o áudio",
+    keepEffect: "O texto fica: dá para ler, buscar e corrigir.",
+    erase: "O áudio e o texto",
+    eraseEffect: "Apaga também as correções, os nomes das vozes e a revisão.",
+    stillTranscribing: "A transcrição ainda está sendo feita, então não há texto para guardar. Descartar o áudio agora interrompe a transcrição.",
+    noText: "Esta reunião não tem texto. Só o áudio será apagado, e não será mais possível transcrever.",
+    cannotBeUndone: "Isto não pode ser desfeito. Os dados da reunião continuam registrados.",
+    confirm: { undecided: "Escolha o que apagar", keep: "Apagar o áudio", erase: "Apagar o áudio e o texto" },
+    discarding: "Apagando…",
+    cancel: "Cancelar",
+    audioErased: "O áudio foi apagado.",
+    done: { keep: "O áudio foi apagado. O texto continua aqui.", erase: "O áudio e o texto foram apagados." },
   },
   transcript: {
     title: "Transcrição",

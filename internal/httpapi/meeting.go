@@ -52,9 +52,12 @@ type meetingResponse struct {
 	AudioExpiresAt *string            `json:"audio_expires_at"`
 	Deadline       *string            `json:"recording_deadline,omitempty"`
 	Recording      *recordingResponse `json:"recording,omitempty"`
+
+	CanDiscardAudio bool `json:"can_discard_audio,omitempty"`
 }
 
-// WithMeetings adds the routes that create, read, list, edit, and cancel meetings.
+// WithMeetings adds the routes that create, read, list, edit, and cancel meetings. Only reading one meeting tells in
+// can_discard_audio that this person may discard its audio now.
 func WithMeetings(manager MeetingManager) Option {
 	return func(a *api, mux *http.ServeMux) {
 		a.meetings = manager
@@ -70,7 +73,7 @@ func presentMeeting(meeting meetings.Meeting) meetingResponse {
 	response := meetingResponse{
 		ID: string(meeting.ID), DepartmentID: string(meeting.Department), OrganizerID: string(meeting.Organizer),
 		Title: meeting.Title, Agenda: meeting.Agenda, TimeZone: meeting.TimeZone, Status: string(meeting.Status),
-		Confidential: meeting.Confidential,
+		Confidential: meeting.Confidential, CanDiscardAudio: meeting.CanDiscardAudio,
 	}
 	if meeting.ScheduledAt != nil {
 		scheduled := meeting.ScheduledAt.Format(time.RFC3339)

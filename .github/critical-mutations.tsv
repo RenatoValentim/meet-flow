@@ -346,3 +346,5 @@ sql-transcript-change-removes-review	internal/postgres/transcript_review_store.g
 sql-transcript-review-meeting	internal/postgres/transcript_review_store.go	WHERE meeting_id = $1 AND status = 'ready' AND reviewed_at IS NULL	WHERE $1::uuid IS NOT NULL AND status = 'ready' AND reviewed_at IS NULL
 sql-transcript-review-revision	internal/postgres/transcript_review_store.go	AND revision = $4	AND $4::integer IS NOT NULL
 sql-transcript-review-once	internal/postgres/transcript_review_store.go	AND reviewed_at IS NULL AND	AND
+sql-discard-erases-own-transcript	internal/postgres/meeting_discard_store.go	deleteTranscript    = `DELETE FROM transcripts WHERE meeting_id = $1`	deleteTranscript    = `DELETE FROM transcripts WHERE $1::uuid IS NOT NULL`
+sql-discard-undecided-own-transcript	internal/postgres/meeting_discard_store.go	(SELECT 1 FROM transcripts WHERE meeting_id = $1)	(SELECT 1 FROM transcripts WHERE $1::uuid IS NOT NULL)

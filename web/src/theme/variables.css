@@ -123,6 +123,44 @@ ion-badge {
   color: var(--ion-text-color);
 }
 
+.discard-choices {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.discard-choices legend {
+  padding: 0;
+}
+
+.discard-choices label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px 14px;
+  margin-top: 8px;
+  border-radius: var(--app-radius-control);
+  background: var(--app-surface);
+}
+
+.discard-choices input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ion-color-primary);
+}
+
+.discard-choices strong,
+.discard-choices span > span {
+  display: block;
+}
+
+.discard-choices span > span {
+  color: var(--app-text-muted);
+}
+
 .form-warning > p {
   margin: 0 0 8px;
 }

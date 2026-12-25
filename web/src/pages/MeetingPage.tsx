@@ -1,6 +1,7 @@
 import { IonBackButton, IonItem, IonLabel, IonList } from "@ionic/react";
 import { useParams } from "react-router-dom";
 import { useSession } from "../auth/useSession.ts";
+import { DiscardAudio } from "../meetings/DiscardAudio.tsx";
 import { SegmentPlayer } from "../meetings/SegmentPlayer.tsx";
 import { audioLabel, durationLabel, formatDate, gapLabel, statusLabel, whenLabel } from "../meetings/meetingText.ts";
 import type { Meeting } from "../meetings/meetingsApi.ts";
@@ -105,6 +106,7 @@ function Details({ organizationId, meeting }: { organizationId: string; meeting:
         </IonItem>
       </IonList>
       <Audio organizationId={organizationId} meeting={meeting} />
+      {meeting.status === "recorded" && <DiscardAudio organizationId={organizationId} meeting={meeting} />}
       {meeting.status === "recorded" && <TranscriptSection organizationId={organizationId} meeting={meeting} />}
     </>
   );
