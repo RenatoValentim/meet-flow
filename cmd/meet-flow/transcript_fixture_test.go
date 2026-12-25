@@ -82,6 +82,8 @@ func (s transcriptSetting) transcribe(t *testing.T) []transcripts.Failure {
 type transcriptView struct {
 	Status             string      `json:"status"`
 	VoicesNeedChecking bool        `json:"voices_need_checking"`
+	CanRetry           bool        `json:"can_retry"`
+	RetryFrom          *time.Time  `json:"retry_from"`
 	Entries            []entryView `json:"entries"`
 }
 
@@ -103,6 +105,10 @@ type turnView struct {
 
 func (m *member) transcript(session, meeting string) apiResponse {
 	return m.h.request(http.MethodGet, organizationURL+m.organization+meetingsPath+"/"+meeting+transcriptPath, session, "")
+}
+
+func (m *member) retryTranscript(session, meeting string) apiResponse {
+	return m.h.request(http.MethodPost, organizationURL+m.organization+meetingsPath+"/"+meeting+transcriptPath+"/retry", session, "")
 }
 
 func (s audioSetting) transcriptAs(t *testing.T, session string) transcriptView {

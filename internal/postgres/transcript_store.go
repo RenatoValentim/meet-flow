@@ -20,7 +20,7 @@ const (
 	insertTurn = `INSERT INTO transcript_turns
 		(meeting_id, position, start_ms, end_ms, segment, audio_offset_ms, voice, sealed_text, overlapping, unintelligible)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
-	selectTranscript = `SELECT status, voices_need_checking FROM transcripts WHERE meeting_id = $1`
+	selectTranscript = `SELECT status, voices_need_checking, retried_at FROM transcripts WHERE meeting_id = $1`
 	selectTurns      = `SELECT start_ms, end_ms, segment, audio_offset_ms, voice, sealed_text, overlapping, unintelligible
 		FROM transcript_turns WHERE meeting_id = $1 ORDER BY position`
 )
@@ -71,7 +71,7 @@ func (s *Store) FindTranscript(
 ) (transcripts.StoredTranscript, error) {
 	var found transcripts.StoredTranscript
 	err := s.inScope(ctx, activeOrganizationScope(organization), func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, selectTranscript, string(meeting)).Scan((*string)(&found.Status), &found.VoicesNeedChecking)
+		err := tx.QueryRow(ctx, selectTranscript, string(meeting)).Scan((*string)(&found.Status), &found.VoicesNeedChecking, &found.RetriedAt)
 		if err != nil {
 			return err
 		}

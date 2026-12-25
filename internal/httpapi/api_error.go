@@ -54,14 +54,12 @@ func requestTooLargeError() apiError {
 }
 
 func classify(err error) apiError {
-	if failure, ok := classifyInvitation(err); ok {
-		return failure
-	}
-	if failure, ok := classifyMeetingDenial(err); ok {
-		return failure
-	}
-	if failure, ok := classifyOrganization(err); ok {
-		return failure
+	for _, known := range []func(error) (apiError, bool){
+		classifyInvitation, classifyTranscript, classifyMeetingDenial, classifyOrganization,
+	} {
+		if failure, ok := known(err); ok {
+			return failure
+		}
 	}
 	switch {
 	case errors.Is(err, identity.ErrInvalidCredentials):
@@ -95,6 +93,8 @@ func (a *api) writeFailure(w http.ResponseWriter, r *http.Request, err error) {
 		w.Header().Set(retryAfterHeader, retryAfterSeconds)
 	case codeTooManyAttempts:
 		w.Header().Set(retryAfterHeader, retryAfterOf(err))
+	case codeTranscriptRetryLimit:
+		w.Header().Set(retryAfterHeader, transcriptRetryAfter(err))
 	case codeAuthenticationRequired:
 		w.Header().Set(wwwAuthenticateHeader, bearerScheme)
 	}

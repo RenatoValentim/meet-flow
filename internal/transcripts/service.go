@@ -19,9 +19,10 @@ type Clock interface {
 
 // MeetingReader reads a meeting under the one rule for who reads it.
 type MeetingReader interface {
-	// Read returns the meeting with its RecordingSummary, or meetings.ErrMeetingNotFound for a meeting that
-	// does not exist and for one member may not read, with the same answer for both.
-	Read(ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string) (meetings.Meeting, error)
+	// ReadWithEditRight returns the meeting with its RecordingSummary and whether member may edit it, or
+	// meetings.ErrMeetingNotFound for a meeting that does not exist and for one member may not read, with
+	// the same answer for both.
+	ReadWithEditRight(ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string) (found meetings.Meeting, mayEdit bool, err error)
 }
 
 // RecordingSource gives the platform's own work the audio of a recording.
@@ -31,7 +32,8 @@ type RecordingSource interface {
 	RecordedSegments(ctx context.Context, organization organizations.ID, meeting meetings.MeetingID) ([]meetings.RecordedSegment, error)
 }
 
-// Dependencies are the collaborators of a Service. Speech is used only by TranscribeWaiting.
+// Dependencies are the collaborators of a Service. Speech is nil when no speech service is configured: then
+// no Transcript is made and no retry is offered.
 type Dependencies struct {
 	Clock      Clock
 	Randomness io.Reader
@@ -39,7 +41,9 @@ type Dependencies struct {
 	Recordings RecordingSource
 	Speech     SpeechService
 	Jobs       JobStore
+	Unfinished UnfinishedStore
 	Store      Store
+	Retries    RetryStore
 	Sealer     Sealer
 }
 

@@ -138,6 +138,7 @@ test("an organizer creates, records, finishes, and listens to a meeting", async 
   await expect.poll(async () => (await client.api.get<Transcript>(transcriptPath)).status, { timeout: 20_000 }).toBe("ready");
   const transcript = await client.api.get<Transcript>(transcriptPath);
   expect(transcript.entries.map((entry) => entry.turn?.segment)).toEqual([1]);
+  expect((await client.api.post<Transcript>(pathOf("retry transcript", { organization, meeting: created.id }))).status).toBe("ready");
   const missing = await rejection(client.api.get<Meeting>(pathOf("meeting", { organization, meeting: "does-not-exist" })));
   expect(missing).toMatchObject({ status: 404, code: "meeting_not_found" });
   await client.api.delete("/session");

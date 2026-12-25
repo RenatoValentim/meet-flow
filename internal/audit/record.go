@@ -171,5 +171,8 @@ const ActionRecordingStoppedAutomatically Action = "recording_stopped_automatica
 // actor.
 const ActionAudioExpired Action = "audio_expired"
 
+// ActionTranscriptRetried is a person asking the platform to make a failed Transcript again.
+const ActionTranscriptRetried Action = "transcript_retried"
+
 // ActionTranscriptReady is the platform storing the Transcript of a meeting. It has no actor.
 const ActionTranscriptReady Action = "transcript_ready"
