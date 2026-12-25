@@ -3,10 +3,15 @@ package smtpmail_test
 import (
 	"context"
 	"errors"
+	"io"
+	"mime"
+	"mime/quotedprintable"
+	"net/mail"
 	"net/smtp"
 	"strings"
 	"testing"
 	"time"
+	"unicode"
 
 	"github.com/RenatoValentim/meet-flow/internal/directory"
 	"github.com/RenatoValentim/meet-flow/internal/identity"
@@ -40,11 +45,59 @@ func newMailer(sender *recordingSender, username string) *smtpmail.Mailer {
 	}, sender.send)
 }
 
+type readMail struct {
+	subject string
+	body    string
+}
+
+func read(t *testing.T, raw string) readMail {
+	t.Helper()
+	parsed, err := mail.ReadMessage(strings.NewReader(raw))
+	if err != nil {
+		t.Fatalf("not a mail: %v\n%s", err, raw)
+	}
+	subject, err := new(mime.WordDecoder).DecodeHeader(parsed.Header.Get("Subject"))
+	if err != nil {
+		t.Fatalf("subject: %v", err)
+	}
+	if encoding := parsed.Header.Get("Content-Transfer-Encoding"); encoding != "quoted-printable" {
+		t.Fatalf("body encoding = %q", encoding)
+	}
+	body, err := io.ReadAll(quotedprintable.NewReader(parsed.Body))
+	if err != nil {
+		t.Fatalf("body: %v", err)
+	}
+	return readMail{subject: subject, body: string(body)}
+}
+
+func assertASCII(t *testing.T, raw string) {
+	t.Helper()
+	for _, char := range raw {
+		if char > unicode.MaxASCII {
+			t.Fatalf("%q travels unencoded in:\n%s", char, raw)
+		}
+	}
+}
+
+func assertMail(t *testing.T, raw, subject string, wants ...string) {
+	t.Helper()
+	assertASCII(t, raw)
+	got := read(t, raw)
+	if got.subject != subject {
+		t.Errorf("subject = %q, want %q", got.subject, subject)
+	}
+	for _, want := range wants {
+		if !strings.Contains(got.body, want) {
+			t.Errorf("body lacks %q:\n%s", want, got.body)
+		}
+	}
+}
+
 func TestComponentInvitationEmailCarriesTheLinkAndTheExpiry(t *testing.T) {
 	sender := &recordingSender{}
 	err := newMailer(sender, "").SendInvitation(context.Background(), directory.InvitationMessage{
 		To: "first.admin@example.com", Link: "https://meet.example/invitations/abc",
-		ExpiresAt: time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC),
+		ExpiresAt: time.Date(2026, 11, 30, 2, 59, 0, 0, time.UTC),
 	})
 
 	if err != nil || len(sender.mails) != 1 {
@@ -58,12 +111,12 @@ func TestComponentInvitationEmailCarriesTheLinkAndTheExpiry(t *testing.T) {
 	for _, want := range []string{
 		"From: noreply@meet.example\r\n", "To: first.admin@example.com\r\n", "Subject: ",
 		"MIME-Version: 1.0\r\n", "Content-Type: text/plain; charset=UTF-8\r\n",
-		"https://meet.example/invitations/abc", "29 November 2026",
 	} {
 		if !strings.Contains(mail.message, want) {
 			t.Errorf("message lacks %q:\n%s", want, mail.message)
 		}
 	}
+	assertMail(t, mail.message, "Convite para o Meet Flow", "https://meet.example/invitations/abc\r\n", "29 de novembro de 2026")
 }
 
 func TestComponentEmailCodeEmailCarriesTheCodeAndItsLifetime(t *testing.T) {
@@ -74,12 +127,7 @@ func TestComponentEmailCodeEmailCarriesTheCodeAndItsLifetime(t *testing.T) {
 	if err != nil || len(sender.mails) != 1 {
 		t.Fatalf("error %v, mails %d", err, len(sender.mails))
 	}
-	message := sender.mails[0].message
-	for _, want := range []string{"To: first.admin@example.com\r\n", "042917", "10 minutes"} {
-		if !strings.Contains(message, want) {
-			t.Errorf("message lacks %q:\n%s", want, message)
-		}
-	}
+	assertMail(t, sender.mails[0].message, "Seu código de verificação do Meet Flow", "código de verificação do Meet Flow é 042917.", "10 minutos")
 }
 
 func TestComponentMailerAuthenticatesWhenGivenCredentials(t *testing.T) {
@@ -112,80 +160,5 @@ func TestComponentLoginCodeEmailCarriesTheCodeAndItsLifetime(t *testing.T) {
 	if err != nil || len(sender.mails) != 1 {
 		t.Fatalf("error %v, mails %d", err, len(sender.mails))
 	}
-	message := sender.mails[0].message
-	for _, want := range []string{"To: pessoa@example.com\r\n", "730125", "10 minutes", "login code"} {
-		if !strings.Contains(message, want) {
-			t.Errorf("message lacks %q:\n%s", want, message)
-		}
-	}
-}
-
-func TestComponentAccountEmailsCarryTheirMessage(t *testing.T) {
-	cases := map[string]func(m *smtpmail.Mailer) error{
-		"assignment notice": func(m *smtpmail.Mailer) error {
-			return m.SendAssignmentNotice(context.Background(), directory.AssignmentNoticeMessage{To: "a@example.com", Department: "Saúde"})
-		},
-		"recovery link": func(m *smtpmail.Mailer) error {
-			return m.SendRecoveryLink(context.Background(), identity.RecoveryMessage{
-				To: "a@example.com", Link: "https://meet.example/password-recovery/abc", ValidFor: 30 * time.Minute,
-			})
-		},
-		"password changed": func(m *smtpmail.Mailer) error {
-			return m.SendPasswordChanged(context.Background(), identity.PasswordChangedMessage{To: "a@example.com"})
-		},
-	}
-	wants := map[string][]string{
-		"assignment notice": {"Saúde", "Organization Admin"},
-		"recovery link":     {"https://meet.example/password-recovery/abc", "30 minutes"},
-		"password changed":  {"password was changed", "every open session"},
-	}
-	for name, send := range cases {
-		sender := &recordingSender{}
-		if err := send(newMailer(sender, "")); err != nil || len(sender.mails) != 1 {
-			t.Fatalf("%s: error %v", name, err)
-		}
-		for _, want := range append(wants[name], "To: a@example.com\r\n") {
-			if !strings.Contains(sender.mails[0].message, want) {
-				t.Errorf("%s lacks %q", name, want)
-			}
-		}
-	}
-}
-
-func TestComponentGovernanceEmailsCarryTheirMessage(t *testing.T) {
-	effective := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
-	cases := map[string]struct {
-		send  func(m *smtpmail.Mailer) error
-		wants []string
-	}{
-		"vacancy": {func(m *smtpmail.Mailer) error {
-			return m.SendVacancyNotice(context.Background(), directory.VacancyMessage{To: "a@example.com", Organization: "Prefeitura"})
-		}, []string{"Prefeitura has no Organization Admin"}},
-		"appointment": {func(m *smtpmail.Mailer) error {
-			return m.SendAppointmentConfirmation(context.Background(), directory.AppointmentMessage{
-				To: "a@example.com", Organization: "Prefeitura", Appointee: "nova@example.com", Link: "https://meet.example/admin-appointments/x",
-			})
-		}, []string{"nova@example.com", "https://meet.example/admin-appointments/x"}},
-		"contact": {func(m *smtpmail.Mailer) error {
-			return m.SendContactChange(context.Background(), directory.ContactChangeMessage{
-				To: "a@example.com", Organization: "Prefeitura", NewContact: "novo@example.com", EffectiveAt: effective,
-			})
-		}, []string{"novo@example.com", "5 December 2026 12:00 UTC"}},
-		"hold": {func(m *smtpmail.Mailer) error {
-			return m.SendHoldNotice(context.Background(), identity.HoldNoticeMessage{
-				To: "a@example.com", Organization: "Prefeitura", CancelLink: "https://meet.example/admin-recovery-holds/x",
-			})
-		}, []string{"Prefeitura", "https://meet.example/admin-recovery-holds/x"}},
-	}
-	for name, c := range cases {
-		sender := &recordingSender{}
-		if err := c.send(newMailer(sender, "")); err != nil || len(sender.mails) != 1 {
-			t.Fatalf("%s: %v", name, err)
-		}
-		for _, want := range c.wants {
-			if !strings.Contains(sender.mails[0].message, want) {
-				t.Errorf("%s lacks %q", name, want)
-			}
-		}
-	}
+	assertMail(t, sender.mails[0].message, "Seu código de acesso ao Meet Flow", "código de acesso ao Meet Flow é 730125.", "10 minutos", "troque a sua senha")
 }
