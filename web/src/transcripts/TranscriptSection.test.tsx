@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AudioFetcher } from "../meetings/audioApi.ts";
@@ -30,14 +31,14 @@ const afterGap: TranscriptEntry = {
 
 const reply = (transcript: Partial<Transcript>): Reply => ({
   status: 200,
-  body: { status: "ready", voices_need_checking: false, entries: [], ...transcript },
+  body: { status: "ready", voices_need_checking: false, can_retry: false, entries: [], ...transcript },
 });
 
 function show(replies: Reply[], options: { audio?: AudioState | null; fetcher?: AudioFetcher } = {}) {
   const network = new FakeNetwork().reply(route, ...replies);
   const { Providers } = providersFor(network);
   const { audio = "available", fetcher = () => Promise.reject(new TypeError("no audio in this test")) } = options;
-  render(<TranscriptSection organizationId="org-1" meeting={{ id: "m-1", audio_state: audio }} fetcher={fetcher} pollMs={5} />, { wrapper: Providers });
+  render(<TranscriptSection organizationId="org-1" meeting={{ id: "m-1", audio_state: audio, time_zone: "America/Sao_Paulo" }} fetcher={fetcher} pollMs={5} />, { wrapper: Providers });
   return network;
 }
 
@@ -63,7 +64,9 @@ describe("TranscriptSection", () => {
 
   it("does not promise the audio when a failed recording no longer has it", async () => {
     show([reply({ status: "failed" })], { audio: "expired" });
-    expect((await screen.findByRole("alert")).textContent).toBe("Não foi possível transcrever esta gravação.");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Não foi possível transcrever esta gravação. O áudio não está mais disponível, então não dá para tentar de novo.",
+    );
   });
 
   it("warns that the text is automatic, and that voices need checking only when they do", async () => {
@@ -98,6 +101,52 @@ describe("TranscriptSection", () => {
     fireEvent.click(screen.getByText("Tentar de novo"));
     expect(await screen.findByText("Bom dia a todos.")).toBeTruthy();
     expect(network.callsTo(route)).toHaveLength(2);
+  });
+});
+
+describe("retrying a failed Transcript", () => {
+  const retryRoute = "POST /organizations/org-1/meetings/m-1/transcript/retry";
+  const retryText = "Tentar transcrever de novo";
+
+  it("goes back to preparing, then shows the text, for who may retry", async () => {
+    const network = show([reply({ status: "failed", can_retry: true }), reply({ entries: [first] })]);
+    network.reply(retryRoute, reply({ status: "in_progress" }));
+    fireEvent.click(await screen.findByText(retryText));
+    expect(await screen.findByText(/Preparando a transcrição/)).toBeTruthy();
+    expect(await screen.findByText("Bom dia a todos.")).toBeTruthy();
+    expect(network.callsTo(retryRoute)).toHaveLength(1);
+  });
+
+  it("offers nothing to who may not retry", async () => {
+    show([reply({ status: "failed" })]);
+    await screen.findByRole("alert");
+    expect(screen.queryByText(retryText)).toBeNull();
+    expect(screen.queryByText(/novas tentativas/)).toBeNull();
+  });
+
+  it("says when to try again at the daily limit, also when it is reached meanwhile", async () => {
+    const network = show([reply({ status: "failed", can_retry: true }), reply({ status: "failed", retry_from: "2026-12-26T15:30:00Z" })]);
+    network.reply(retryRoute, errorReply(429, "transcript_retry_limit"));
+    fireEvent.click(await screen.findByText(retryText));
+    expect((await screen.findByText(/a partir de 26/)).textContent).toContain("26 de dezembro de 2026 às 12:30");
+    expect(screen.queryByText(retryText)).toBeNull();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it("says there is no connection instead of waiting for one", async () => {
+    show([reply({ status: "failed", can_retry: true })]).reply(retryRoute, { status: 0 });
+    const retry = await screen.findByText(retryText);
+    onlineManager.setOnline(false);
+    fireEvent.click(retry);
+    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(2));
+    onlineManager.setOnline(true);
+  });
+
+  it("explains any other refusal", async () => {
+    const network = show([reply({ status: "failed", can_retry: true })]);
+    network.reply(retryRoute, errorReply(409, "transcription_off"));
+    fireEvent.click(await screen.findByText(retryText));
+    expect(await screen.findByText(/A transcrição está desligada/)).toBeTruthy();
   });
 });
 

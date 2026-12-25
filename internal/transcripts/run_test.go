@@ -111,25 +111,6 @@ func TestComponentAClaimOutlivesTheTimeTheServiceMayTake(t *testing.T) {
 	}
 }
 
-func TestComponentAFailureOfTheServiceFailsTheTranscriptAndNeverCarriesWhatWasSaid(t *testing.T) {
-	for want, err := range map[string]error{
-		"busy":       fmt.Errorf("segredo da reuniao: %w", transcripts.ServiceError{Code: "busy"}),
-		"timeout":    fmt.Errorf("segredo da reuniao: %w", context.DeadlineExceeded),
-		"unexpected": errors.New("segredo da reuniao"),
-	} {
-		s := newRunSetting(t, refused(err))
-
-		failures := s.run(context.Background(), t)
-
-		if len(failures) != 1 || len(s.jobs.failed) != 1 || s.jobs.failed[0].Job != s.jobs.claimed[0].Job || failures[0].Meeting != "meeting" {
-			t.Fatalf("%s: failures %+v, failed %+v", want, failures, s.jobs.failed)
-		}
-		if said := failures[0].Err.Error(); !strings.Contains(said, want) || strings.Contains(said, "segredo") {
-			t.Errorf("failure says %q, want %q", said, want)
-		}
-	}
-}
-
 func TestComponentSpeechThatDoesNotFitTheAudioFailsTheTranscript(t *testing.T) {
 	for name, turn := range map[string]transcripts.SpokenTurn{
 		"unknown segment": {Segment: 3, End: time.Second}, "before the start": {Segment: 1, Start: -time.Second},
@@ -172,13 +153,13 @@ func TestComponentStoppingThePlatformGivesTheRunningJobBackAndStartsNoOther(t *t
 	}
 }
 
-func TestComponentATranscriptThatCannotBeStoredIsLeftForAnotherJob(t *testing.T) {
+func TestComponentATranscriptThatCannotBeStoredIsPutOff(t *testing.T) {
 	s := newRunSetting(t, said())
 	s.jobs.completeErr = errors.New("database down")
 
 	failures := s.run(context.Background(), t)
 
-	if len(failures) != 1 || !errors.Is(failures[0].Err, s.jobs.completeErr) || len(s.jobs.released) != 1 || len(s.jobs.failed) != 0 {
+	if len(failures) != 1 || !errors.Is(failures[0].Err, s.jobs.completeErr) || len(s.jobs.postponed) != 1 || len(s.jobs.failed) != 0 {
 		t.Fatalf("failures %+v, jobs %+v", failures, s.jobs)
 	}
 }
@@ -214,7 +195,7 @@ func TestComponentTextThatCannotBeSealedIsNeverStored(t *testing.T) {
 	s := newRunSetting(t, said(transcripts.SpokenTurn{Segment: 1, End: time.Second, Text: "a"}))
 	s.service.Sealer = fakeSealer{err: errors.New("no randomness")}
 
-	if failures := s.run(context.Background(), t); len(failures) != 1 || len(s.jobs.completed) != 0 || len(s.jobs.failed) != 1 {
+	if failures := s.run(context.Background(), t); len(failures) != 1 || len(s.jobs.completed) != 0 || len(s.jobs.postponed) != 1 {
 		t.Fatalf("failures %+v, completed %+v", failures, s.jobs.completed)
 	}
 }

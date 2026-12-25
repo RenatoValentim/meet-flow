@@ -143,7 +143,7 @@ func TestAcceptanceVoicesTheServiceCouldNotFollowBetweenSegmentsAreShownAsNeedin
 func TestAcceptanceAFailedTranscriptionIsShownAndLogsNothingThatWasSaid(t *testing.T) {
 	s := newTranscriptSetting(t)
 	s.recordTwoSegments(t)
-	s.speech.err = transcripts.ServiceError{Code: "quota"}
+	s.speech.err = transcripts.ServiceError{Code: "quota", Permanent: true}
 
 	failures := s.transcribe(t)
 

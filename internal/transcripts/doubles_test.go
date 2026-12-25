@@ -55,11 +55,13 @@ func (f *fakeSpeech) Transcribe(ctx context.Context, job transcripts.Job) (trans
 type fakeJobs struct {
 	waiting     []transcripts.Waiting
 	listErr     error
+	attempt     int
 	taken       bool
 	completeErr error
 	claimed     []transcripts.Claim
 	released    []transcripts.Claim
 	failed      []transcripts.Claim
+	postponed   []time.Time
 	completed   []transcripts.Completion
 	settledLate bool
 }
@@ -68,9 +70,17 @@ func (f *fakeJobs) WaitingTranscripts(context.Context, time.Time) ([]transcripts
 	return f.waiting, f.listErr
 }
 
-func (f *fakeJobs) ClaimTranscript(_ context.Context, claim transcripts.Claim) (bool, error) {
+func (f *fakeJobs) ClaimTranscript(_ context.Context, claim transcripts.Claim) (int, error) {
 	f.claimed = append(f.claimed, claim)
-	return !f.taken, nil
+	if f.taken {
+		return 0, nil
+	}
+	return max(f.attempt, 1), nil
+}
+
+func (f *fakeJobs) PostponeTranscript(_ context.Context, _ transcripts.Claim, until time.Time) error {
+	f.postponed = append(f.postponed, until)
+	return nil
 }
 
 func (f *fakeJobs) ReleaseTranscript(ctx context.Context, claim transcripts.Claim) error {
@@ -119,7 +129,7 @@ func newRunSetting(t *testing.T, answer func(context.Context) (transcripts.Speec
 		jobs: &fakeJobs{waiting: []transcripts.Waiting{{Organization: organization, Meeting: "meeting"}}}, speech: &fakeSpeech{answer: answer},
 	}
 	s.service = transcripts.NewService(transcripts.Dependencies{
-		Clock: fakeClock{}, Randomness: rand.Reader, Speech: s.speech, Jobs: s.jobs, Sealer: fakeSealer{},
+		Clock: fakeClock{}, Randomness: rand.Reader, Speech: s.speech, Jobs: s.jobs, Unfinished: s.jobs, Sealer: fakeSealer{},
 		Recordings: fakeRecordings{segments: []meetings.RecordedSegment{
 			{Number: 1, Place: meetings.Span{End: 30 * time.Second}, Audio: meetings.SegmentAudio{MediaType: "audio/webm"}},
 			{Number: 2, Place: meetings.Span{Start: time.Minute, End: 90 * time.Second}, Audio: meetings.SegmentAudio{MediaType: "audio/mp4"}},

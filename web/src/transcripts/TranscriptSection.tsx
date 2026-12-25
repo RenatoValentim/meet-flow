@@ -4,6 +4,7 @@ import type { AudioFetcher } from "../meetings/audioApi.ts";
 import { clock } from "../meetings/meetingText.ts";
 import type { Meeting } from "../meetings/meetingsApi.ts";
 import { describeError, messages } from "../messages.ts";
+import { FailedTranscript } from "./FailedTranscript.tsx";
 import type { Transcript, TranscriptEntry } from "./transcriptApi.ts";
 import { TurnList } from "./TurnList.tsx";
 import { useTranscript } from "./useTranscript.ts";
@@ -13,7 +14,7 @@ const text = messages.transcript;
 
 interface TranscriptProps {
   organizationId: string;
-  meeting: Pick<Meeting, "id" | "audio_state">;
+  meeting: Pick<Meeting, "id" | "audio_state" | "time_zone">;
   fetcher?: AudioFetcher;
   pollMs?: number;
 }
@@ -96,11 +97,7 @@ function Content({ pollMs, ...props }: TranscriptProps) {
     case "unavailable":
       return <p>{text.unavailable}</p>;
     case "failed":
-      return (
-        <p role="alert" className="form-error">
-          {props.meeting.audio_state === "available" ? `${text.failed} ${text.audioIsSafe}` : text.failed}
-        </p>
-      );
+      return <FailedTranscript organizationId={props.organizationId} meeting={props.meeting} transcript={transcript.data} />;
     case "ready":
       return <Ready {...props} transcript={transcript.data} />;
   }

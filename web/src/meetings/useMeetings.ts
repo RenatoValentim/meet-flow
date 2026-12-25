@@ -6,10 +6,14 @@ import { meetingKey, meetingsKey, profileKey, type Meeting, type Profile } from 
 const clientErrorFloor = 400;
 const serverErrorFloor = 500;
 
+/** Tells an answer of the API that asking again does not change, such as "not found", from a failure to reach it. */
+export function isDefinite(error: Error): boolean {
+  return error instanceof ApiError && error.status >= clientErrorFloor && error.status < serverErrorFloor;
+}
+
 /** Retries a failure once, and not at all when the API has already given a definite answer. */
 export function retryOnce(failureCount: number, error: Error): boolean {
-  const definite = error instanceof ApiError && error.status >= clientErrorFloor && error.status < serverErrorFloor;
-  return failureCount < 1 && !definite;
+  return failureCount < 1 && !isDefinite(error);
 }
 
 export function useMeetings(organizationId: string) {

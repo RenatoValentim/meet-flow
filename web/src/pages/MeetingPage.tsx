@@ -5,7 +5,7 @@ import { SegmentPlayer } from "../meetings/SegmentPlayer.tsx";
 import { audioLabel, durationLabel, formatDate, gapLabel, statusLabel, whenLabel } from "../meetings/meetingText.ts";
 import type { Meeting } from "../meetings/meetingsApi.ts";
 import { useSegmentCount } from "../meetings/useAudio.ts";
-import { useMeeting } from "../meetings/useMeetings.ts";
+import { isDefinite, useMeeting } from "../meetings/useMeetings.ts";
 import { RecordingPanel } from "../recording/RecordingPanel.tsx";
 import { TranscriptSection } from "../transcripts/TranscriptSection.tsx";
 import { describeError, messages } from "../messages.ts";
@@ -23,7 +23,7 @@ function Audio({ organizationId, meeting }: { organizationId: string; meeting: M
       <p>{text.noAudioYet}</p>
     ) : null;
   }
-  if (segments.isError) {
+  if (segments.isError && segments.data === undefined) {
     return (
       <p role="alert" className="form-error">
         {describeError(segments.error)}
@@ -123,7 +123,7 @@ function Loaded({ organizationId, meetingId }: { organizationId: string; meeting
   if (meeting.isPending) {
     return <LoadingPage />;
   }
-  if (meeting.isError) {
+  if (meeting.isError && (meeting.data === undefined || isDefinite(meeting.error))) {
     return <FailurePage text={describeError(meeting.error)} onRetry={() => void meeting.refetch()} />;
   }
   return (

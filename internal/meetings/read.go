@@ -11,9 +11,19 @@ import (
 // It returns ErrMeetingNotFound for a meeting that does not exist and for one member may not read,
 // with the same answer for both.
 func (s *Service) Read(ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string) (Meeting, error) {
-	_, found, err := s.readableMeeting(ctx, member, id, rawMeeting)
+	found, _, err := s.ReadWithEditRight(ctx, member, id, rawMeeting)
+	return found, err
+}
+
+// ReadWithEditRight returns what Read returns, and whether member may also edit the meeting, by the
+// ActionEdit rule of Allows.
+func (s *Service) ReadWithEditRight(
+	ctx context.Context, member organizations.Member, id organizations.ID, rawMeeting string,
+) (found Meeting, mayEdit bool, err error) {
+	actor, found, err := s.readableMeeting(ctx, member, id, rawMeeting)
 	if err != nil {
-		return Meeting{}, err
+		return Meeting{}, false, err
 	}
-	return s.withRecording(ctx, found)
+	found, err = s.withRecording(ctx, found)
+	return found, err == nil && authorize(actor, found, ActionEdit) == nil, err
 }

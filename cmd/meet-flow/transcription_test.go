@@ -23,6 +23,8 @@ func (s *scriptedTranscriber) TranscribeWaiting(context.Context) ([]transcripts.
 	case 1:
 		return []transcripts.Failure{{
 			Waiting: transcripts.Waiting{Organization: "org-1", Meeting: "meeting-1"}, Err: transcripts.ServiceError{Code: "quota"},
+		}, {
+			Waiting: transcripts.Waiting{Organization: "org-1", Meeting: "meeting-2"}, Final: true, Err: transcripts.ServiceError{Code: "refused"},
 		}}, nil
 	case 2:
 		return nil, errors.New("cannot list")
@@ -40,7 +42,7 @@ func TestComponentEveryTranscriptionFailureIsLoggedAndTheNextRunStillHappensUnti
 
 	runTranscription(ctx, service, time.Millisecond, slog.New(logging.NewHandler(logs)))
 
-	for _, want := range []string{"org-1", "meeting-1", "quota", "cannot list"} {
+	for _, want := range []string{"org-1", "meeting-1", "quota", "cannot list", "WARN", `"final":true`} {
 		if !strings.Contains(logs.String(), want) {
 			t.Errorf("logs do not mention %q: %s", want, logs)
 		}

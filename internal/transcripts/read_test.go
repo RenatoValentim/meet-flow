@@ -14,11 +14,12 @@ import (
 
 type fakeMeetings struct {
 	meeting meetings.Meeting
+	mayEdit bool
 	err     error
 }
 
-func (f fakeMeetings) Read(context.Context, organizations.Member, organizations.ID, string) (meetings.Meeting, error) {
-	return f.meeting, f.err
+func (f fakeMeetings) ReadWithEditRight(context.Context, organizations.Member, organizations.ID, string) (meetings.Meeting, bool, error) {
+	return f.meeting, f.mayEdit, f.err
 }
 
 type fakeStore struct {

@@ -26,7 +26,7 @@ func newTranscriptService(deps handlerDependencies, store *postgres.Store, recor
 	}
 	return transcripts.NewService(transcripts.Dependencies{
 		Clock: deps.clock, Randomness: rand.Reader, Meetings: recordings, Recordings: recordings, Speech: deps.speech,
-		Jobs: store, Store: store, Sealer: box,
+		Jobs: store, Unfinished: store, Store: store, Retries: store, Sealer: box,
 	}), nil
 }
 
@@ -77,7 +77,11 @@ func transcribeOnce(ctx context.Context, service transcriber, logger *slog.Logge
 		logger.ErrorContext(ctx, "waiting transcripts could not be listed", slog.String("error", err.Error()))
 	}
 	for _, failure := range failures {
-		logger.ErrorContext(ctx, "transcription failed", slog.String("organization", string(failure.Organization)),
+		level := slog.LevelWarn
+		if failure.Final {
+			level = slog.LevelError
+		}
+		logger.Log(ctx, level, "transcription failed", slog.Bool("final", failure.Final), slog.String("organization", string(failure.Organization)),
 			slog.String("meeting", string(failure.Meeting)), slog.String("error", failure.Err.Error()))
 	}
 }

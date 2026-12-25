@@ -39,11 +39,16 @@ func claimOf(owner tenant, meeting string, at time.Time) transcripts.Claim {
 
 func (s expirySetting) claim(ctx context.Context, t *testing.T, claim transcripts.Claim) bool {
 	t.Helper()
-	claimed, err := s.store.ClaimTranscript(ctx, claim)
+	return s.attempt(ctx, t, claim) > 0
+}
+
+func (s expirySetting) attempt(ctx context.Context, t *testing.T, claim transcripts.Claim) int {
+	t.Helper()
+	attempt, err := s.store.ClaimTranscript(ctx, claim)
 	if err != nil {
 		t.Fatalf("claim: %v", err)
 	}
-	return claimed
+	return attempt
 }
 
 func (s expirySetting) complete(ctx context.Context, t *testing.T, completion transcripts.Completion) bool {

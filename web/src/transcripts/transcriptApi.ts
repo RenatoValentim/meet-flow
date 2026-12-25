@@ -20,6 +20,10 @@ export interface TranscriptEntry {
 export interface Transcript {
   status: TranscriptStatus;
   voices_need_checking: boolean;
+  /** Whether this User may ask now for a failed Transcript to be made again. */
+  can_retry: boolean;
+  /** When this User may ask again, once the daily limit was reached. */
+  retry_from?: string;
   entries: TranscriptEntry[];
 }
 

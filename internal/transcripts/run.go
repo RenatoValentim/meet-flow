@@ -18,14 +18,17 @@ const (
 	settleWithin = 10 * time.Second
 )
 
-// Failure is a Transcript that could not be made. Err never holds what was said in the meeting.
+// Failure is an attempt that made no Transcript. Final tells that the platform will not try again by itself.
+// Err never holds what was said in the meeting.
 type Failure struct {
 	Waiting
-	Err error
+	Final bool
+	Err   error
 }
 
 // TranscribeWaiting makes every Transcript that waits for one, in any Organization, one after the other,
-// and returns those that failed. Each is claimed first, so two runs never send the same recording. When
+// and returns those that failed. Each is claimed first, so two runs never send the same recording. A
+// temporary failure is put off for a time that grows with each attempt, up to MaxAttempts. When
 // ctx ends, the job running is given back and the rest are left waiting. It returns an error only when
 // the waiting Transcripts cannot be listed.
 func (s *Service) TranscribeWaiting(ctx context.Context) ([]Failure, error) {
@@ -38,44 +41,64 @@ func (s *Service) TranscribeWaiting(ctx context.Context) ([]Failure, error) {
 		if ctx.Err() != nil {
 			break
 		}
-		if err := s.transcribe(ctx, next); err != nil {
-			failures = append(failures, Failure{Waiting: next, Err: err})
+		if final, err := s.transcribe(ctx, next); err != nil {
+			failures = append(failures, Failure{Waiting: next, Final: final, Err: err})
 		}
 	}
 	return failures, nil
 }
 
-func (s *Service) transcribe(ctx context.Context, waiting Waiting) error {
+func (s *Service) transcribe(ctx context.Context, waiting Waiting) (final bool, err error) {
 	job, err := s.newID()
 	if err != nil {
-		return err
+		return false, err
 	}
 	now := s.Clock.Now()
 	claim := Claim{Waiting: waiting, Job: job, At: now, Until: now.Add(JobLimit + claimMargin)}
-	claimed, err := s.Jobs.ClaimTranscript(ctx, claim)
+	attempt, err := s.Jobs.ClaimTranscript(ctx, claim)
 	if err != nil {
-		return fmt.Errorf("claim transcript: %w", err)
+		return false, fmt.Errorf("claim transcript: %w", err)
 	}
-	if !claimed {
-		return nil
+	if attempt == 0 {
+		return false, nil
+	}
+	if cause := s.attempt(ctx, claim, attempt); cause != nil {
+		return s.setAside(ctx, claim, attempt, cause)
+	}
+	return false, nil
+}
+
+func (s *Service) attempt(ctx context.Context, claim Claim, attempt int) error {
+	if attempt > MaxAttempts {
+		return ErrAttemptsUsedUp
 	}
 	completion, err := s.complete(ctx, claim)
-	settling, cancel := context.WithTimeout(context.WithoutCancel(ctx), settleWithin)
-	defer cancel()
 	if err != nil {
-		return s.giveUp(ctx, settling, claim, err)
+		return err
 	}
+	settling, cancel := settlingContext(ctx)
+	defer cancel()
 	if _, err := s.Jobs.CompleteTranscript(settling, completion); err != nil {
-		return errors.Join(fmt.Errorf("store transcript: %w", err), s.Jobs.ReleaseTranscript(settling, claim))
+		return fmt.Errorf("store transcript: %w", err)
 	}
 	return nil
 }
 
-func (s *Service) giveUp(ctx, settling context.Context, claim Claim, cause error) error {
-	if ctx.Err() != nil {
-		return s.Jobs.ReleaseTranscript(settling, claim)
+func (s *Service) setAside(ctx context.Context, claim Claim, attempt int, cause error) (final bool, err error) {
+	settling, cancel := settlingContext(ctx)
+	defer cancel()
+	switch {
+	case ctx.Err() != nil:
+		return false, s.Unfinished.ReleaseTranscript(settling, claim)
+	case isPermanent(cause) || attempt >= MaxAttempts:
+		return true, errors.Join(cause, s.Unfinished.FailTranscript(settling, claim))
+	default:
+		return false, errors.Join(cause, s.Unfinished.PostponeTranscript(settling, claim, s.Clock.Now().Add(waitAfter(attempt))))
 	}
-	return errors.Join(cause, s.Jobs.FailTranscript(settling, claim))
+}
+
+func settlingContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), settleWithin)
 }
 
 func (s *Service) complete(ctx context.Context, claim Claim) (Completion, error) {

@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -16,11 +17,8 @@ const (
 	selectWaitingTranscripts = `SELECT t.organization_id::text, t.meeting_id::text FROM transcripts t
 		WHERE t.held_until IS NULL OR t.held_until <= $1
 		ORDER BY t.requested_at, t.meeting_id`
-	claimTranscript = `UPDATE transcripts SET job_id = $2, held_until = $4
-		WHERE meeting_id = $1 AND status = 'in_progress' AND (held_until IS NULL OR held_until <= $3)`
-	releaseTranscript = `UPDATE transcripts SET held_until = NULL WHERE meeting_id = $1 AND job_id = $2`
-	failTranscript    = `UPDATE transcripts SET status = 'failed', held_until = NULL
-		WHERE meeting_id = $1 AND job_id = $2 AND status = 'in_progress'`
+	claimTranscript = `UPDATE transcripts SET job_id = $2, held_until = $4, attempts = attempts + 1
+		WHERE meeting_id = $1 AND status = 'in_progress' AND (held_until IS NULL OR held_until <= $3) RETURNING attempts`
 	deleteUnreadyTranscript = `DELETE FROM transcripts WHERE meeting_id = $1 AND status <> 'ready'`
 )
 
@@ -53,44 +51,20 @@ func (s *Store) WaitingTranscripts(ctx context.Context, now time.Time) ([]transc
 }
 
 // ClaimTranscript makes claim.Job the only job of the Transcript until claim.Until, within the scope of its
-// Organization. It reports false and changes nothing when the Transcript is no longer in progress or
-// another job holds it at claim.At.
-func (s *Store) ClaimTranscript(ctx context.Context, claim transcripts.Claim) (bool, error) {
-	claimed := false
+// Organization, and returns the number of the attempt this is. It returns 0 and changes nothing when the
+// Transcript is no longer in progress, is put off beyond claim.At, or another job holds it at claim.At.
+func (s *Store) ClaimTranscript(ctx context.Context, claim transcripts.Claim) (int, error) {
+	attempt := 0
 	err := s.inScope(ctx, activeOrganizationScope(claim.Organization), func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, claimTranscript, string(claim.Meeting), claim.Job, claim.At, claim.Until)
-		claimed = tag.RowsAffected() == 1
-		return err
+		return tx.QueryRow(ctx, claimTranscript, string(claim.Meeting), claim.Job, claim.At, claim.Until).Scan(&attempt)
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, nil
+	}
 	if err != nil {
-		return false, fmt.Errorf("claim transcript: %w", err)
+		return 0, fmt.Errorf("claim transcript: %w", err)
 	}
-	return claimed, nil
-}
-
-// ReleaseTranscript lets another job take the Transcript claim.Job holds. It changes nothing when claim.Job
-// no longer holds it.
-func (s *Store) ReleaseTranscript(ctx context.Context, claim transcripts.Claim) error {
-	if err := s.settleTranscript(ctx, claim, releaseTranscript); err != nil {
-		return fmt.Errorf("release transcript: %w", err)
-	}
-	return nil
-}
-
-// FailTranscript marks the Transcript claim.Job holds as failed. It changes nothing when claim.Job no longer
-// holds it.
-func (s *Store) FailTranscript(ctx context.Context, claim transcripts.Claim) error {
-	if err := s.settleTranscript(ctx, claim, failTranscript); err != nil {
-		return fmt.Errorf("fail transcript: %w", err)
-	}
-	return nil
-}
-
-func (s *Store) settleTranscript(ctx context.Context, claim transcripts.Claim, change string) error {
-	return s.inScope(ctx, activeOrganizationScope(claim.Organization), func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, change, string(claim.Meeting), claim.Job)
-		return err
-	})
+	return attempt, nil
 }
 
 var _ transcripts.JobStore = (*Store)(nil)

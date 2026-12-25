@@ -298,8 +298,17 @@ sql-transcript-waiting-organization	internal/postgres/transcript_job_store.go	SE
 sql-transcript-waiting-held	internal/postgres/transcript_job_store.go	WHERE t.held_until IS NULL OR t.held_until <= $1	WHERE t.held_until IS NULL OR t.held_until > $1
 sql-transcript-claim-meeting	internal/postgres/transcript_job_store.go	WHERE meeting_id = $1 AND status = 'in_progress' AND (held_until	WHERE meeting_id <> $1 AND status = 'in_progress' AND (held_until
 sql-transcript-claim-in-progress	internal/postgres/transcript_job_store.go	WHERE meeting_id = $1 AND status = 'in_progress' AND (held_until	WHERE meeting_id = $1 AND (held_until
-sql-transcript-claim-one-job	internal/postgres/transcript_job_store.go	AND (held_until IS NULL OR held_until <= $3)`	`
-sql-transcript-release-job	internal/postgres/transcript_job_store.go	SET held_until = NULL WHERE meeting_id = $1 AND job_id = $2`	SET held_until = NULL WHERE meeting_id = $1 AND $2::uuid IS NOT NULL`
+sql-transcript-claim-one-job	internal/postgres/transcript_job_store.go	AND (held_until IS NULL OR held_until <= $3) RETURNING attempts`	RETURNING attempts`
+sql-transcript-unfinished-job	internal/postgres/transcript_unfinished_store.go	WHERE meeting_id = $1 AND job_id = $2 AND status	WHERE meeting_id = $1 AND $2::uuid IS NOT NULL AND status
+sql-transcript-unfinished-in-progress	internal/postgres/transcript_unfinished_store.go	AND job_id = $2 AND status = 'in_progress'`	AND job_id = $2`
+sql-transcript-release-uncounted	internal/postgres/transcript_unfinished_store.go	SET held_until = NULL, attempts = attempts - 1	SET held_until = NULL
+sql-transcript-postpone-until	internal/postgres/transcript_unfinished_store.go	SET held_until = $3	SET held_until = $3::timestamptz - interval '1 day'
+sql-transcript-claim-counted	internal/postgres/transcript_job_store.go	held_until = $4, attempts = attempts + 1	held_until = $4
+sql-transcript-retry-meeting	internal/postgres/transcript_retry_store.go	WHERE meeting_id = $1 AND status = 'failed' AND	WHERE $1::uuid IS NOT NULL AND status = 'failed' AND
+sql-transcript-retry-failed-only	internal/postgres/transcript_retry_store.go	WHERE meeting_id = $1 AND status = 'failed' AND	WHERE meeting_id = $1 AND
+sql-transcript-retry-limit	internal/postgres/transcript_retry_store.go	WHERE retried.at > $3) < $4`	WHERE retried.at > $3) < $4 + 1`
+sql-transcript-retry-window	internal/postgres/transcript_retry_store.go	WHERE retried.at > $3) < $4`	WHERE $3::timestamptz IS NOT NULL) < $4`
+sql-transcript-retry-attempts	internal/postgres/transcript_retry_store.go	SET status = 'in_progress', attempts = 0,	SET status = 'in_progress',
 sql-transcript-discard-meeting	internal/postgres/transcript_job_store.go	DELETE FROM transcripts WHERE meeting_id = $1 AND	DELETE FROM transcripts WHERE meeting_id <> $1 AND
 sql-transcript-discard-keeps-ready	internal/postgres/transcript_job_store.go	WHERE meeting_id = $1 AND status <> 'ready'`	WHERE meeting_id = $1`
 sql-transcript-late-result-meeting	internal/postgres/transcript_store.go	WHERE id = $1 AND audio_state = 'available' FOR SHARE`	WHERE id <> $1 AND audio_state = 'available' FOR SHARE`

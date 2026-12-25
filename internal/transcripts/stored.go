@@ -20,11 +20,13 @@ type Completion struct {
 	Record             audit.Record
 }
 
-// StoredTranscript is a Transcript as it is kept, its turns in order and their text encrypted.
+// StoredTranscript is a Transcript as it is kept, its turns in order and their text encrypted. RetriedAt is
+// when people retried it.
 type StoredTranscript struct {
 	Status             Status
 	Turns              []SealedTurn
 	VoicesNeedChecking bool
+	RetriedAt          []time.Time
 }
 
 // Store reads the Transcripts of the active Organization.

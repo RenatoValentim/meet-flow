@@ -66,6 +66,18 @@ test.describe("audio kept on the phone until it is sent", () => {
     await expect(page.getByText(/^Enviando 0 de [1-9]\d*$/)).toBeVisible();
     await expect(controls(page).getByRole("heading", { name: "Gravando" })).toBeVisible();
 
+    const meetingRoute = /\/api\/organizations\/[^/]+\/meetings\/[^/]+$/;
+    let refused = 0;
+    await context.route(meetingRoute, (route) => {
+      refused += 1;
+      return route.abort("connectionfailed");
+    });
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
+    await expect.poll(() => refused, { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
+    await page.waitForTimeout(500);
+    await expect(controls(page).getByRole("heading", { name: "Gravando" })).toBeVisible();
+    await context.unroute(meetingRoute);
+
     await reconnect();
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await expect(page.getByText(progress)).toHaveCount(0, settle);
