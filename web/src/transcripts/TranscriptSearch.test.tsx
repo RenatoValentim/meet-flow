@@ -9,7 +9,7 @@ const turn = (position: number, text: string): TranscriptEntry => ({
   kind: "turn",
   start_ms: position * 1000,
   end_ms: position * 1000 + 900,
-  turn: { voice: "A", text, overlapping: false, unintelligible: false, segment: 1, segment_offset_ms: position * 1000 },
+  turn: { number: position, version: 0, voice: "A", text, overlapping: false, unintelligible: false, segment: 1, segment_offset_ms: position * 1000 },
 });
 const gap: TranscriptEntry = { kind: "gap", start_ms: 1000, end_ms: 2000 };
 const entries = [turn(0, "A reunião começou."), gap, turn(2, "Boa Reuniao, <b>reuniões</b> assim ajudam."), turn(3, "Até amanhã.")];

@@ -15,6 +15,9 @@ const (
 	codeTranscriptionOff     errorCode = "transcription_off"
 	codeVoiceNotFound        errorCode = "voice_not_found"
 	codeInvalidVoiceName     errorCode = "invalid_voice_name"
+	codeTurnNotFound         errorCode = "turn_not_found"
+	codeTurnChanged          errorCode = "turn_changed"
+	codeInvalidTurnText      errorCode = "invalid_turn_text"
 )
 
 func classifyTranscript(err error) (apiError, bool) {
@@ -33,6 +36,22 @@ func classifyTranscript(err error) (apiError, bool) {
 	case errors.Is(err, transcripts.ErrInvalidVoiceName):
 		return apiError{http.StatusBadRequest, codeInvalidVoiceName,
 			fmt.Sprintf("The name of a voice needs 1 to %d characters.", transcripts.MaxVoiceNameLength)}, true
+	default:
+		return classifyCorrection(err)
+	}
+}
+
+func classifyCorrection(err error) (apiError, bool) {
+	switch {
+	case errors.Is(err, transcripts.ErrTurnNotFound):
+		return apiError{http.StatusNotFound, codeTurnNotFound,
+			"This transcript has no such turn. Read the transcript again and pick one of its turns."}, true
+	case errors.Is(err, transcripts.ErrTurnChanged):
+		return apiError{http.StatusConflict, codeTurnChanged,
+			"Somebody corrected this turn after you opened it. Read the transcript again, check the current text, then send yours with the current version."}, true
+	case errors.Is(err, transcripts.ErrInvalidTurnText):
+		return apiError{http.StatusBadRequest, codeInvalidTurnText,
+			fmt.Sprintf("The text of a turn needs 1 to %d characters.", transcripts.MaxTurnTextLength)}, true
 	default:
 		return apiError{}, false
 	}

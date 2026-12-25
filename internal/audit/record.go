@@ -177,6 +177,9 @@ const ActionVoiceNamed Action = "voice_named"
 // ActionVoiceUnnamed is a person taking back who a voice of a Transcript is.
 const ActionVoiceUnnamed Action = "voice_unnamed"
 
+// ActionTranscriptCorrected is a person correcting a turn of a Transcript. The record never holds the text.
+const ActionTranscriptCorrected Action = "transcript_corrected"
+
 // ActionTranscriptRetried is a person asking the platform to make a failed Transcript again.
 const ActionTranscriptRetried Action = "transcript_retried"
 

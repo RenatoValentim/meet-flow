@@ -14,7 +14,7 @@ const turn = (position: number, voice: string, text: string): TranscriptEntry =>
   kind: "turn",
   start_ms: position * 1000,
   end_ms: position * 1000 + 900,
-  turn: { voice, text, overlapping: false, unintelligible: text === "", segment: 1, segment_offset_ms: position * 1000 },
+  turn: { number: position, version: 0, voice, text, overlapping: false, unintelligible: text === "", segment: 1, segment_offset_ms: position * 1000 },
 });
 const entries = [turn(0, "A", "Bom dia."), turn(5, "B", ""), turn(9, "B", "Tudo certo."), turn(12, "A", "Vamos.")];
 

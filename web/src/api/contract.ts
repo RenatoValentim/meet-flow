@@ -51,7 +51,7 @@ const transcriptShape: Shape<Transcript> = object(
     entries: listOf(
       object(
         { kind: oneOf("turn", "gap"), start_ms: number, end_ms: number },
-        { turn: object({ voice: text, text, overlapping: flag, unintelligible: flag, segment: number, segment_offset_ms: number }) },
+        { turn: object({ number, version: number, voice: text, text, overlapping: flag, unintelligible: flag, segment: number, segment_offset_ms: number }) },
       ),
     ),
   },
@@ -239,6 +239,13 @@ export const endpoints: readonly Endpoint[] = [
     responses: { 200: transcriptShape },
   },
   { name: "unname voice", method: "DELETE", path: `${meetingsPath}/transcript/voices/:voice/name`, request: null, responses: { 200: transcriptShape } },
+  {
+    name: "correct turn",
+    method: "PUT",
+    path: `${meetingsPath}/transcript/turns/:turn/text`,
+    request: exactObject({ text, version: number }),
+    responses: { 200: transcriptShape },
+  },
   { name: "participants", method: "GET", path: `${meetingsPath}/participants`, request: null, responses: { 200: participantsShape } },
   { name: "audio segment", method: "GET", path: `${meetingsPath}/audio/segments/:segment`, request: null, responses: { 200: null } },
 ];

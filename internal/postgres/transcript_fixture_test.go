@@ -19,7 +19,11 @@ const (
 		VALUES ($1, $2, $3, $4, CASE WHEN $3 = 'ready' THEN now() END)`
 	seedTurn = `INSERT INTO transcript_turns (meeting_id, position, organization_id, start_ms, end_ms, segment, audio_offset_ms, voice, sealed_text, overlapping, unintelligible)
 		VALUES ($1, 1, $2, 0, 1000, 1, 0, 1, 'sealed', false, false)`
-	seedVoiceName        = `INSERT INTO transcript_voice_names (meeting_id, voice, organization_id, sealed_name) VALUES ($1, 1, $2, 'sealed')`
+	seedVoiceName  = `INSERT INTO transcript_voice_names (meeting_id, voice, organization_id, sealed_name) VALUES ($1, 1, $2, 'sealed')`
+	seedCorrection = `INSERT INTO transcript_corrections (meeting_id, turn, version, organization_id, sealed_text, corrected_by, corrected_at)
+		SELECT $1, 1, 1, $2, 'sealed', id, now() FROM users LIMIT 1`
+	writeCorrection = `INSERT INTO transcript_corrections (meeting_id, turn, version, organization_id, sealed_text, corrected_by, corrected_at)
+		VALUES ($1, 1, 1, $2, 'sealed', $3, now())`
 	countTranscriptAudit = `SELECT count(*) FROM audit_records WHERE meeting_id = $1 AND action = 'transcript_ready' AND actor_user_id IS NULL`
 )
 
@@ -83,8 +87,8 @@ func completionOf(claim transcripts.Claim) transcripts.Completion {
 	return transcripts.Completion{
 		Claim: claim, At: claim.At.Add(time.Minute), VoicesNeedChecking: true,
 		Turns: []transcripts.SealedTurn{
-			{Turn: transcripts.Turn{Start: 0, End: 1500 * time.Millisecond, Audio: transcripts.AudioPosition{Segment: 1}, Voice: 1, Overlapping: true}, SealedText: []byte("one")},
-			{Turn: transcripts.Turn{Start: 2 * time.Second, End: 3 * time.Second, Audio: transcripts.AudioPosition{Segment: 2, Offset: 500 * time.Millisecond}, Voice: 2, Unintelligible: true}, SealedText: []byte{}},
+			{Turn: transcripts.Turn{Number: 1, Start: 0, End: 1500 * time.Millisecond, Audio: transcripts.AudioPosition{Segment: 1}, Voice: 1, Overlapping: true}, SealedText: []byte("one")},
+			{Turn: transcripts.Turn{Number: 2, Start: 2 * time.Second, End: 3 * time.Second, Audio: transcripts.AudioPosition{Segment: 2, Offset: 500 * time.Millisecond}, Voice: 2, Unintelligible: true}, SealedText: []byte{}},
 		},
 		Record: audit.Record{
 			ID: uuid.NewString(), Action: audit.ActionTranscriptReady, OrganizationID: string(claim.Organization),

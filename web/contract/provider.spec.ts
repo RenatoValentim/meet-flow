@@ -150,6 +150,10 @@ test("an organizer creates, records, finishes, and listens to a meeting", async 
   const voicePath = pathOf("name voice", { organization, meeting: created.id, voice: "A" });
   expect((await client.api.put<Transcript>(voicePath, { name: "Ana Souza" })).voices).toEqual([{ voice: "A", name: "Ana Souza" }]);
   expect((await client.api.delete<Transcript>(pathOf("unname voice", { organization, meeting: created.id, voice: "A" }))).voices).toEqual([{ voice: "A" }]);
+  const turnPath = pathOf("correct turn", { organization, meeting: created.id, turn: "1" });
+  const corrected = await client.api.put<Transcript>(turnPath, { text: "Texto corrigido.", version: 0 });
+  expect(corrected.entries[0]?.turn).toMatchObject({ number: 1, version: 1, text: "Texto corrigido." });
+  expect(await rejection(client.api.put<Transcript>(turnPath, { text: "Outro texto.", version: 0 }))).toMatchObject({ status: 409, code: "turn_changed" });
   const missing = await rejection(client.api.get<Meeting>(pathOf("meeting", { organization, meeting: "does-not-exist" })));
   expect(missing).toMatchObject({ status: 404, code: "meeting_not_found" });
   await client.api.delete("/session");

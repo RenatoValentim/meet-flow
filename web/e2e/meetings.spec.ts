@@ -106,4 +106,23 @@ test.describe("meetings", () => {
 
     await expect(page.getByRole("alert")).toContainText("O áudio desta reunião foi apagado");
   });
+
+  test("who may edit a meeting says who a voice is and corrects a turn, and both stay after a reload", async ({ page }) => {
+    await signIn(page, account(organizer));
+    await page.getByRole("button", { name: state.meetings.recordedTitle }).click();
+    const name = `Ana ${Date.now()}`;
+    await page.getByRole("region", { name: "Quem falou" }).getByRole("button", { name: /^Voz B/ }).click();
+    const whoIs = page.getByRole("form", { name: "Quem é a Voz B?" });
+    await whoIs.getByLabel(/nome \(até 200 caracteres\)/i).fill(name);
+    await whoIs.getByRole("button", { name: "Salvar nome" }).click();
+    await page.getByRole("button", { name: `Corrigir ${name}` }).click();
+    const correction = page.getByRole("form", { name: `Corrigir ${name}` });
+    await correction.getByLabel("Texto correto").fill(`Dito por ${name}`);
+    await correction.getByRole("button", { name: "Salvar texto" }).click();
+    await expect(correction).toBeHidden();
+
+    await page.reload();
+    const turn = page.getByRole("listitem").filter({ hasText: "Texto corrigido" }).filter({ hasText: `Dito por ${name}` });
+    await expect(turn.getByText(name, { exact: true })).toBeVisible();
+  });
 });

@@ -41,7 +41,7 @@ func readWith(reader fakeMeetings, store *fakeStore) (transcripts.Transcript, er
 
 func sealed(position byte, start, end time.Duration, text string) transcripts.SealedTurn {
 	return transcripts.SealedTurn{
-		Turn: transcripts.Turn{Start: start, End: end, Voice: 1}, SealedText: []byte("organization/meeting/turn/" + string(position) + "|" + text),
+		Turn: transcripts.Turn{Number: int(position - '0'), Start: start, End: end, Voice: 1}, SealedText: []byte("organization/meeting/turn/" + string(position) + "|" + text),
 	}
 }
 
@@ -55,9 +55,9 @@ func TestComponentAReadyTranscriptIsReadWithItsGapsInTheirPlace(t *testing.T) {
 	read, err := readWith(fakeMeetings{meeting: recorded}, store)
 
 	want := transcripts.Transcript{Status: transcripts.StatusReady, VoicesNeedChecking: true, Entries: []transcripts.Entry{
-		{Turn: &transcripts.Turn{End: 10 * time.Second, Voice: 1, Text: "antes"}},
+		{Turn: &transcripts.Turn{Number: 1, End: 10 * time.Second, Voice: 1, Text: "antes"}},
 		{Gap: &meetings.Span{Start: 10 * time.Second, End: 20 * time.Second}},
-		{Turn: &transcripts.Turn{Start: 20 * time.Second, End: 25 * time.Second, Voice: 1, Text: "depois"}},
+		{Turn: &transcripts.Turn{Number: 2, Start: 20 * time.Second, End: 25 * time.Second, Voice: 1, Text: "depois"}},
 	}, Voices: []transcripts.IdentifiedVoice{{Voice: 1}}}
 	if err != nil || !reflect.DeepEqual(read, want) {
 		t.Fatalf("read %+v (%v)", read, err)
@@ -87,7 +87,7 @@ func TestComponentWhoeverMayNotReadTheMeetingNeverReachesItsTranscript(t *testin
 }
 
 func TestComponentATurnMovedToAnotherPlaceOrMeetingIsNeverShown(t *testing.T) {
-	store := &fakeStore{stored: transcripts.StoredTranscript{Status: transcripts.StatusReady, Turns: []transcripts.SealedTurn{sealed('2', 0, 1, "outro lugar")}}}
+	store := &fakeStore{stored: transcripts.StoredTranscript{Status: transcripts.StatusReady, Turns: []transcripts.SealedTurn{{Turn: transcripts.Turn{Number: 1, End: 1, Voice: 1}, SealedText: []byte("organization/meeting/turn/2|outro lugar")}}}}
 
 	read, err := readWith(fakeMeetings{meeting: meetings.Meeting{ID: "meeting"}}, store)
 

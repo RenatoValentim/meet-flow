@@ -13,20 +13,20 @@ const first: TranscriptEntry = {
   kind: "turn",
   start_ms: 0,
   end_ms: 4000,
-  turn: { voice: "A", text: "Bom dia a todos.", overlapping: false, unintelligible: false, segment: 1, segment_offset_ms: 0 },
+  turn: { number: 1, version: 0, voice: "A", text: "Bom dia a todos.", overlapping: false, unintelligible: false, segment: 1, segment_offset_ms: 0 },
 };
 const second: TranscriptEntry = {
   kind: "turn",
   start_ms: 4000,
   end_ms: 9000,
-  turn: { voice: "B", text: "<b>Bom dia</b>", overlapping: true, unintelligible: false, segment: 1, segment_offset_ms: 4000 },
+  turn: { number: 2, version: 0, voice: "B", text: "<b>Bom dia</b>", overlapping: true, unintelligible: false, segment: 1, segment_offset_ms: 4000 },
 };
 const gap: TranscriptEntry = { kind: "gap", start_ms: 10_000, end_ms: 65_000 };
 const afterGap: TranscriptEntry = {
   kind: "turn",
   start_ms: 67_500,
   end_ms: 70_000,
-  turn: { voice: "C", text: "", overlapping: false, unintelligible: true, segment: 2, segment_offset_ms: 2500 },
+  turn: { number: 3, version: 0, voice: "C", text: "", overlapping: false, unintelligible: true, segment: 2, segment_offset_ms: 2500 },
 };
 
 const reply = (transcript: Partial<Transcript>): Reply => ({

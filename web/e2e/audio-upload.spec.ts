@@ -22,7 +22,7 @@ async function recordFor(page: Page, seconds: number): Promise<void> {
 
 async function expectTurnPlays(page: Page, browserName: string): Promise<void> {
   const transcript = page.getByRole("region", { name: "Transcrição" });
-  const turn = transcript.getByRole("button", { name: /Voz [A-C]/ }).last();
+  const turn = transcript.getByRole("button", { name: /^Voz [A-C]/ }).last();
   await expect(turn).toBeVisible(settle);
   await expect(transcript.getByText(/Texto automático, ainda não revisado/)).toBeVisible();
   await expect(transcript.getByText(/^Sem áudio de/)).toBeVisible();

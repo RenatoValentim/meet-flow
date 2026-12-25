@@ -16,7 +16,7 @@ func TestIntegrationTranscriptsAndTurnsAreVisibleOnlyInsideTheirOwnOrganization(
 	s := newExpirySetting(ctx, t)
 	for _, owner := range []tenant{s.first, s.second} {
 		id := s.seedTranscript(ctx, t, owner, "ready", storeNow())
-		for _, seed := range []string{seedTurn, seedVoiceName} {
+		for _, seed := range []string{seedTurn, seedVoiceName, seedCorrection} {
 			tag, err := s.database.owner.Exec(ctx, seed, id, owner.organization)
 			requireExec(t, tag, err)
 		}
@@ -46,7 +46,7 @@ func TestIntegrationTheTranscriptionScopeSeesOnlyTranscriptsInProgressAndChanges
 	s.seedTranscript(ctx, t, s.second, "in_progress", storeNow())
 	s.seedTranscript(ctx, t, s.second, "failed", storeNow())
 	ready := s.seedTranscript(ctx, t, s.second, "ready", storeNow())
-	for _, seed := range []string{seedTurn, seedVoiceName} {
+	for _, seed := range []string{seedTurn, seedVoiceName, seedCorrection} {
 		tag, err := s.database.owner.Exec(ctx, seed, ready, s.second.organization)
 		requireExec(t, tag, err)
 	}
@@ -55,7 +55,7 @@ func TestIntegrationTheTranscriptionScopeSeesOnlyTranscriptsInProgressAndChanges
 		if got := countIn(ctx, t, tx, "transcripts"); got != 2 {
 			t.Errorf("the transcription scope sees %d Transcripts, want 2", got)
 		}
-		for _, table := range append(organizationOwnedTables(), "meetings", "transcript_turns", "transcript_voice_names", "audio_chunks", "recording_segments") {
+		for _, table := range append(organizationOwnedTables(), "meetings", "transcript_turns", "transcript_voice_names", "transcript_corrections", "audio_chunks", "recording_segments") {
 			if got := countIn(ctx, t, tx, table); got != 0 {
 				t.Errorf("the transcription scope sees %d rows of %s", got, table)
 			}
@@ -92,9 +92,15 @@ func TestIntegrationAnActiveOrganizationCannotWriteATranscriptOrATurnForAnother(
 		_, err := tx.Exec(ctx, seedVoiceName, ready, s.second.organization)
 		requireRowSecurityRefusal(t, "voice name", err)
 	})
+	tag, err := s.database.owner.Exec(ctx, seedTurn, ready, s.first.organization)
+	requireExec(t, tag, err)
+	s.inScope(ctx, t, activeOrganization, s.first.organization, func(tx pgx.Tx) {
+		_, err := tx.Exec(ctx, writeCorrection, ready, s.second.organization, s.first.user)
+		requireRowSecurityRefusal(t, "correction", err)
+	})
 }
 
-func TestIntegrationTranscriptTablesAreForcedUnderRowLevelSecurityAndTurnsAreNeverChangedOrDeleted(t *testing.T) {
+func TestIntegrationTranscriptTablesAreForcedUnderRowLevelSecurityAndTurnsAndCorrectionsAreNeverChangedOrDeleted(t *testing.T) {
 	ctx := context.Background()
 	f := newIsolationFixture(ctx, t)
 
@@ -105,11 +111,13 @@ func TestIntegrationTranscriptTablesAreForcedUnderRowLevelSecurityAndTurnsAreNev
 			t.Errorf("%s: enabled %v, forced %v, error %v", table, enabled, forced, err)
 		}
 	}
-	for _, privilege := range []string{"UPDATE", "DELETE", "TRUNCATE"} {
-		var held bool
-		err := f.database.restricted.QueryRow(ctx, `SELECT has_table_privilege(current_user, 'transcript_turns', $1)`, privilege).Scan(&held)
-		if err != nil || held {
-			t.Errorf("%s: held = %v, error %v", privilege, held, err)
+	for _, table := range []string{"transcript_turns", "transcript_corrections"} {
+		for _, privilege := range []string{"UPDATE", "DELETE", "TRUNCATE"} {
+			var held bool
+			err := f.database.restricted.QueryRow(ctx, `SELECT has_table_privilege(current_user, $1, $2)`, table, privilege).Scan(&held)
+			if err != nil || held {
+				t.Errorf("%s of %s: held = %v, error %v", privilege, table, held, err)
+			}
 		}
 	}
 }
