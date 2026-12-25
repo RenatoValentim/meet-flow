@@ -7,6 +7,7 @@ import type { Meeting } from "../meetings/meetingsApi.ts";
 import { useSegmentCount } from "../meetings/useAudio.ts";
 import { useMeeting } from "../meetings/useMeetings.ts";
 import { RecordingPanel } from "../recording/RecordingPanel.tsx";
+import { TranscriptSection } from "../transcripts/TranscriptSection.tsx";
 import { describeError, messages } from "../messages.ts";
 import { FailurePage, LoadingPage } from "./StatusPage.tsx";
 import { PageShell } from "./PageShell.tsx";
@@ -104,8 +105,17 @@ function Details({ organizationId, meeting }: { organizationId: string; meeting:
         </IonItem>
       </IonList>
       <Audio organizationId={organizationId} meeting={meeting} />
+      {meeting.status === "recorded" && <TranscriptSection organizationId={organizationId} meeting={meeting} />}
     </>
   );
+}
+
+function pauseOthers(container: HTMLElement, playing: EventTarget): void {
+  for (const audio of container.querySelectorAll("audio")) {
+    if (audio !== playing) {
+      audio.pause();
+    }
+  }
 }
 
 function Loaded({ organizationId, meetingId }: { organizationId: string; meetingId: string }) {
@@ -119,8 +129,10 @@ function Loaded({ organizationId, meetingId }: { organizationId: string; meeting
   return (
     <PageShell title={meeting.data.title} start={<><IonBackButton defaultHref="/" text={text.back} /></>}>
       <RecordingPanel organizationId={organizationId} meeting={meeting.data} />
-      <Details organizationId={organizationId} meeting={meeting.data} />
-        </PageShell>
+      <div onPlayCapture={(event) => pauseOthers(event.currentTarget, event.target)}>
+        <Details organizationId={organizationId} meeting={meeting.data} />
+      </div>
+    </PageShell>
   );
 }
 

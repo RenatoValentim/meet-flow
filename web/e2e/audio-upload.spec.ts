@@ -20,6 +20,21 @@ async function recordFor(page: Page, seconds: number): Promise<void> {
   await expect.poll(elapsed, { timeout: 60_000 }).toBeGreaterThanOrEqual(seconds);
 }
 
+async function expectTurnPlays(page: Page, browserName: string): Promise<void> {
+  const transcript = page.getByRole("region", { name: "Transcrição" });
+  const turn = transcript.getByRole("button", { name: /Voz [A-C]/ }).last();
+  await expect(turn).toBeVisible(settle);
+  await expect(transcript.getByText(/Texto automático, ainda não revisado/)).toBeVisible();
+  await expect(transcript.getByText(/^Sem áudio de/)).toBeVisible();
+  await turn.click();
+  if (browserName === "chromium") {
+    const player = transcript.locator("audio");
+    await expect.poll(() => player.evaluate((audio: HTMLAudioElement) => !audio.paused && audio.currentTime > 0), settle).toBe(true);
+  } else {
+    await expect(transcript.getByRole("alert")).toContainText("não conseguiu tocar", settle);
+  }
+}
+
 async function expectRecorded(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Gravada", exact: true })).toBeVisible(settle);
 }
@@ -65,7 +80,7 @@ test.describe("audio kept on the phone until it is sent", () => {
     await expectPlayable(page, browserName);
   });
 
-  test("shows an interrupted capture with a large alert, resumes it as a new segment, and shows the gap on the meeting", async ({ page, browserName }) => {
+  test("shows an interrupted capture with a large alert, resumes it as a new segment, and shows the gap on the meeting and in the Transcript", async ({ page, browserName }) => {
     await openNewMeeting(page);
     await startRecording(page);
     await recordFor(page, 6);
@@ -92,6 +107,7 @@ test.describe("audio kept on the phone until it is sent", () => {
     await page.reload();
     await expect(page.getByRole("button", { name: "Ouvir trecho 2" })).toBeVisible();
     await expectPlayable(page, browserName);
+    await expectTurnPlays(page, browserName);
   });
 
   test("ends at once with progress, keeps sending after a reload, and reaches Recorded", async ({ page, context }) => {

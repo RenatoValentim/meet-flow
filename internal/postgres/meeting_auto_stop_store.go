@@ -69,26 +69,6 @@ func (s *Store) RecordingToStop(
 	return stopping, nil
 }
 
-// HeldChunks returns the position of every chunk held for the meeting of organization, within the scope of
-// that Organization.
-func (s *Store) HeldChunks(
-	ctx context.Context, organization organizations.ID, meeting meetings.MeetingID,
-) ([]meetings.HeldChunk, error) {
-	var held []meetings.HeldChunk
-	err := s.inScope(ctx, activeOrganizationScope(organization), func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, selectHeldChunks, string(meeting))
-		if err != nil {
-			return err
-		}
-		held, err = collectHeldChunks(rows)
-		return err
-	})
-	if err != nil {
-		return nil, fmt.Errorf("read held chunks: %w", err)
-	}
-	return held, nil
-}
-
 func collectHeldChunks(rows pgx.Rows) ([]meetings.HeldChunk, error) {
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (meetings.HeldChunk, error) {
 		var chunk meetings.HeldChunk

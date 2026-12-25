@@ -60,6 +60,7 @@ jobs:
       MEET_FLOW_SMTP_ADDRESS: 127.0.0.1:1025
       MEET_FLOW_MAIL_API_URL: http://127.0.0.1:8025
       MEET_FLOW_MAIL_FROM: no-reply@meet-flow.local
+      MEET_FLOW_TRANSCRIPTION_SERVICE: simulated
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5

@@ -17,6 +17,7 @@ pnpm --dir web dev
 ```
 
 - `scripts/api.sh` reads `MEET_FLOW_*` from the environment, or from `MEET_FLOW_ENV_FILE` (default: `.env` at the repository root). `WEB_DATABASE` swaps the database name in both URLs; without it the API uses the database in `.env`. `WEB_ORIGIN` overrides the public origin.
+- Set `MEET_FLOW_TRANSCRIPTION_SERVICE=simulated` to see Transcripts: every finished recording gets made-up turns that say they are simulated. CI sets it, because the contract and end-to-end tests read a Transcript.
 - `pnpm seed` creates a Platform Admin through `meet-flow create-first-platform-admin`, then everything else through the public API, reading email codes and links from Mailpit (`MEET_FLOW_MAIL_API_URL`, default `http://127.0.0.1:58025`). It writes `web/.seed/state.json` (gitignored; passwords and authenticator secrets of seed data) and is a no-op when that file exists. To seed again, reset the database and delete `web/.seed/`. It takes about a minute because the API accepts each authenticator code once per 30-second step.
 - Seed accounts: `member-N@seed.example` (10, one Organization), `multi-N@seed.example` (4, two Organizations), `emailcode-N@seed.example` (3, code by email), `admin-alfa@` and `admin-beta@seed.example`. Password and secrets are in `.seed/state.json`.
 
