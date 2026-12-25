@@ -13,25 +13,50 @@ const (
 	modeChanged     = "changed"
 	lintConfigFile  = ".golangci.yml"
 	lintRulesPrefix = "internal/gorules/"
+
+	testDataDirectory = "testdata/"
 )
 
 func isLintInput(file string) bool {
 	return file == lintConfigFile || strings.HasPrefix(file, lintRulesPrefix)
 }
 
-func mutationScope(ctx context.Context, inv invocation, packages []string) (string, []string, error) {
+func isTestInput(file string) bool {
+	return strings.HasSuffix(file, testSuffix) || strings.Contains(file, testDataDirectory)
+}
+
+// mutationSelection is what one run mutates. The scope holds the packages whose critical mutants run.
+// The sources hold the files Gremlins mutates. With a base, only the lines added since it are mutated.
+type mutationSelection struct {
+	mode    string
+	base    string
+	scope   []string
+	sources packageFiles
+}
+
+func selectMutation(ctx context.Context, inv invocation, packages []string) (mutationSelection, error) {
 	switch {
 	case len(inv.args) == 2 && inv.args[1] == modeFull:
-		return modeFull, packages, nil
+		sources, err := everySource(inv.root, mutationTargets(packages))
+		return mutationSelection{mode: modeFull, scope: packages, sources: sources}, err
 	case len(inv.args) == 3 && inv.args[1] == modeChanged:
-		files, err := changedFiles(ctx, inv.root, inv.args[2])
-		if err != nil {
-			return "", nil, err
-		}
-		changed := changedpackages.Select(slices.DeleteFunc(files, isLintInput), holdsGoFiles(inv.root))
-		return modeChanged, changedScope(changed, packages), nil
+		return selectChangedMutation(ctx, inv.root, inv.args[2], packages)
 	}
-	return "", nil, errUsage
+	return mutationSelection{}, errUsage
+}
+
+func selectChangedMutation(ctx context.Context, root, base string, packages []string) (mutationSelection, error) {
+	files, err := changedFiles(ctx, root, base)
+	if err != nil {
+		return mutationSelection{}, err
+	}
+	production := slices.DeleteFunc(files, func(file string) bool { return isLintInput(file) || isTestInput(file) })
+	sources, err := sourcesWithAddedLines(ctx, root, base)
+	if err != nil {
+		return mutationSelection{}, err
+	}
+	changed := changedpackages.Select(production, holdsGoFiles(root))
+	return mutationSelection{mode: modeChanged, base: base, scope: changedScope(changed, packages), sources: sources}, nil
 }
 
 func changedScope(changed, packages []string) []string {
