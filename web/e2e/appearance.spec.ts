@@ -85,3 +85,30 @@ test("cards and full-width buttons share the same edges", async ({ page }) => {
   expect(Math.abs(card.x - button.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(card.width - button.width)).toBeLessThanOrEqual(1);
 });
+
+for (const { device, chosen, option } of [
+  { device: "light", chosen: "dark", option: "Escuro" },
+  { device: "dark", chosen: "light", option: "Claro" },
+] as const) {
+  test.describe(`on a phone in ${device} mode`, () => {
+    test.use({ colorScheme: device });
+
+    test(`the User can choose the ${chosen} theme and keeps it after opening the app again`, async ({ page }) => {
+      const palette = page.locator("html.ion-palette-dark");
+      const darkPalettes = chosen === "dark" ? 1 : 0;
+      await signIn(page, allocate("member"));
+      await expect(palette).toHaveCount(1 - darkPalettes);
+
+      await page.locator("ion-select", { hasText: "Automático" }).click();
+      await page.getByRole("radio", { name: option, exact: true }).click();
+
+      await expect(palette).toHaveCount(darkPalettes);
+      await expect.poll(() => textContrast(page.getByText("Reunião gravada com lacuna"))).toBeGreaterThanOrEqual(minimumTextContrast);
+      await expect.poll(() => textContrast(page.getByText("Sem data marcada").first())).toBeGreaterThanOrEqual(minimumTextContrast);
+
+      await page.reload();
+      await expect(page.getByText("Reunião gravada com lacuna")).toBeVisible();
+      await expect(palette).toHaveCount(darkPalettes);
+    });
+  });
+}

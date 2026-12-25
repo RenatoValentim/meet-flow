@@ -180,6 +180,11 @@ export const messages = {
     noOrganization: "Sua conta não está ligada a nenhuma organização.",
     changeOrganization: "Trocar de organização",
   },
+  theme: {
+    label: "Tema",
+    cancel: "Cancelar",
+    choices: { automatic: "Automático", light: "Claro", dark: "Escuro" },
+  },
   signOut: {
     action: "Sair",
     confirmTitle: "Sair da conta?",

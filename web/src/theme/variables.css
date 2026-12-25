@@ -16,13 +16,11 @@
   --app-error-text: var(--ion-color-danger-shade);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --app-page-background: #000000;
-    --app-surface: #1c1c1e;
-    --app-text-muted: #aeaeb2;
-    --app-error-text: var(--ion-color-danger-tint);
-  }
+:root.ion-palette-dark {
+  --app-page-background: #000000;
+  --app-surface: #1c1c1e;
+  --app-text-muted: #aeaeb2;
+  --app-error-text: var(--ion-color-danger-tint);
 }
 
 ion-content {
