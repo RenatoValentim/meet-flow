@@ -25,18 +25,23 @@ func assignmentFixture(t *testing.T) string {
 	return root
 }
 
+func sourcesOf(t *testing.T, root string, packages []string) packageFiles {
+	t.Helper()
+	sources, err := everySource(root, packages)
+	if err != nil {
+		t.Fatalf("read sources: %v", err)
+	}
+	return sources
+}
+
 func TestAssignmentSplitsALargePackageByFileAcrossShards(t *testing.T) {
 	root := assignmentFixture(t)
 	packages := []string{"./internal/big", "./internal/small"}
 
-	first, firstExcluded, err := assignTargets(root, packages, shard{number: 1, total: 2})
-	if err != nil {
-		t.Fatalf("assign: %v", err)
-	}
-	second, secondExcluded, err := assignTargets(root, packages, shard{number: 2, total: 2})
-	if err != nil {
-		t.Fatalf("assign: %v", err)
-	}
+	sources := sourcesOf(t, root, packages)
+
+	first, firstExcluded := assignTargets(sources, shard{number: 1, total: 2})
+	second, secondExcluded := assignTargets(sources, shard{number: 2, total: 2})
 
 	if want := []string{"./internal/big", "./internal/small"}; !slices.Equal(first, want) {
 		t.Fatalf("first shard targets = %v, want %v", first, want)
@@ -64,10 +69,7 @@ func TestAssignmentKeepsPackagesThatFitOneShardWhole(t *testing.T) {
 	}
 	var covered []string
 	for number := 1; number <= 2; number++ {
-		targets, excluded, err := assignTargets(root, packages, shard{number: number, total: 2})
-		if err != nil {
-			t.Fatalf("assign: %v", err)
-		}
+		targets, excluded := assignTargets(sourcesOf(t, root, packages), shard{number: number, total: 2})
 		if len(excluded) != 0 || len(targets) != 2 {
 			t.Fatalf("shard %d targets %v, excluded %v, want two whole packages", number, targets, excluded)
 		}
@@ -84,15 +86,15 @@ func TestAssignmentRunsEverythingOnASingleShard(t *testing.T) {
 	root := assignmentFixture(t)
 	packages := []string{"./internal/big", "./internal/small"}
 
-	targets, excluded, err := assignTargets(root, packages, shard{number: 1, total: 1})
+	targets, excluded := assignTargets(sourcesOf(t, root, packages), shard{number: 1, total: 1})
 
-	if err != nil || !slices.Equal(targets, packages) || len(excluded) != 0 {
-		t.Fatalf("targets %v, excluded %v, error %v", targets, excluded, err)
+	if !slices.Equal(targets, packages) || len(excluded) != 0 {
+		t.Fatalf("targets %v, excluded %v", targets, excluded)
 	}
 }
 
 func TestAssignmentReportsAMissingPackage(t *testing.T) {
-	if _, _, err := assignTargets(t.TempDir(), []string{"./internal/gone"}, shard{number: 1, total: 2}); err == nil {
+	if _, err := everySource(t.TempDir(), []string{"./internal/gone"}); err == nil {
 		t.Fatal("want an error")
 	}
 }

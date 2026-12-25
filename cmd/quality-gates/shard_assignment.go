@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -19,6 +20,8 @@ type sourceFile struct {
 	weight int64
 }
 
+type packageFiles map[string][]sourceFile
+
 type workUnit struct {
 	pkg    string
 	file   string
@@ -26,22 +29,29 @@ type workUnit struct {
 	weight int64
 }
 
-// assignTargets divides the mutation work of packages among the shards and returns the packages the
+func everySource(root string, packages []string) (packageFiles, error) {
+	sources := make(packageFiles, len(packages))
+	for _, pkg := range packages {
+		files, err := packageSources(filepath.Join(root, strings.TrimPrefix(pkg, relativePackage)))
+		if err != nil {
+			return nil, err
+		}
+		sources[pkg] = files
+	}
+	return sources, nil
+}
+
+// assignTargets divides the mutation work of the sources among the shards and returns the packages the
 // current shard mutates, with the source files of each package that belong to other shards.
 //
 // A package that fits within an even share of the total source size is mutated whole by one shard.
 // A larger package is split by source file, so no shard receives more than its share of a large
 // package. Units are placed largest first on the least loaded shard, so the result is the same on
 // every shard.
-func assignTargets(root string, packages []string, current shard) ([]string, map[string][]string, error) {
-	sources := make(map[string][]sourceFile, len(packages))
+func assignTargets(sources packageFiles, current shard) ([]string, map[string][]string) {
+	packages := slices.Sorted(maps.Keys(sources))
 	var total int64
-	for _, pkg := range packages {
-		files, err := packageSources(filepath.Join(root, strings.TrimPrefix(pkg, relativePackage)))
-		if err != nil {
-			return nil, nil, err
-		}
-		sources[pkg] = files
+	for _, files := range sources {
 		total += weightOf(files)
 	}
 	owned := make(map[string]map[string]bool)
@@ -67,7 +77,7 @@ func assignTargets(root string, packages []string, current shard) ([]string, map
 			}
 		}
 	}
-	return targets, excluded, nil
+	return targets, excluded
 }
 
 func packageSources(directory string) ([]sourceFile, error) {
@@ -98,7 +108,7 @@ func weightOf(files []sourceFile) int64 {
 	return total
 }
 
-func workUnits(packages []string, sources map[string][]sourceFile, total int64, shards int) []workUnit {
+func workUnits(packages []string, sources packageFiles, total int64, shards int) []workUnit {
 	var units []workUnit
 	for _, pkg := range packages {
 		weight := weightOf(sources[pkg])

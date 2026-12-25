@@ -21,6 +21,7 @@ const (
 
 type mutationPlan struct {
 	mode          string
+	base          string
 	targets       []string
 	excludedFiles map[string][]string
 	scope         []string
@@ -86,16 +87,14 @@ func planMutation(ctx context.Context, inv invocation) (mutationPlan, error) {
 	if err != nil {
 		return mutationPlan{}, err
 	}
-	mode, scope, err := mutationScope(ctx, inv, packages)
+	selection, err := selectMutation(ctx, inv, packages)
 	if err != nil {
 		return mutationPlan{}, err
 	}
-	targets, excludedFiles, err := assignTargets(inv.root, mutationTargets(scope), current)
-	if err != nil {
-		return mutationPlan{}, err
-	}
+	targets, excludedFiles := assignTargets(selection.sources, current)
 	return mutationPlan{
-		mode: mode, targets: targets, excludedFiles: excludedFiles, scope: scope, shard: current,
+		mode: selection.mode, base: selection.base, targets: targets, excludedFiles: excludedFiles,
+		scope: selection.scope, shard: current,
 	}, nil
 }
 
