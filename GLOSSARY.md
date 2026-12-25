@@ -130,3 +130,17 @@ _Avoid_: Fragment, Upload, Packet
 **Gap**:
 Time between two segments of a recording that is not a pause, computed by the platform and never reported as complete audio.
 _Avoid_: Hole, Missing part, Dropout
+
+### Transcription
+
+**Transcript**:
+The written form of one meeting's audio as a sequence of turns, automatic until a person marks it as reviewed.
+_Avoid_: Transcription (that is the process), Minutes, Text
+
+**Turn**:
+One uninterrupted stretch of speech by one voice, with a start and an end on the recording timeline.
+_Avoid_: Segment (that is a start of capture), Utterance, Line
+
+**Voice**:
+A speaker told apart from the others within one meeting, unidentified until a person says who it is.
+_Avoid_: Speaker, Participant (a participant may never speak), Voiceprint
