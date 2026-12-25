@@ -106,16 +106,17 @@ func (o openTranscript) together(first, second Turn) bool {
 
 func split(turn Turn, at int) (first, second Turn, err error) {
 	text, spoken := []rune(turn.Text), turn.End-turn.Start
-	if at <= 0 || at >= len(text) || spoken < 2*shortestPart {
+	if spoken < 2*shortestPart {
 		return Turn{}, Turn{}, ErrInvalidSplit
 	}
+	at = min(max(at, 0), len(text))
 	first, second = turn, turn
 	first.Text, second.Text = strings.TrimSpace(string(text[:at])), strings.TrimSpace(string(text[at:]))
 	if first.Text == "" || second.Text == "" {
 		return Turn{}, Turn{}, ErrInvalidSplit
 	}
 	before := (spoken * time.Duration(at) / time.Duration(len(text))).Truncate(time.Millisecond)
-	before = min(max(before, shortestPart), spoken-shortestPart)
+	before = max(before, shortestPart)
 	first.End = turn.Start + before
 	second.Start = first.End
 	second.Audio.Offset += before

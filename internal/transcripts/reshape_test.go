@@ -103,6 +103,29 @@ func TestComponentAJoinedTurnKeepsTheVoiceOfTheFirstAndTheMarksOfBoth(t *testing
 	}
 }
 
+func TestComponentAJoinedTurnIsUnintelligibleWhenEitherWas(t *testing.T) {
+	for _, marked := range []int{0, 1} {
+		turns := []transcripts.SealedTurn{spoken('1', 1, 0, 1, "um"), spoken('2', 1, 1, 2, "dois")}
+		turns[marked].Unintelligible = true
+		s := newReshapingSetting(true, working(), nil, turns...)
+
+		read, err := s.join(seen(1, 0), seen(2, 0))
+
+		if joined := turnsOf(read); err != nil || len(joined) != 1 || !joined[0].Unintelligible {
+			t.Errorf("turn %d marked: %+v (%v)", marked+1, joined, err)
+		}
+	}
+}
+
+func TestComponentTurnsAreApartWhenAudioIsMissingRightWhereTheSecondStarts(t *testing.T) {
+	missing := []meetings.Span{{Start: time.Second, End: 2 * time.Second}}
+	s := newReshapingSetting(true, working(), missing, spoken('1', 1, 0, time.Second, "um"), spoken('2', 1, time.Second, 3*time.Second, "dois"))
+
+	if _, err := s.join(seen(1, 0), seen(2, 0)); !errors.Is(err, transcripts.ErrTurnsApart) {
+		t.Errorf("join: %v", err)
+	}
+}
+
 func TestComponentAChangeThatMakesNoSenseIsRefusedAndStoresNothing(t *testing.T) {
 	half := strings.Repeat("a", transcripts.MaxTurnTextLength/2)
 	s := newReshapingSetting(true, working(), []meetings.Span{{Start: 2 * time.Second, End: 3 * time.Second}},
@@ -112,7 +135,7 @@ func TestComponentAChangeThatMakesNoSenseIsRefusedAndStoresNothing(t *testing.T)
 	for name, c := range map[string]struct{ got, want error }{
 		"unknown voice": {attempt(s.give(seen(1, 0), "Z")), transcripts.ErrVoiceNotFound}, "outdated voice": {attempt(s.give(seen(1, 1), "")), transcripts.ErrTurnChanged},
 		"split at the start": {attempt(s.split(seen(1, 0), 0)), transcripts.ErrInvalidSplit}, "split at the end": {attempt(s.split(seen(1, 0), 7)), transcripts.ErrInvalidSplit},
-		"split outside": {attempt(s.split(seen(1, 0), -1)), transcripts.ErrInvalidSplit}, "outdated split": {attempt(s.split(seen(1, 1), 3)), transcripts.ErrTurnChanged},
+		"split outside": {attempt(s.split(seen(1, 0), -1)), transcripts.ErrInvalidSplit}, "split past the end": {attempt(s.split(seen(1, 0), 8)), transcripts.ErrInvalidSplit}, "outdated split": {attempt(s.split(seen(1, 1), 3)), transcripts.ErrTurnChanged},
 		"join over missing audio": {attempt(s.join(seen(2, 0), seen(3, 0))), transcripts.ErrTurnsApart}, "join over another turn": {attempt(s.join(seen(1, 0), seen(3, 0))), transcripts.ErrTurnsApart},
 		"join of two segments": {attempt(s.join(seen(4, 0), seen(5, 0))), transcripts.ErrTurnsApart}, "join backwards": {attempt(s.join(seen(2, 0), seen(1, 0))), transcripts.ErrTurnsApart},
 		"join after the last": {attempt(s.join(seen(5, 0), seen(5, 0))), transcripts.ErrTurnsApart}, "join of too much": {attempt(s.join(seen(3, 0), seen(4, 0))), transcripts.ErrJoinedTextTooLong},
