@@ -45,10 +45,7 @@ func awaitBlockedOnPlatformAdmins(ctx context.Context, t *testing.T, pool *pgxpo
 
 func TestIntegrationFirstPlatformAdminWaitsForAnUncommittedRival(t *testing.T) {
 	ctx := context.Background()
-	pool := openPool(ctx, t)
-	if err := postgres.Migrate(ctx, pool); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
+	pool := openMigratedPool(ctx, t)
 	store := postgres.NewStore(pool)
 
 	rival, err := pool.Begin(ctx)

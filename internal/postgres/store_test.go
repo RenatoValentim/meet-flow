@@ -20,10 +20,7 @@ func hashOf(seed byte) identity.TokenHash {
 
 func newStoreWithAdmin(ctx context.Context, t *testing.T) (*postgres.Store, identity.NewPlatformAdmin) {
 	t.Helper()
-	pool := openPool(ctx, t)
-	if err := postgres.Migrate(ctx, pool); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
+	pool := openMigratedPool(ctx, t)
 	store := postgres.NewStore(pool)
 	admin := identity.NewPlatformAdmin{
 		UserID:       identity.UserID(uuid.NewString()),

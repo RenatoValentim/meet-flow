@@ -18,7 +18,10 @@ const (
 	serverVariable  = "MEET_FLOW_TEST_POSTGRES_DSN"
 	holderReadyLine = "holding "
 	removalPatience = 40 * time.Second
-	startPatience   = 90 * time.Second
+	removalPoll     = 250 * time.Millisecond
+
+	containerNamePrefix = "meet-flow-pgtest-"
+	startPatience       = 90 * time.Second
 )
 
 type holder struct {
@@ -126,8 +129,36 @@ func containersPublishing(t *testing.T, port string) []string {
 	return strings.Fields(string(output))
 }
 
+func sessionOf(t *testing.T, running *holder) string {
+	t.Helper()
+	name, err := exec.Command("docker", "ps", "--filter", "publish="+running.port(t), "--format", "{{.Names}}").Output()
+	if err != nil {
+		t.Fatalf("name the container: %v", err)
+	}
+	return strings.TrimPrefix(strings.TrimSpace(string(name)), containerNamePrefix)
+}
+
+func endRun(t *testing.T, session string, holders ...*holder) {
+	t.Helper()
+	for _, running := range holders {
+		running.kill()
+	}
+	deadline := time.Now().Add(removalPatience)
+	for {
+		left, err := exec.Command("docker", "ps", "--all", "--quiet", "--filter", "name="+session).Output()
+		if err == nil && len(left) == 0 {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("containers of the run still exist after %s: %s, error %v", removalPatience, left, err)
+		}
+		time.Sleep(removalPoll)
+	}
+}
+
 func TestIntegrationLifecycleContainerIsPublishedOnlyOnLoopback(t *testing.T) {
 	running := startHolder(t, directHolder(t))
+	defer endRun(t, sessionOf(t, running), running)
 	containers := containersPublishing(t, running.port(t))
 	if len(containers) != 1 {
 		t.Fatalf("containers publishing port %s = %v, want exactly one", running.port(t), containers)
@@ -148,6 +179,7 @@ func TestIntegrationLifecycleContainerIsPublishedOnlyOnLoopback(t *testing.T) {
 func TestIntegrationLifecycleBinariesOfOneRunShareOneContainer(t *testing.T) {
 	first := startHolder(t, directHolder(t))
 	second := startHolder(t, directHolder(t))
+	defer endRun(t, sessionOf(t, first), first, second)
 
 	if first.port(t) != second.port(t) {
 		t.Fatalf("binaries of one run used ports %s and %s, want one container", first.port(t), second.port(t))
@@ -175,6 +207,7 @@ func TestIntegrationLifecycleAProvidedServerIsUsedWithoutStartingAContainer(t *t
 
 func TestIntegrationLifecycleContainerIsRemovedWhenTheTestProcessIsKilled(t *testing.T) {
 	killed := startHolder(t, directHolder(t))
+	defer endRun(t, sessionOf(t, killed), killed)
 	port := killed.port(t)
 	leaked := containersPublishing(t, port)
 	if len(leaked) != 1 {
@@ -189,6 +222,6 @@ func TestIntegrationLifecycleContainerIsRemovedWhenTheTestProcessIsKilled(t *tes
 		if time.Now().After(deadline) {
 			t.Fatalf("container %s still running %s after its test process was killed", leaked[0], removalPatience)
 		}
-		time.Sleep(250 * time.Millisecond)
+		time.Sleep(removalPoll)
 	}
 }

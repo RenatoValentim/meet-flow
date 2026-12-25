@@ -40,14 +40,11 @@ const (
 
 func newRealModule(ctx context.Context, t *testing.T) realModule {
 	t.Helper()
-	pool, err := pgxpool.New(ctx, pgtest.Database(t))
+	pool, err := pgxpool.New(ctx, pgtest.MigratedDatabase(t))
 	if err != nil {
 		t.Fatalf("open pool: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	if err := postgres.Migrate(ctx, pool); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
 	store := postgres.NewStore(pool)
 	box, err := secretbox.New(bytes.Repeat([]byte{9}, secretbox.KeySize), rand.Reader)
 	if err != nil {
@@ -149,14 +146,11 @@ func TestComponentConcurrentGuessesCannotExceedTheTryLimit(t *testing.T) {
 
 func TestComponentSecretIsUnreadableWithAnotherKey(t *testing.T) {
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, pgtest.Database(t))
+	pool, err := pgxpool.New(ctx, pgtest.MigratedDatabase(t))
 	if err != nil {
 		t.Fatalf("open pool: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	if err := postgres.Migrate(ctx, pool); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
 	store := postgres.NewStore(pool)
 	box, err := secretbox.New(bytes.Repeat([]byte{1}, secretbox.KeySize), rand.Reader)
 	if err != nil {

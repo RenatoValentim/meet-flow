@@ -85,6 +85,7 @@ type harness struct {
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
+	t.Parallel()
 	ctx := context.Background()
 	key := bytes.Repeat([]byte{42}, secretbox.KeySize)
 	h := &harness{
@@ -95,7 +96,7 @@ func newHarness(t *testing.T) *harness {
 		logs:           &syncBuffer{},
 		mail:           &capturedMail{},
 		env: map[string]string{
-			envDatabaseURL:     pgtest.Database(t),
+			envDatabaseURL:     pgtest.MigratedDatabase(t),
 			envSecondFactorKey: base64.StdEncoding.EncodeToString(key),
 			envAudioKey:        base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, secretbox.KeySize)),
 			envPublicBaseURL:   testBaseURL,

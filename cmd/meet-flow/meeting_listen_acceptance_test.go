@@ -82,19 +82,21 @@ func TestAcceptanceWhoeverMayNotReadTheMeetingGetsTheAnswerForAMeetingThatDoesNo
 
 func TestAcceptanceExpiredOrDiscardedAudioIsAnsweredWithItsStateAndNeverWithBytes(t *testing.T) {
 	for state, code := range map[string]string{"expired": audioExpiredCode, "discarded": audioDiscardedCode} {
-		s := newAudioSetting(t)
-		s.recordTwoSegments(t)
-		tag, err := s.m.h.pool.Exec(t.Context(), `UPDATE meetings SET audio_state = $2 WHERE id = $1`, s.meeting, state)
-		requireExecuted(t, tag.RowsAffected(), err)
+		t.Run(state, func(t *testing.T) {
+			s := newAudioSetting(t)
+			s.recordTwoSegments(t)
+			tag, err := s.m.h.pool.Exec(t.Context(), `UPDATE meetings SET audio_state = $2 WHERE id = $1`, s.meeting, state)
+			requireExecuted(t, tag.RowsAffected(), err)
 
-		res := s.m.listen(s.collaborator.session, s.meeting, "1")
+			res := s.m.listen(s.collaborator.session, s.meeting, "1")
 
-		if res.status != http.StatusGone || res.errorCode(t) != code || strings.Contains(string(res.body), "first") || strings.HasPrefix(res.header.Get("Content-Type"), "audio/") {
-			t.Errorf("%s: %d %s as %q", state, res.status, res.body, res.header.Get("Content-Type"))
-		}
-		if len(s.storedFiles(t)) != 4 {
-			t.Fatalf("the files must still be on disk for this test to prove anything, found %d", len(s.storedFiles(t)))
-		}
+			if res.status != http.StatusGone || res.errorCode(t) != code || strings.Contains(string(res.body), "first") || strings.HasPrefix(res.header.Get("Content-Type"), "audio/") {
+				t.Errorf("%d %s as %q", res.status, res.body, res.header.Get("Content-Type"))
+			}
+			if len(s.storedFiles(t)) != 4 {
+				t.Fatalf("the files must still be on disk for this test to prove anything, found %d", len(s.storedFiles(t)))
+			}
+		})
 	}
 }
 
