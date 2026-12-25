@@ -111,6 +111,14 @@ func TestComponentAClaimOutlivesTheTimeTheServiceMayTake(t *testing.T) {
 	}
 }
 
+func TestComponentATurnWithNoLengthIsKept(t *testing.T) {
+	s := newRunSetting(t, said(transcripts.SpokenTurn{Segment: 1, Start: time.Second, End: time.Second, Text: "é"}))
+
+	if failures := s.run(context.Background(), t); len(failures) != 0 || len(s.jobs.completed) != 1 || len(s.jobs.completed[0].Turns) != 1 {
+		t.Fatalf("failures %+v, completed %+v", failures, s.jobs.completed)
+	}
+}
+
 func TestComponentSpeechThatDoesNotFitTheAudioFailsTheTranscript(t *testing.T) {
 	for name, turn := range map[string]transcripts.SpokenTurn{
 		"unknown segment": {Segment: 3, End: time.Second}, "before the start": {Segment: 1, Start: -time.Second},
