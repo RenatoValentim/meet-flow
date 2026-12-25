@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/RenatoValentim/meet-flow/internal/meetings"
 	"github.com/RenatoValentim/meet-flow/internal/transcripts"
@@ -51,6 +52,19 @@ func TestAcceptanceTheSpeechServiceReceivesTheAudioAndNothingThatTellsWhoseMeeti
 	}
 	if job.ID == "" || job.ID == s.meeting || job.ID == s.m.organization {
 		t.Errorf("job identifier %q", job.ID)
+	}
+}
+
+func TestAcceptanceTheSpeechServiceIsToldTheLengthTheDeviceDeclaredForEachSegment(t *testing.T) {
+	s := newTranscriptSetting(t)
+	s.sendAll(t, s.chunkAt(1, 1, 0, "a"), s.chunkAt(1, 2, 5000, "b"), s.chunkAt(2, 1, 20000, "c"))
+	s.finish(finishBody(declaredSegment{1, 2, 7000}, declaredSegment{2, 1, 21000}))
+
+	s.transcribe(t)
+
+	segments := s.speech.jobs[0].Segments
+	if len(segments) != 2 || segments[0].Length != 7*time.Second || segments[1].Length != time.Second {
+		t.Errorf("segments %+v", segments)
 	}
 }
 

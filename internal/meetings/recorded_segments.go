@@ -7,6 +7,12 @@ import (
 	"github.com/RenatoValentim/meet-flow/internal/organizations"
 )
 
+// SegmentPlace is where one segment is in the recording, counted from the recording start.
+type SegmentPlace struct {
+	Segment int
+	Place   Span
+}
+
 // RecordedSegment is one segment of a finished recording: its number, its Place in the recording, counted
 // from the recording start, and its audio.
 type RecordedSegment struct {
@@ -27,20 +33,17 @@ func (s *Service) RecordedSegments(ctx context.Context, organization organizatio
 	if err := checkAudioAvailable(found); err != nil {
 		return nil, err
 	}
-	held, err := s.Chunks.HeldChunks(ctx, organization, meeting)
+	places, err := s.Chunks.SegmentPlaces(ctx, organization, meeting)
 	if err != nil {
-		return nil, fmt.Errorf("read held chunks: %w", err)
+		return nil, fmt.Errorf("read segment places: %w", err)
 	}
-	var segments []RecordedSegment
-	for _, chunks := range chunksBySegment(held) {
-		audio, err := s.segmentAudio(ctx, organization, meeting, chunks[0].Segment)
+	segments := make([]RecordedSegment, 0, len(places))
+	for _, place := range places {
+		audio, err := s.segmentAudio(ctx, organization, meeting, place.Segment)
 		if err != nil {
 			return nil, err
 		}
-		segments = append(segments, RecordedSegment{
-			Number: chunks[0].Segment, Audio: audio,
-			Place: Span{Start: chunks[0].Offset, End: DeclarationOf(chunks)[0].End},
-		})
+		segments = append(segments, RecordedSegment{Number: place.Segment, Place: place.Place, Audio: audio})
 	}
 	return segments, nil
 }

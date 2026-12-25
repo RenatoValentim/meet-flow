@@ -17,10 +17,9 @@ func transcribableSetting(t *testing.T) *audioSetting {
 	stored.AudioState = meetings.AudioAvailable
 	s.store.stored[stored.ID] = stored
 	s.meeting = stored
-	s.chunks.held = []meetings.HeldChunk{
-		{Segment: 2, Number: 1, Offset: 40 * time.Second},
-		{Segment: 1, Number: 2, Offset: 5 * time.Second},
-		{Segment: 1, Number: 1},
+	s.chunks.places = []meetings.SegmentPlace{
+		{Segment: 1, Place: meetings.Span{End: 7 * time.Second}},
+		{Segment: 2, Place: meetings.Span{Start: 40 * time.Second, End: 43 * time.Second}},
 	}
 	s.chunks.segment = []meetings.StoredChunk{{Number: 1, MediaType: meetings.MediaTypeWebM, Size: 5}}
 	s.audio.saved = map[meetings.ChunkKey][]byte{}
@@ -46,7 +45,7 @@ func TestComponentRecordedSegmentsAreInOrderWithTheirPlaceInTheRecordingAndTheir
 		number     int
 		start, end time.Duration
 		audio      string
-	}{{1, 0, 10 * time.Second, "first"}, {2, 40 * time.Second, 40*time.Second + time.Millisecond, "other"}} {
+	}{{1, 0, 7 * time.Second, "first"}, {2, 40 * time.Second, 43 * time.Second, "other"}} {
 		got := segments[i]
 		var heard bytes.Buffer
 		if err := got.Audio.Stream(context.Background(), &heard); err != nil {
@@ -76,11 +75,11 @@ func TestComponentRecordedSegmentsOfAudioThatIsGoneAreRefused(t *testing.T) {
 	}
 }
 
-func TestComponentAFailureToReadTheHeldChunksIsReturned(t *testing.T) {
+func TestComponentAFailureToReadTheSegmentPlacesIsReturned(t *testing.T) {
 	s := transcribableSetting(t)
-	s.chunks.heldErr = errors.New("database down")
+	s.chunks.placesErr = errors.New("database down")
 
 	_, err := s.service.RecordedSegments(context.Background(), organization, s.meeting.ID)
 
-	requireError(t, "held chunks", err, s.chunks.heldErr)
+	requireError(t, "segment places", err, s.chunks.placesErr)
 }
