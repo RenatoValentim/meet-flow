@@ -24,6 +24,9 @@ func (s *Service) ReadWithEditRight(
 	if err != nil {
 		return Meeting{}, false, err
 	}
-	found, err = s.withRecording(ctx, found)
-	return found, err == nil && authorize(actor, found, ActionEdit) == nil, err
+	if found, err = s.withRecording(ctx, found); err != nil {
+		return Meeting{}, false, err
+	}
+	found.CanDiscardAudio = found.holdsFinishedAudio() && authorize(actor, found, ActionDiscardAudio) == nil
+	return found, authorize(actor, found, ActionEdit) == nil, nil
 }

@@ -43,6 +43,7 @@ func (s Status) hasStartedRecording() bool {
 // nil when no time was set. TimeZone is the Organization time zone in which ScheduledAt is presented.
 // CreatedAt is when the meeting was created. AudioState is empty until the meeting is Recorded, and
 // RecordedAt, when it became Recorded, is nil until then. Recording is set only when a meeting is read or finished, and only once its recording was finished.
+// CanDiscardAudio is set only when a meeting is read, and tells whether the reader may discard its audio now.
 type Meeting struct {
 	ID           MeetingID
 	Organization organizations.ID
@@ -58,6 +59,8 @@ type Meeting struct {
 	AudioState   AudioState
 	RecordedAt   *time.Time
 	Recording    *RecordingSummary
+
+	CanDiscardAudio bool
 
 	RecordingStartedAt *time.Time
 }

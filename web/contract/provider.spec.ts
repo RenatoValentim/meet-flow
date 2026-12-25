@@ -168,6 +168,11 @@ test("an organizer creates, records, finishes, and listens to a meeting", async 
   expect(renamed).toMatchObject({ needs_new_review: true, revision: joined.revision + 1 });
   expect(renamed.review).toBeUndefined();
   expect(await rejection(client.api.post<Transcript>(reviewPath, { revision: joined.revision }))).toMatchObject({ status: 409, code: "transcript_changed" });
+  const discardPath = pathOf("discard audio", place);
+  expect((await client.api.get<Meeting>(pathOf("meeting", place))).can_discard_audio).toBe(true);
+  expect(await rejection(client.api.post<Meeting>(discardPath, {}))).toMatchObject({ status: 409, code: "transcript_choice_required" });
+  expect((await client.api.post<Meeting>(discardPath, { transcript: "keep" })).audio_state).toBe("discarded");
+  expect((await client.api.get<Transcript>(transcriptPath)).status).toBe("ready");
   const missing = await rejection(client.api.get<Meeting>(pathOf("meeting", { organization, meeting: "does-not-exist" })));
   expect(missing).toMatchObject({ status: 404, code: "meeting_not_found" });
   await client.api.delete("/session");

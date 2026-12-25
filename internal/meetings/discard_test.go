@@ -45,7 +45,7 @@ func TestComponentTheOrganizerDiscardsAudioAndTheStoreGetsAnAuditRecordWithIdent
 	for _, status := range []meetings.Status{meetings.StatusUploading, meetings.StatusRecorded} {
 		service, discarding, audio, stored := newDiscardService(organizerIn(directory.RoleCollaborator), status)
 
-		discarded, err := service.DiscardAudio(context.Background(), actingMember(), organization, string(stored.ID))
+		discarded, err := service.DiscardAudio(context.Background(), actingMember(), organization, string(stored.ID), meetings.TranscriptUndecided)
 
 		if err != nil || discarded.AudioState != meetings.AudioDiscarded || len(discarding.discarded) != 1 || len(audio.deleted) != 1 || audio.deleted[0] != stored.ID {
 			t.Fatalf("%s: %+v (%v), stored %d, deleted %v", status, discarded, err, len(discarding.discarded), audio.deleted)
@@ -75,7 +75,7 @@ func TestComponentOnlyThePlacedOrganizerDiscardsAndOnlyAFinishedRecording(t *tes
 	for name, c := range cases {
 		service, discarding, audio, stored := newDiscardService(c.actors, c.status)
 
-		_, err := service.DiscardAudio(context.Background(), actingMember(), organization, string(stored.ID))
+		_, err := service.DiscardAudio(context.Background(), actingMember(), organization, string(stored.ID), meetings.TranscriptUndecided)
 
 		if !errors.Is(err, c.want) || len(discarding.discarded) != 0 || len(audio.deleted) != 0 {
 			t.Errorf("%s: error %v, stored %d, deleted %v", name, err, len(discarding.discarded), audio.deleted)
@@ -87,7 +87,7 @@ func TestComponentAFailureDeletingFilesIsReportedAndNothingIsMarked(t *testing.T
 	service, discarding, audio, stored := newDiscardService(organizerIn(directory.RoleCollaborator), meetings.StatusRecorded)
 	audio.deleteErr = errors.New("disk failure")
 
-	_, err := service.DiscardAudio(context.Background(), actingMember(), organization, string(stored.ID))
+	_, err := service.DiscardAudio(context.Background(), actingMember(), organization, string(stored.ID), meetings.TranscriptUndecided)
 
 	if !errors.Is(err, audio.deleteErr) || len(discarding.discarded) != 0 {
 		t.Fatalf("error %v, stored %d", err, len(discarding.discarded))

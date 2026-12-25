@@ -27,6 +27,10 @@ func (m Meeting) AudioExpiresAt() *time.Time {
 	return &expires
 }
 
+func (m Meeting) holdsFinishedAudio() bool {
+	return m.Status == StatusUploading || (m.Status == StatusRecorded && m.AudioState == AudioAvailable)
+}
+
 // RecordingSummary is what a finished recording holds. Duration is the time its segments cover, Gaps are
 // the stretches between segments that no pause explains, counted from the recording start, and Complete
 // tells that the meeting is Recorded, holds audio, and has no gap.

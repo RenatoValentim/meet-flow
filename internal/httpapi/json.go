@@ -20,7 +20,7 @@ type requestBody interface {
 		*membershipStatusRequest | *endDateRequest | *recoveryRequest | *completeRecoveryRequest |
 		*lostFactorRequest | *departureRequest | *platformAccountRequest | *blockRequest | *meetingRequest |
 		*participantRequest | *noticeRequest | *startRequest | *meetingChangeRequest | *finishRequest | *voiceNameRequest |
-		*turnTextRequest | *turnVoiceRequest | *turnSplitRequest | *turnJoinRequest | *reviewRequest
+		*turnTextRequest | *turnVoiceRequest | *turnSplitRequest | *turnJoinRequest | *reviewRequest | *discardRequest
 }
 
 func decodeStrict[T requestBody](w http.ResponseWriter, r *http.Request, target T) bool {

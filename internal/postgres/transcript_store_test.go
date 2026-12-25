@@ -206,7 +206,11 @@ func TestIntegrationDiscardingTheAudioDeletesATranscriptThatIsNotReadyAndKeepsAR
 		tag, err := s.database.owner.Exec(ctx, seedTranscript, string(s.meeting.ID), string(s.meeting.Organization), status, storeNow())
 		requireExec(t, tag, err)
 
-		if _, err := s.store.DiscardAudio(ctx, s.discard(), func(context.Context) error { return nil }); err != nil {
+		discard := s.discard()
+		if status == "ready" {
+			discard.Transcript = meetings.TranscriptKept
+		}
+		if _, err := s.store.DiscardAudio(ctx, discard, func(context.Context) error { return nil }); err != nil {
 			t.Fatalf("discard: %v", err)
 		}
 

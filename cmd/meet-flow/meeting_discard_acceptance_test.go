@@ -14,7 +14,7 @@ const (
 )
 
 func (m *member) discardAudio(session, meeting string) apiResponse {
-	return m.h.request(http.MethodPost, organizationURL+m.organization+meetingsPath+"/"+meeting+discardAudioPath, session, "")
+	return m.h.request(http.MethodPost, organizationURL+m.organization+meetingsPath+"/"+meeting+discardAudioPath, session, `{}`)
 }
 
 func (s audioSetting) discard() apiResponse {

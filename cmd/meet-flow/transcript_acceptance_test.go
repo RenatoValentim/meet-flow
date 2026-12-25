@@ -171,7 +171,7 @@ func TestAcceptanceDiscardingTheAudioStopsATranscriptionAndRefusesItsLateResult(
 	s := newTranscriptSetting(t)
 	s.recordTwoSegments(t)
 	s.speech.during = func() {
-		if res := s.m.h.request(http.MethodPost, organizationURL+s.m.organization+meetingsPath+"/"+s.meeting+"/discard-audio", s.collaborator.session, ""); res.status != http.StatusOK {
+		if res := s.discard(); res.status != http.StatusOK {
 			t.Errorf("discard: %d %s", res.status, res.body)
 		}
 	}
